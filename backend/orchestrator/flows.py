@@ -61,6 +61,17 @@ def _cut(v, n: int = 170) -> str:
     return t if len(t) <= n else t[: n - 1] + "…"
 
 
+def _severidad_g8(exp: dict) -> str:
+    """G8 keeps the severity inside its markdown dossier (ENISA: SE = DPC x EI + CB); read the level and the score from there."""
+    docs = (exp or {}).get("docs") or {}
+    txt = next((v for k, v in docs.items() if "severidad" in k and isinstance(v, str)), "")
+    nivel = re.search(r"(?i)nivel de severidad:?\**\s*\**([^\n*]+)", txt)
+    se = re.search(r"mathbf\{([\d.,]+)\}", txt)
+    if not nivel:
+        return "no determinada"
+    return f"{nivel.group(1).strip()}" + (f" (SE = {se.group(1)})" if se else "")
+
+
 def _describe(agent: str, action: str, p: dict) -> tuple[str, str]:
     """What the agent is about to do and what it is given (field names / short excerpts; never raw data values)."""
     org = p.get("organizacion", "")
@@ -120,7 +131,7 @@ def _produce(agent: str, action: str, out) -> tuple[str, list[str]]:
             r = ex.get("resultado") or {}
             return f"{len(r.get('controles') or [])} controles evaluados · aprobación: {(r.get('aprobacion') or {}).get('estado', '—')}", []
         if (agent, action) == ("incidentes", "expediente"):
-            return f"Severidad {_cut(o.get('sev'), 60)} · {len(o.get('files') or [])} documentos · plazo {_cut(o.get('limite'), 40)}", []
+            return f"Severidad {_severidad_g8(o)} · {len(o.get('files') or [])} documentos · plazo {_cut(o.get('limite'), 40)}", []
         if (agent, action) == ("dsar", "dsar_crear_caso"):
             return f"Caso {o.get('case_id')} en estado {o.get('status')}", []
         if (agent, action) == ("terceros", "registro"):
@@ -454,6 +465,7 @@ async def caso_integral(rid: str, p: dict, steps: list) -> dict:
         if isinstance(r, Exception):
             raise r
     exp = await _step("incidentes", "expediente", {"id": g8.get("incidente")}, steps)
+    sev = _severidad_g8(exp)
     texto = str(g8.get("resultado") or "")
     m = re.search(r"(?is)(lecciones aprendidas.*?)(?=\n#{1,3} |\Z)", texto)
     lecciones = (m.group(1) if m else texto)[:1500]
@@ -461,7 +473,7 @@ async def caso_integral(rid: str, p: dict, steps: list) -> dict:
     q1 = ("Un incidente reciente dejó estas lecciones aprendidas (solo referencias, sin datos personales):\n"
           f"{lecciones}\n\nPropón 3 capacitaciones concretas de concientización para el personal, indicando a quién va dirigida cada una.")
     q2 = (f"Se produjo un incidente en el sistema «{sistema}» de una universidad: un envío por error de datos de estudiantes a una lista externa. "
-          f"Severidad según el agente de incidentes: {_cut(exp.get('sev'), 80)}. Campos personales del sistema: {', '.join(campos) or 'no clasificados'}. "
+          f"Severidad según el agente de incidentes: {sev}. Campos personales del sistema: {', '.join(campos) or 'no clasificados'}. "
           f"Finalidad declarada: {_declared(ctx, 'finalidad')}. Reevalúa los riesgos de privacidad de este sistema (ISO/IEC 27701, cláusula 6.1.2) "
           "tras el incidente: 3 riesgos principales con probabilidad, impacto, nivel y tratamiento propuesto.")
     g1, g2 = await asyncio.gather(
@@ -478,8 +490,8 @@ async def caso_integral(rid: str, p: dict, steps: list) -> dict:
     evid = [{"control": c["control"], "estado": ESTADO_G5_A_G7[c["estado"]],
              "descripcion": f"[Agente de Terceros, contrato de NubeAcademica SAC] {c.get('evidencia') or c.get('observacion') or ''}"[:300]}
             for c in ctrls if c.get("estado") in ESTADO_G5_A_G7]
-    evid += [{"control": "A.5.24", "estado": "parcial", "descripcion": f"[Agente de Incidentes] Expediente {g8.get('incidente')} con plan de respuesta redactado; acciones pendientes de aprobación humana"},
-             {"control": "A.5.26", "estado": "parcial", "descripcion": f"[Agente de Incidentes] Respuesta propuesta en el expediente {g8.get('incidente')}; no ejecutada"}]
+    evid += [{"control": "A.5.25", "estado": "parcial", "descripcion": f"[Agente de Incidentes] Evaluación de severidad hecha en el expediente {g8.get('incidente')} ({sev}); pendiente de validación humana"},
+             {"control": "A.5.27", "estado": "parcial", "descripcion": f"[Agente de Incidentes] Lecciones aprendidas redactadas en el expediente {g8.get('incidente')}; sin capacitar todavía"}]
     base = {"perfil": {"rol": "ambos", "organizacion": "UNSA"}, "riesgos": []}
     antes = await _step("controles", "ejecutar", {"operacion": "generar_soa", **base, "evidencias": []}, steps)
     despues = await _step("controles", "ejecutar", {"operacion": "generar_soa", **base, "evidencias": evid}, steps,
@@ -506,14 +518,14 @@ async def caso_integral(rid: str, p: dict, steps: list) -> dict:
     exp6 = (await _step("inventario", "exportar_evidencia", {"organizacion": org}, steps)).get("data") or {}
     paquete = {"caso": "Incidente en " + str(sistema), "generado": _now(),
                "inventario": {"documento": exp6.get("nombre_archivo"), "sha256": exp6.get("sha256"), "sistema": sistema, "campos_personales": campos},
-               "incidente": {"id": g8.get("incidente"), "severidad": exp.get("sev"), "limite_notificacion": exp.get("limite"), "documentos": exp.get("files")},
+               "incidente": {"id": g8.get("incidente"), "severidad": sev, "limite_notificacion": exp.get("limite"), "documentos": exp.get("files")},
                "terceros": {"proveedor": "NubeAcademica SAC", "controles_evaluados": len(ctrls), "aprobacion": (ex5.get("resultado") or {}).get("aprobacion")},
                "controles": {"evidencias_enviadas": len(evid), "reflejo_en_soa": reflejo},
                "derechos": {"caso": case_id, "decision": decision, "handoffs": [{"a": h.get("to"), "entrega": h.get("delivery")} for h in (handoffs or {}).get("handoffs", [])]},
                "nota": "Solo referencias, hashes y estados: ningún valor de datos personales"}
     aud = await _step("auditoria", "auditar", {"nombre_archivo": f"paquete-caso-{rid[:8]}.json", "contenido": json.dumps(paquete, ensure_ascii=False, indent=2, default=str)},
                       steps, prep="El orquestador reúne las referencias de los siete agentes en un solo paquete y lo entrega a G4 para su dictamen")
-    return {"sistema": sistema, "incidente": g8.get("incidente"), "severidad": exp.get("sev"), "caso_dsar": case_id, "decision_humana": decision,
+    return {"sistema": sistema, "incidente": g8.get("incidente"), "severidad": sev, "caso_dsar": case_id, "decision_humana": decision,
             "proveedor_auditado": "NubeAcademica SAC", "controles_reflejados_en_g7": reflejo,
             "recomendacion_g1": g1.get("text"), "evaluacion_g2": g2.get("answer") or g2.get("text"),
             "handoffs": (handoffs or {}).get("handoffs", []), "severidad_propuesta_g4": aud.get("severidad"), "sha256_g4": aud.get("sha256"),
