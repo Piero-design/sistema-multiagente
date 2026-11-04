@@ -8,6 +8,12 @@ async function j(url, opt) {
 }
 
 const FLOWS = [
+  { id: 'caso_integral', title: 'Caso integral · Los 8 agentes ante un incidente',
+    about: 'Un funcionario envía por error notas y DNI de estudiantes a una lista externa de un proveedor. G6 aporta lo que se sabe del sistema; G8 analiza el incidente y G5 audita el contrato del proveedor; G1 propone formación y G2 reevalúa el riesgo; G7 refleja las evidencias en la SoA; un titular afectado pide acceso a sus datos (G3) y una persona debe decidir en Revisión humana; por último G4 audita el paquete de evidencia del caso. Dura unos 8–10 minutos. Requiere los datos de ejemplo de G6.',
+    fields: [{ name: 'sistema', label: 'Sistema afectado (del inventario de G6)', type: 'text', value: 'SISACAD' },
+      { name: 'reporte', label: 'Reporte del incidente (vacío = el caso predefinido, con datos ficticios)', type: 'textarea', value: '' },
+      { name: 'espera', label: 'Minutos que espera la decisión de la persona', type: 'text', value: '30' }],
+    params: (v) => ({ organizacion: 'UNSA-DEMO', sistema: v.sistema, reporte: v.reporte || undefined, espera_minutos: Number(v.espera) || 30 }) },
   { id: 'terceros_a_controles', title: 'G5 → G7 · Terceros alimentan la SoA',
     about: 'Toma el último expediente de G5 y envía sus controles cumplidos o parciales como evidencias a G7; muestra qué controles cambian en la SoA. Solo 3 controles coinciden entre ambos catálogos (A.2.5.7, A.3.11, A.3.12).',
     fields: [{ name: 'rol', label: 'Rol de la organización', type: 'select', options: ['ambos', 'responsable', 'encargado'], value: 'ambos' }],
@@ -36,7 +42,16 @@ function render(f) {
   const r = f.result || {};
   const box = h('div', { style: 'margin-top:14px' });
   if (f.status === 'failed') return h('div', {}, box, alertBox('bad', f.error));
-  if (f.flow === 'terceros_a_controles') {
+  if (f.flow === 'caso_integral') {
+    box.append(table(['Sistema afectado', 'Incidente (G8)', 'Severidad', 'Caso DSAR (G3)', 'Decisión humana', 'Dictamen propuesto (G4)'],
+      [[r.sistema, r.incidente, String(r.severidad ?? '—'), r.caso_dsar, r.decision_humana, r.severidad_propuesta_g4]]),
+      r.controles_reflejados_en_g7?.length ? h('div', {}, h('h2', { style: 'margin-top:14px' }, 'Evidencias reflejadas en la SoA de G7'),
+        table(['Control enviado', 'Registrado en', 'Estado enviado', 'Estado en la SoA'], r.controles_reflejados_en_g7.map((c) => [c.control, c.registrado_en, c.enviado, c.en_soa]))) : null,
+      r.handoffs?.length ? h('div', {}, h('h2', { style: 'margin-top:14px' }, 'Handoffs de G3'), table(['Destino', 'Acción', 'Entrega'], r.handoffs.map((x) => [x.to, x.action, x.delivery]))) : null,
+      h('h2', { style: 'margin-top:14px' }, 'Recomendación de G1'), h('div', { class: 'md' }, r.recomendacion_g1 || ''),
+      h('h2', { style: 'margin-top:14px' }, 'Reevaluación de riesgos de G2'), h('div', { class: 'md' }, r.evaluacion_g2 || ''),
+      h('p', { class: 'small mute' }, r.nota));
+  } else if (f.flow === 'terceros_a_controles') {
     box.append(h('p', {}, `Controles de G5: ${r.controles_g5} · presentes en el catálogo de G7: ${r.controles_g5_en_catalogo_g7} · evidencias enviadas: ${r.evidencias_enviadas_a_g7}`),
       r.controles_que_cambiaron_en_soa?.length
         ? table(['Control', 'Antes', 'Después'], r.controles_que_cambiaron_en_soa.map((c) => [c.control, c.antes, c.despues]))
@@ -85,11 +100,14 @@ function stepCard(st) {
   const [g, name, color] = who(st.agent);
   const running = st.status === 'running';
   const pill = running ? h('span', { class: 'badge b-run' }, h('span', { class: 'spin' }), ` En curso · ${secs(st.inicio)} s`)
+    : st.status === 'pendiente' ? h('span', { class: 'badge b-parcial' }, '⏳ Sin decisión')
     : st.status === 'failed' ? h('span', { class: 'badge b-bad' }, '✕ Falló')
       : h('span', { class: 'badge b-ok' }, `✓ Listo · ${st.segundos ?? 0} s`);
   return h('div', { class: `tl-card${running ? ' running' : ''}${st.status === 'failed' ? ' failed' : ''}`, style: `--c:${color}` },
     h('div', { class: 'tl-head' }, avatar(st.agent), h('div', { class: 'tl-who' }, h('b', {}, `${g} · ${name}`), h('div', { class: 'tl-title' }, st.titulo || st.action)), pill),
     st.lee ? h('div', { class: 'tl-row' }, h('span', { class: 'tl-k' }, 'Recibe'), ' ', st.lee) : null,
+    st.accion_humana && running ? h('div', { class: 'tl-human' }, h('b', {}, '👤 Hace falta una persona: '), st.accion_humana.texto, ' ',
+      h('a', { href: st.accion_humana.ruta, target: '_blank', rel: 'noopener' }, 'Abrir Revisión humana ↗')) : null,
     activityList(st, running),
     st.produce ? h('div', { class: 'tl-row' }, h('span', { class: 'tl-k ok' }, 'Entrega'), ' ', st.produce) : null,
     st.error ? h('div', { class: 'tl-row bad' }, st.error) : null);

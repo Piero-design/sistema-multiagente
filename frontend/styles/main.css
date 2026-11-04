@@ -69,3 +69,5 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .b-run{background:var(--sim-bg);color:var(--sim)}.b-ok{background:var(--ok-bg);color:var(--ok)}.b-bad{background:var(--bad-bg);color:var(--bad)}
 .card.wide{grid-column:1/-1}
 .card.wide .tl{max-width:860px}
+.tl-human{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:13px}
+.tl-human a{font-weight:700;color:inherit;text-decoration:underline}
