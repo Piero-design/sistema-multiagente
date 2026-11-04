@@ -71,3 +71,7 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .card.wide .tl{max-width:860px}
 .tl-human{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:13px}
 .tl-human a{font-weight:700;color:inherit;text-decoration:underline}
+.tl-docs{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.tl-doc{margin:6px 0}.tl-dochead{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px}
+.tl-docbtns{display:inline-flex;gap:6px;flex:none}.tl-mini{padding:3px 9px;font-size:12px}
+.tl-docbody{margin-top:6px;padding:10px 12px;background:var(--bg);border-radius:8px;max-height:340px;overflow:auto;font-size:13px}

@@ -86,6 +86,40 @@ function avatar(agent) {
   return h('span', { class: 'tl-av', style: `background:${color}` }, g || '⚙');
 }
 
+// ---- Files produced by each step (Markdown reports, JSON data): view in the page or download
+const docList = new Map();            // execution id -> [{n, nombre, tipo, bytes}] once loaded
+const docPending = new Set();
+function loadDocs(eid) {
+  if (!docList.has(eid) && !docPending.has(eid)) {
+    docPending.add(eid);
+    j(`/api/executions/${eid}/documentos`).then((d) => docList.set(eid, d)).catch(() => docList.set(eid, [])).finally(() => docPending.delete(eid));
+  }
+  return docList.has(eid) ? docList.get(eid) : null;          // null = still loading
+}
+const kb = (n) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
+async function fetchDoc(eid, n) { return j(`/api/executions/${eid}/documentos/${n}`); }
+function saveFile(nombre, tipo, contenido) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([contenido], { type: tipo === 'md' ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8' })), download: nombre });
+  document.body.append(a); a.click(); a.remove();
+}
+function docRow(eid, d) {
+  const body = h('div', { class: 'tl-docbody', style: 'display:none' });
+  let loaded = false;
+  const view = h('button', { type: 'button', class: 'ghost tl-mini', onclick: async (ev) => {
+    const open = body.style.display === 'none';
+    body.style.display = open ? 'block' : 'none'; ev.target.textContent = open ? 'Ocultar' : 'Ver';
+    if (open && !loaded) { try { const x = await fetchDoc(eid, d.n); body.replaceChildren(h('div', { class: 'md' }, x.contenido)); loaded = true; } catch (e) { body.replaceChildren(h('span', { class: 'bad' }, e.message)); } }
+  } }, 'Ver');
+  const dl = h('button', { type: 'button', class: 'ghost tl-mini', onclick: async () => { try { const x = await fetchDoc(eid, d.n); saveFile(x.nombre, x.tipo, x.contenido); } catch (e) { alert(e.message); } } }, '⬇ Descargar');
+  return h('div', { class: 'tl-doc' }, h('div', { class: 'tl-dochead' }, h('span', {}, `${d.tipo === 'md' ? '📄' : '🗂'} ${d.nombre} `, h('span', { class: 'mute' }, `· ${kb(d.bytes)}`)), h('span', { class: 'tl-docbtns' }, view, dl)), body);
+}
+function docsBox(st) {
+  if (!st.execution_id || st.status !== 'succeeded') return null;
+  const docs = loadDocs(st.execution_id);
+  if (!docs || !docs.length) return null;
+  return h('div', { class: 'tl-docs' }, h('span', { class: 'tl-k' }, 'Archivos'), docs.map((d) => docRow(st.execution_id, d)));
+}
+
 function activityList(st, running) {
   const lines = (st.actividad && st.actividad.length ? st.actividad.map((e) => e.texto) : st.actividad_final) || [];
   if (!lines.length) return running ? h('div', { class: 'tl-act mute' }, h('span', { class: 'spin' }), ' Esperando respuesta del agente…') : null;
@@ -110,6 +144,7 @@ function stepCard(st) {
       h('a', { href: st.accion_humana.ruta, target: '_blank', rel: 'noopener' }, 'Abrir Revisión humana ↗')) : null,
     activityList(st, running),
     st.produce ? h('div', { class: 'tl-row' }, h('span', { class: 'tl-k ok' }, 'Entrega'), ' ', st.produce) : null,
+    docsBox(st),
     st.error ? h('div', { class: 'tl-row bad' }, st.error) : null);
 }
 
@@ -154,7 +189,10 @@ export async function flowsPanel(root) {
         const { flow_run_id } = await j(`/api/flows/${fl.id}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ params: fl.params(v) }) });
         for (;;) {
           const f = await j(`/api/flows/${flow_run_id}`);
-          if (f.status !== 'running') { out.replaceChildren(timeline(f), render(f)); break; }
+          if (f.status !== 'running') {
+            await Promise.all((f.steps || []).filter((x) => x.execution_id).map((x) => new Promise((ok) => { const t = setInterval(() => { if (loadDocs(x.execution_id) !== null) { clearInterval(t); ok(); } }, 100); })));
+            out.replaceChildren(timeline(f), render(f)); break;
+          }
           out.replaceChildren(timeline(f));
           await new Promise((r) => setTimeout(r, 2000));
         }
