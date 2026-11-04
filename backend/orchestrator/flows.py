@@ -65,7 +65,7 @@ def _severidad_g8(exp: dict) -> str:
     """G8 keeps the severity inside its markdown dossier (ENISA: SE = DPC x EI + CB); read the level and the score from there."""
     docs = (exp or {}).get("docs") or {}
     txt = next((v for k, v in docs.items() if "severidad" in k and isinstance(v, str)), "")
-    nivel = re.search(r"(?i)nivel de severidad:?\**\s*\**([^\n*]+)", txt)
+    nivel = re.search(r"(?i)nivel de severidad[^:\n]*:\**\s*\**([^\n*]+)", txt)
     se = re.search(r"mathbf\{([\d.,]+)\}", txt)
     if not nivel:
         return "no determinada"
