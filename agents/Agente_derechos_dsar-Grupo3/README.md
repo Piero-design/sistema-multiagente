@@ -22,13 +22,15 @@ Cada carpeta de skill tiene su `SKILL.md` y enlaza al conocimiento compartido de
 | `rag_store/` | Índice RAG ya generado |
 | `src/dsar/` | Motor determinista (`core`), RAG, asistente, servicios, almacenamiento SQLite y servidor MCP |
 | `tests/` | Pruebas del motor (`pytest -q tests/core`), solo datos sintéticos |
+| `bd/` | Datos sintéticos 2024-2026, su generador y el rol de solo lectura para PostgreSQL |
+| `entregables/` | Base documental, ejemplares, registros y preguntas de la demo |
 
 Principio: **el LLM nunca decide.** Estados, plazos y revisión humana los calcula `dsar.core`; aprobar o rechazar solo lo hace una persona.
 
 ## Uso rápido
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,pg]"
 pytest -q tests/core
 python -m dsar.mcp.server          # herramientas MCP para la skill maestra
 ```

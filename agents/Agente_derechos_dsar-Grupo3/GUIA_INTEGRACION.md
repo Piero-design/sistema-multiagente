@@ -5,6 +5,8 @@ Describe cómo usar este agente dentro del sistema de ocho agentes. Es orientati
 ## 1. Qué hace y qué no
 
 - **Hace:** registra solicitudes de derechos (información, acceso, portabilidad, rectificación, supresión, oposición), calcula plazos legales (Ley 29733, días hábiles), busca solo los registros del titular, retira datos de terceros, marca qué necesita revisión humana, consulta la norma con citas y prepara el borrador de respuesta.
+- **Consulta la base de la UNSA:** lee en PostgreSQL (Gestitel, esquema `demo`) las solicitudes ARCO-P, los consentimientos y su historial de 2024-2026, y responde consultas históricas de plazos, revocaciones y alertas (sección 8).
+- **Acción operativa:** prepara borradores de correo distintos para cada responsable según esté atrasado, por vencer o al día.
 - **No hace:** aprobar, rechazar, ejecutar cambios ni enviar comunicaciones. Lo decide una persona.
 
 ## 2. Instalación
@@ -41,6 +43,12 @@ El puerto 8001 se puede cambiar con `--port`. El modo HTTP no tiene autenticaci�
 | `dsar_handoffs` | `case_id` (opcional) | Entregas para otros agentes |
 | `dsar_controles` | `case_id` | Controles del Anexo A y cláusulas de ISO/IEC 27701:2025 que evidencia el expediente, cada uno con título y motivo. Solo lectura; tabla fija según el estado del caso |
 | `dsar_asistente` | `pregunta`, `case_id` (opcional), `modo` (`guided` o un proveedor configurado, p. ej. `gateway`) | Respuesta del asistente con fuentes. Control de alcance y filtro de evasión antes del modelo; solo hechos minimizados; **nunca devuelve el borrador de un caso** |
+| `dsar_hist_solicitudes` | `desde`, `hasta` (AAAA-MM-DD), `sede`, `derecho`, `estado` (todos opcionales; letra o nombre) | Agregados de PostgreSQL: totales por año, derecho, estado, canal y sede; cumplimiento de plazos, promedio de días hábiles y solicitudes abiertas ya vencidas |
+| `dsar_hist_consentimientos` | `desde`, `hasta`, `sede` | Agregados de consentimientos: por estado, tasa de revocación, revocaciones en el periodo por finalidad y sede, vigentes por vencer en 90 días |
+| `dsar_alertas_plazos` | `dias_aviso` (0-30, por defecto 5) | Casos abiertos por responsable: atrasados, por vencer y al día, con código de caso, derecho, sede y fecha límite |
+| `dsar_preparar_recordatorios` | `situacion` (`atrasado`, `por_vencer`, `al_dia`), `responsable`, `dias_aviso` | Crea **borradores** de correo diferenciados por responsable y situación. No envía nada |
+
+Las cuatro herramientas nuevas devuelven solo agregados y códigos de caso: nunca nombre, documento ni correo del titular.
 
 Valores de `request_types`: `information`, `access`, `portability`, `rectification`, `erasure`, `objection`.
 
@@ -99,6 +107,7 @@ El resto del panel del agente está en la pestaña **Gestión (DPO)** de `/agent
 | Prórroga (art. 71) y reanudación | `decisions.extension_options`, `decisions.extend`, `decisions.resume` |
 | Correos entrantes y triaje humano | `intake.synchronize`, `intake.confirm`, `intake.discard`, `intake.load_demo` |
 | Bandeja de salida (el envío solo con `DSAR_MAIL_SEND_ENABLED=true`) | `outbox.prepare`, `outbox.edit`, `outbox.send`, `outbox.discard` |
+| Recordatorios a responsables: preparar, editar, aprobar, enviar y descartar (el envío solo con `DSAR_MAIL_SEND_ENABLED=true`) | `recordatorios.preparar`, `editar`, `aprobar`, `enviar`, `descartar` |
 | Indicadores, política de la organización y auditoría del modelo | `metrics.indicators`, `org_policy.get/save`, `system.llm_log` |
 
 La lectura de correos solo usa un modelo local (Ollama en 127.0.0.1). En el contenedor no hay, así que cada correo queda en triaje para una persona. El worker de correo (`python -m dsar.worker`) corre dentro del contenedor.
@@ -114,7 +123,32 @@ La lectura de correos solo usa un modelo local (Ollama en 127.0.0.1). En el cont
 | `DSAR_MAIL_*` | — | Entrada por correo (`python -m dsar.worker`); opcional |
 | `DSAR_GATEWAY_URL` | — | Gateway LLM de la plataforma (API compatible con OpenAI). Activa el modo `gateway`, tratado como nube |
 | `DSAR_GATEWAY_MODEL` | `plataforma` | Modelo pedido al gateway (el gateway puede imponer el suyo) |
+| `DSAR_PG_DSN` | — | Conexión a PostgreSQL con el rol de solo lectura `agente_g3_lectura`. Sin ella, las herramientas históricas responden que no hay base configurada. Requiere el extra `pg` (`pip install -e ".[pg]"`) |
 
 En la plataforma, `docker-compose.yml` fija estas variables para `agent-g3` y lee del `.env` raíz, todas opcionales: `G3_MAIL_SOURCE` (`folder` o `imap`), `G3_MAIL_IMAP_HOST`, `G3_MAIL_USER`, `G3_MAIL_PASSWORD`, `G3_MAIL_SMTP_HOST`, `G3_MAIL_ALLOWED_SENDERS` (por defecto `*@example.test`) y `G3_MAIL_SEND_ENABLED` (por defecto `false`). Sin ellas, el buzón es una carpeta del volumen y no se envía ningún correo.
 
 Las rutas son relativas a esta carpeta. No guardes claves ni datos reales en el repositorio.
+
+## 8. Datos en PostgreSQL (Gestitel)
+
+El agente guarda sus expedientes en SQLite, pero **lee de PostgreSQL** el histórico institucional de tres tablas del esquema `demo`:
+`core_arcorequest` (solicitudes), `core_consent` (consentimientos) y `core_consenthistory` (cambios de estado).
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| Generador | `bd/generar_datos_g3.py` | Crea datos sintéticos y anonimizados 2024-2026 (190 solicitudes, 120 consentimientos, 177 eventos) de la sede central y de Camaná, Mollendo y El Pedregal. Es determinista |
+| Datos | `bd/datos_g3_unsa_2024_2026.sql` | Carga idempotente (`ON CONFLICT DO NOTHING`) con un usuario sintético `g3_demo`. No se edita la base del profesor |
+| Rol | `bd/rol_lectura_g3.sql` | Rol `agente_g3_lectura`: solo `SELECT` sobre esas 3 tablas y sesión de solo lectura; sin acceso a `auth_user` |
+| Carga | `docker/scripts/db-init.sh` | `docker compose run --rm db-init` crea el rol y carga los datos. `G3_SEED_DATA=false` omite los datos |
+| Lectura | `src/dsar/bd/` | `store.py` consulta solo columnas no personales; `analysis.py` calcula plazos (días hábiles), revocaciones y alertas; `codes.py` traduce las letras de Django |
+
+Códigos (Django no los guarda en la BD): derecho A Acceso, R Rectificación, C Cancelación, O Oposición, P Portabilidad;
+estado de solicitud P Pendiente, T En trámite, A Atendida, D Denegada; consentimiento V Vigente, R Revocado, E Expirado.
+Plazos: 20 días hábiles para acceso y portabilidad, 10 para rectificación, cancelación y oposición.
+
+Efecto en otros agentes: el agente 7 lee `core_arcorequest` para su evidencia, así que verá estas solicitudes.
+
+## 9. Entregables y demo
+
+Carpeta `entregables/`: base documental, un ejemplar lleno por tipo de documento (D1-D7), registros con cabecera y 3 filas
+y `preguntas_demo.md` con las dos demos (consulta histórica y acción operativa) y sus cifras reales.
