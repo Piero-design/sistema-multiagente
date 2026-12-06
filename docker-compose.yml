@@ -62,6 +62,7 @@ services:
       # G3: read-only role + synthetic data 2024-2026 (G3_SEED_DATA=false skips the data)
       G3_SEED_DATA: ${G3_SEED_DATA:-true}
       AGENTE_G3_RO_PASSWORD: ${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}
+      AGENTE_G3_DB_PASSWORD: ${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}
     volumes:
       - ./database:/database:ro
       - ./agents/Agente_terceros_dpa-Grupo5/bd:/g5bd:ro
@@ -175,8 +176,13 @@ services:
       dockerfile: ../../docker/agents/g3.Dockerfile
       additional_contexts: {wrap: ./docker/agents}
     restart: unless-stopped
+    depends_on:
+      db-init: {condition: service_completed_successfully}
     environment:
-      DSAR_DB_PATH: /data/dsar.sqlite3
+      DSAR_DB_PATH: /data/dsar.sqlite3          # only used when G3_STORAGE=sqlite
+      # The agent's own records live in PostgreSQL (schema dsar_g3, role agente_g3). G3_STORAGE=sqlite goes back to the file.
+      DSAR_STORAGE: ${G3_STORAGE:-postgres}
+      DSAR_PG_RW_DSN: postgresql://agente_g3:${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}@postgres:5432/${POSTGRES_DB:-gestitel}
       DSAR_HANDOFF_DIR: /data/handoffs
       DSAR_EXPORT_DIR: /data/exports
       # Historical queries (read-only role of db-init; only aggregates leave the agent)

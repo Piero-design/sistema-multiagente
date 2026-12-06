@@ -116,7 +116,9 @@ La lectura de correos solo usa un modelo local (Ollama en 127.0.0.1). En el cont
 
 | Variable | Por defecto | Uso |
 |---|---|---|
-| `DSAR_DB_PATH` | `data/dsar.sqlite3` | Base SQLite de expedientes |
+| `DSAR_STORAGE` | `sqlite` | Dónde guarda sus datos: `sqlite` (archivo) o `postgres` (esquema `dsar_g3`). En la plataforma, `postgres` |
+| `DSAR_PG_RW_DSN` | — | Conexión de escritura con el rol `agente_g3` al esquema `dsar_g3` (obligatoria con `DSAR_STORAGE=postgres`) |
+| `DSAR_DB_PATH` | `data/dsar.sqlite3` | Base SQLite de expedientes (solo con `DSAR_STORAGE=sqlite`) |
 | `DSAR_HANDOFF_DIR` | `handoffs/` | Carpeta de handoffs |
 | `DSAR_EXPORT_DIR` | `exports/` | Exportaciones |
 | `DSAR_UTC_OFFSET_HOURS` | `-5` | Zona horaria (Perú) |
@@ -132,7 +134,7 @@ Las rutas son relativas a esta carpeta. No guardes claves ni datos reales en el 
 
 ## 8. Datos en PostgreSQL (Gestitel)
 
-El agente guarda sus expedientes en SQLite, pero **lee de PostgreSQL** el histórico institucional de tres tablas del esquema `demo`:
+El agente guarda **sus propios registros en PostgreSQL** (esquema `dsar_g3`, rol `agente_g3`: expedientes, decisiones, handoffs, correos, alertas y recordatorios) y **lee** el histórico institucional de tres tablas del esquema `demo`:
 `core_arcorequest` (solicitudes), `core_consent` (consentimientos) y `core_consenthistory` (cambios de estado).
 
 | Pieza | Dónde | Qué hace |
@@ -148,6 +150,10 @@ estado de solicitud P Pendiente, T En trámite, A Atendida, D Denegada; consenti
 Plazos: 20 días hábiles para acceso y portabilidad, 10 para rectificación, cancelación y oposición.
 
 **Alertas automáticas al DPO:** el worker del agente (`python -m dsar.worker`) revisa los plazos en PostgreSQL cada `DSAR_ALERT_INTERVAL` segundos. Si hay casos atrasados o por vencer, deja una alerta en la pestaña **Alertas** de Gestión DPO (una por día y situación, sin repetirse) y prepara los borradores de recordatorio. Nada se envía solo: aprobar y enviar sigue siendo humano. El DPO también puede pulsar «Revisar plazos ahora».
+
+**Almacenamiento en PostgreSQL:** `src/dsar/storage/postgres.py` (`PgRepository`) implementa la misma interfaz que SQLite y reutiliza sus consultas, traduciendo el dialecto; así ambos almacenes se comportan igual. El rol `agente_g3` es dueño del esquema `dsar_g3` y, sobre las tablas del PIMS (`demo`), solo tiene `SELECT`; `auth_user` está vedada. `docker compose run --rm db-init` crea el rol y el esquema, y el agente crea sus tablas al arrancar.
+Para pasar los datos de un SQLite existente: `python bd/migrar_sqlite_a_postgres.py /data/dsar.sqlite3` (idempotente, no borra el SQLite). `G3_STORAGE=sqlite` vuelve al archivo.
+Pruebas contra PostgreSQL real: `DSAR_TEST_PG_DSN=postgresql://... pytest -q` (crea y borra un esquema temporal por prueba).
 
 Efecto en otros agentes: el agente 7 lee `core_arcorequest` para su evidencia, así que verá estas solicitudes.
 

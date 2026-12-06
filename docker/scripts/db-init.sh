@@ -56,7 +56,7 @@ fi
 # core_consenthistory (idempotent) and a read-only login role. G3_SEED_DATA=false skips the data.
 if [ -f /g3bd/rol_lectura_g3.sql ]; then
   echo "[db-init] Group 3: read-only role agente_g3_lectura"
-  psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}" -f /g3bd/rol_lectura_g3.sql
+  psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}" -v pw_rw="${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}" -f /g3bd/rol_lectura_g3.sql
 fi
 if [ "${G3_SEED_DATA:-true}" = "true" ] && [ -f /g3bd/datos_g3_unsa_2024_2026.sql ]; then
   echo "[db-init] Group 3: synthetic data 2024-2026"
