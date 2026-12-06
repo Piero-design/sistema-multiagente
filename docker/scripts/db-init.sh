@@ -30,6 +30,12 @@ psql -v ON_ERROR_STOP=1 -q -v pw="$ORCHESTRATOR_DB_PASSWORD" <<'SQL'
 SELECT format('ALTER ROLE orchestrator_rw LOGIN PASSWORD %L', :'pw') \gexec
 SQL
 
+# Group 8 (incidents): its historical-metrics connector logs in as agente_g8 (SELECT only, see 00_agent_roles.sql).
+psql -v ON_ERROR_STOP=1 -q -v pw="${AGENTE_G8_DB_PASSWORD:-agente_g8_dev_pw}" <<'SQL'
+SELECT format('ALTER ROLE agente_g8 LOGIN PASSWORD %L', :'pw') \gexec
+ALTER ROLE agente_g8 SET default_transaction_read_only = on;
+SQL
+
 # Group 5 (Agente 7). By default it does NOT change the professor's database: its audits are stored in files
 # (datos/registro/) and it only READS Gestitel to build the organization context, with a read-only login role.
 # The group's own extension (6 tables, 5 views, 2 functions, plus 3 rows in auth_user) is opt-in: G5_BD_EXTENSION=true.
@@ -51,6 +57,13 @@ SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO agente_g5_lectura', :'
 SELECT format('REVOKE ALL ON %I.auth_user FROM agente_g5_lectura', :'schema') \gexec
 SQL
 fi
+
+# Synthetic history per group (one idempotent script each, see database/seeds/README.md). Run as the superuser, after the roles.
+for f in /database/seeds/*.sql; do
+  [ -e "$f" ] || continue
+  echo "[db-init] seed $f"
+  psql -v ON_ERROR_STOP=1 -q -f "$f"
+done
 
 if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"

@@ -56,6 +56,7 @@ services:
       ORCHESTRATOR_DB_PASSWORD: ${ORCHESTRATOR_DB_PASSWORD:-orch_dev_pw}
       AGENTE7_DB_PASSWORD: ${AGENTE7_DB_PASSWORD:-agente7_dev_pw}
       AGENTE7_RO_PASSWORD: ${AGENTE7_RO_PASSWORD:-agente7ro_dev_pw}
+      AGENTE_G8_DB_PASSWORD: ${AGENTE_G8_DB_PASSWORD:-agente_g8_dev_pw}
       # G5: by default only a read-only role (no tables). true = also apply the group's own extension (6 tables).
       G5_BD_EXTENSION: ${G5_BD_EXTENSION:-false}
       AGENTE_G5_RO_PASSWORD: ${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}
@@ -234,12 +235,19 @@ services:
       HOST: 0.0.0.0
       PORT: "3100"
       BUZON_WEBHOOK_TOKEN: ${G8_BUZON_TOKEN:-}    # empty = the complaints webhook stays disabled (the agent's own default)
+      # Historical metrics connector (ConsultarHistorico / PrepararAlertas): read-only login on the shared Gestitel database.
+      G8_DB_HOST: postgres
+      G8_DB_NAME: ${POSTGRES_DB:-gestitel}
+      G8_DB_USER: agente_g8
+      G8_DB_PASSWORD: ${AGENTE_G8_DB_PASSWORD:-agente_g8_dev_pw}
     volumes:
       - ./docker/agents/g8_conectores.json:/app/config/conectores.json:ro   # systems G8 may read, incl. the other agents (GET only)
       - g8salidas:/app/salidas
       - g8buzon:/app/buzon
       - g8contextos:/app/contextos
-    depends_on: {llm-gateway: {condition: service_healthy}}
+    depends_on:
+      llm-gateway: {condition: service_healthy}
+      db-init: {condition: service_completed_successfully}
     networks: [internal]
 
   agent-g5:

@@ -225,8 +225,8 @@ async function executeTool(name, input) {
   } catch (e) { return { error: String(e.message || e) }; }
 }
 
-const VERBOS_CONECTOR = { BuscarConocimiento: 'Consultando conocimiento:', ListarSistemas: 'Revisando sistemas disponibles', ConsultarSistema: 'Consultando sistema', BuscarQuejas: 'Buscando quejas relacionadas:', ProponerAccion: 'Proponiendo acción:' };
-const resumenConector = i => [i?.sistema, i?.consulta || i?.patron || i?.ruta || i?.accion || i?.filtro].filter(Boolean).join(' · ').slice(0, 90);
+const VERBOS_CONECTOR = { BuscarConocimiento: 'Consultando conocimiento:', ListarSistemas: 'Revisando sistemas disponibles', ConsultarSistema: 'Consultando sistema', BuscarQuejas: 'Buscando quejas relacionadas:', ProponerAccion: 'Proponiendo acción:', ConsultarHistorico: 'Consultando el histórico:', PrepararAlertas: 'Preparando alertas a responsables' };
+const resumenConector = i => [i?.sistema, i?.metrica, i?.consulta || i?.patron || i?.ruta || i?.accion || i?.filtro].filter(Boolean).join(' · ').slice(0, 90);
 
 // Emite un evento de progreso y detecta el ID del incidente.
 function makeNoteHandler(job) {

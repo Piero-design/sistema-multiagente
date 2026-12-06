@@ -49,7 +49,7 @@ flowchart LR
 1. Declare los conectores en `config/conectores.json` (copie `config/conectores.ejemplo.json`; ver [config/README.md](config/README.md)). Los secretos van en `.env`, referenciados por nombre.
 2. En la interfaz, pestaña **Autonomía**: *Activar autonomía* (o `AUTONOMIA=1`). Sin activar, las quejas se registran pero no se analizan solas.
 3. Cada queja nueva se analiza de a una (tope `max_por_hora`). La hora de recepción es la toma de conocimiento para el reloj de 48 h.
-4. El agente decide qué consultar con 5 herramientas: `ListarSistemas`, `BuscarConocimiento`, `ConsultarSistema`, `BuscarQuejas` y `ProponerAccion`. Con Claude Code las recibe por un servidor MCP propio (`web/autonomia/mcp.js`); con Gemini y Groq, como funciones.
+4. El agente decide qué consultar con 7 herramientas: `ListarSistemas`, `BuscarConocimiento`, `ConsultarSistema`, `BuscarQuejas`, `ProponerAccion`, `ConsultarHistorico` y `PrepararAlertas` (las dos últimas leen el histórico de la base PostgreSQL compartida; ver `GUIA_INTEGRACION.md`). Con Claude Code las recibe por un servidor MCP propio (`web/autonomia/mcp.js`); con Gemini y Groq, como funciones.
 5. Cada contención (bloquear una cuenta, retirar un enlace…) queda como **acción propuesta** en el expediente. Aprobarla solo deja constancia: la ejecuta el responsable del sistema.
 
 **Límites de seguridad:** acceso solo lectura; las rutas locales no pueden salir del proyecto ni tocar `.env`, `config/` o `.ib-data/`; las APIs se consultan solo en las rutas permitidas de cada sistema, mismo origen y sin redirecciones; el texto de las quejas y de los logs se trata como dato, no como instrucciones; el webhook exige `BUZON_WEBHOOK_TOKEN`.

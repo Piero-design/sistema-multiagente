@@ -1,0 +1,4 @@
+﻿codigo,evento,fecha_hora,actor,descripcion
+INC-2026-014,CREADO,2026-10-03 08:14,Agente de incidentes (G8),Registro del evento: Ransomware en servidor del Registro Académico.
+INC-2026-014,CLASIFICADO,2026-10-03 08:34,Ing. Marcos Huanca (OUIS - Seguridad de la Información),Clasificado como brecha de datos personales; corre el plazo de 48 horas.
+INC-2026-014,CONTENCION,2026-10-03 13:14,Ing. Marcos Huanca (OUIS - Seguridad de la Información),Se aplicaron medidas de contención.
