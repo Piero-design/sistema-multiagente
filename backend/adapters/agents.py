@@ -141,9 +141,13 @@ class G3(AgentAdapter):
     responsibility = "Registro, plazos y borradores de respuesta a solicitudes de derechos"
     # Model-callable tools only. verify_identity / decide are NOT here by design (human-only).
     # dsar_controles is read-only (ISO/IEC 27701 controls and clauses of a case); dsar_asistente explains, never
-    # decides, and never returns a case draft. The rest of the agent's panel is human-only (backend/api/human.py).
+    # decides, and never returns a case draft. dsar_hist_* / dsar_alertas_plazos read PostgreSQL (read-only role)
+    # and return aggregates and case codes only (no applicant data).
+    # dsar_preparar_recordatorios only DRAFTS reminder mails; approving and sending stay human-only (gestion bridge). The rest of the agent's panel is human-only (backend/api/human.py).
     TOOLS = {"dsar_crear_caso", "dsar_estado", "dsar_plazos", "dsar_calcular_plazos", "dsar_listar",
-             "dsar_borrador", "dsar_consultar_norma", "dsar_handoffs", "dsar_controles", "dsar_asistente"}
+             "dsar_borrador", "dsar_consultar_norma", "dsar_handoffs", "dsar_controles", "dsar_asistente",
+             "dsar_hist_solicitudes", "dsar_hist_consentimientos", "dsar_alertas_plazos",
+             "dsar_preparar_recordatorios"}
 
     @property
     def url(self):

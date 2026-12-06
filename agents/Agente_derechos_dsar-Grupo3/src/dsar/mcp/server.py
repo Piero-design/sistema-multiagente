@@ -85,6 +85,29 @@ def create_server(ctx: ServiceContext | None = None) -> MCPServer:
         """Entregas del Agente DSAR para los agentes de Evidencia, Terceros e Inventario."""
         return tools.handoffs(context, case_id)
 
+    @server.tool()
+    def dsar_hist_solicitudes(desde: str | None = None, hasta: str | None = None, sede: str | None = None,
+                              derecho: str | None = None, estado: str | None = None) -> dict[str, Any]:
+        """Histórico ARCO-P (PostgreSQL): totales por año/derecho/sede, cumplimiento de plazos. Fechas ISO."""
+        return tools.hist_solicitudes(context, desde, hasta, sede, derecho, estado)
+
+    @server.tool()
+    def dsar_hist_consentimientos(desde: str | None = None, hasta: str | None = None,
+                                  sede: str | None = None) -> dict[str, Any]:
+        """Histórico de consentimientos (PostgreSQL): vigentes, revocados, expirados y tasa de revocación."""
+        return tools.hist_consentimientos(context, desde, hasta, sede)
+
+    @server.tool()
+    def dsar_alertas_plazos(dias_aviso: int = 5) -> dict[str, Any]:
+        """Casos ARCO abiertos por responsable: atrasados, por vencer (≤ dias_aviso hábiles) y al día."""
+        return tools.alertas_plazos(context, dias_aviso)
+
+    @server.tool()
+    def dsar_preparar_recordatorios(situacion: str | None = None, responsable: str | None = None,
+                                    dias_aviso: int = 5) -> dict[str, Any]:
+        """Prepara borradores de correo a responsables según su estado (atrasado, por_vencer, al_dia). No envía."""
+        return tools.preparar_recordatorios(context, situacion, responsable, dias_aviso)
+
     return server
 
 

@@ -57,6 +57,19 @@ export const AGENTS = {
       { id: 'dsar_controles', label: 'Controles y cláusulas ISO de un caso', fields: [
         { name: 'case_id', label: 'Identificador del caso', type: 'text', demo: '' }],
         build: (v) => ({ case_id: v.case_id.trim() }) },
+      { id: 'dsar_hist_solicitudes', label: 'Histórico de solicitudes ARCO-P (PostgreSQL)', fields: [
+        { name: 'desde', label: 'Desde (AAAA-MM-DD, opcional)', type: 'text', demo: '2025-01-01' },
+        { name: 'hasta', label: 'Hasta (opcional)', type: 'text', demo: '' },
+        { name: 'sede', label: 'Sede (opcional)', type: 'text', demo: 'Camaná' }],
+        build: (v) => ({ desde: v.desde.trim() || null, hasta: v.hasta.trim() || null, sede: v.sede.trim() || null }) },
+      { id: 'dsar_hist_consentimientos', label: 'Histórico de consentimientos y revocaciones', fields: [
+        { name: 'desde', label: 'Desde (opcional)', type: 'text', demo: '2024-01-01' },
+        { name: 'sede', label: 'Sede (opcional)', type: 'text', demo: '' }],
+        build: (v) => ({ desde: v.desde.trim() || null, sede: v.sede.trim() || null }) },
+      { id: 'dsar_alertas_plazos', label: 'Alertas de plazos por responsable', fields: [], build: () => ({}) },
+      { id: 'dsar_preparar_recordatorios', label: 'Preparar recordatorios a responsables (borradores)', fields: [
+        { name: 'situacion', label: 'Situación', type: 'select', options: ['', 'atrasado', 'por_vencer', 'al_dia'], demo: '' }],
+        build: (v) => ({ situacion: v.situacion || null }) },
       { id: 'dsar_asistente', label: 'Preguntar al asistente', long: true, fields: [
         { name: 'pregunta', label: 'Pregunta', type: 'textarea', demo: '¿Qué plazo hay para atender un derecho de supresión?' },
         { name: 'case_id', label: 'Identificador del caso (opcional)', type: 'text', demo: '' },

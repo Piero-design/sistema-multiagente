@@ -13,7 +13,9 @@ from typing import Any
 
 from mcp.server.mcpserver.exceptions import ToolError
 
-from dsar.services import cases, chat, controls, drafting, system
+from dsar.bd import analysis
+from dsar.bd.codes import CANAL, DERECHO, ESTADO_ARCO, codigo
+from dsar.services import cases, chat, controls, drafting, recordatorios, system
 from dsar.services.context import ServiceContext
 from dsar.services.errors import CaseInputError, LLMError, NotFoundError, TransitionError
 
@@ -125,3 +127,56 @@ def consultar_norma(ctx: ServiceContext, pregunta: str, top_k: int = 3) -> dict[
 def handoffs(ctx: ServiceContext, case_id: str | None = None) -> list[dict[str, Any]]:
     """Entregas para los agentes de Evidencia, Terceros e Inventario (sin datos personales)."""
     return system.handoffs(ctx, case_id)
+
+
+def _fecha(valor: str | None) -> date | None:
+    return date.fromisoformat(valor) if valor else None
+
+
+def _leer(ctx: ServiceContext, que: str) -> list[dict[str, Any]]:
+    try:
+        store = ctx.pg_store()
+        return store.arco() if que == "arco" else store.consentimientos()
+    except ValueError:
+        raise
+    except Exception as exc:  # BD caída, rol sin permiso, psycopg ausente: mensaje claro, sin DSN ni traza
+        raise ToolError(f"No se pudo leer PostgreSQL ({type(exc).__name__}).") from exc
+
+
+@_guard
+def hist_solicitudes(ctx: ServiceContext, desde: str | None = None, hasta: str | None = None,
+                     sede: str | None = None, derecho: str | None = None, estado: str | None = None) -> dict[str, Any]:
+    """Histórico de solicitudes ARCO-P leído de PostgreSQL: solo agregados (sin datos de titulares)."""
+    rows = _leer(ctx, "arco")
+    return analysis.resumen_solicitudes(rows, _fecha(desde), _fecha(hasta), sede, codigo(DERECHO, derecho),
+                                        codigo(ESTADO_ARCO, estado))
+
+
+@_guard
+def hist_consentimientos(ctx: ServiceContext, desde: str | None = None, hasta: str | None = None,
+                         sede: str | None = None) -> dict[str, Any]:
+    """Histórico de consentimientos y revocaciones leído de PostgreSQL: solo agregados."""
+    return analysis.resumen_consentimientos(_leer(ctx, "consent"), _fecha(desde), _fecha(hasta), sede, ctx.today())
+
+
+@_guard
+def alertas_plazos(ctx: ServiceContext, dias_aviso: int = 5) -> dict[str, Any]:
+    """Casos ARCO abiertos por responsable: atrasados, por vencer y al día (códigos de caso, sin datos personales)."""
+    if not 0 <= dias_aviso <= 30:
+        raise CaseInputError("dias_aviso debe estar entre 0 y 30.")
+    return analysis.alertas_plazos(_leer(ctx, "arco"), ctx.today(), dias_aviso)
+
+
+@_guard
+def preparar_recordatorios(ctx: ServiceContext, situacion: str | None = None, responsable: str | None = None,
+                           dias_aviso: int = 5) -> dict[str, Any]:
+    """Acción operativa: crea BORRADORES de correo diferenciados (atrasado / por vencer / al día) por responsable.
+
+    Lee PostgreSQL; no envía nada (aprobar y enviar es una decisión humana en la plataforma)."""
+    try:
+        return recordatorios.preparar(ctx, situacion, responsable, dias_aviso)
+    except (ValueError, CaseInputError):
+        raise
+    except Exception as exc:
+        raise ToolError(f"No se pudo leer PostgreSQL ({type(exc).__name__}).") from exc
+

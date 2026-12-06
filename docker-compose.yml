@@ -59,9 +59,13 @@ services:
       # G5: by default only a read-only role (no tables). true = also apply the group's own extension (6 tables).
       G5_BD_EXTENSION: ${G5_BD_EXTENSION:-false}
       AGENTE_G5_RO_PASSWORD: ${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}
+      # G3: read-only role + synthetic data 2024-2026 (G3_SEED_DATA=false skips the data)
+      G3_SEED_DATA: ${G3_SEED_DATA:-true}
+      AGENTE_G3_RO_PASSWORD: ${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}
     volumes:
       - ./database:/database:ro
       - ./agents/Agente_terceros_dpa-Grupo5/bd:/g5bd:ro
+      - ./agents/Agente_derechos_dsar-Grupo3/bd:/g3bd:ro
       - ./docker/scripts/db-init.sh:/db-init.sh:ro
     entrypoint: ["sh", "/db-init.sh"]
     networks: [internal]
@@ -175,6 +179,8 @@ services:
       DSAR_DB_PATH: /data/dsar.sqlite3
       DSAR_HANDOFF_DIR: /data/handoffs
       DSAR_EXPORT_DIR: /data/exports
+      # Historical queries (read-only role of db-init; only aggregates leave the agent)
+      DSAR_PG_DSN: postgresql://agente_g3_lectura:${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}@postgres:5432/${POSTGRES_DB:-gestitel}
       HUMAN_BRIDGE_TOKEN: ${HUMAN_BRIDGE_TOKEN:-bridge_dev_token}
       # Assistant and "Redactar con el asistente" (mode "gateway"): treated as cloud, minimized facts only.
       DSAR_GATEWAY_URL: http://llm-gateway:8080/v1

@@ -17,6 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest==9.1.1", "httpx==0.28.1"]
+# Consultas históricas a PostgreSQL (Gestitel), solo lectura.
+pg = ["psycopg[binary]==3.3.9"]
 # RAG denso (opcional). Instala antes torch solo CPU para no descargar CUDA:
 #   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
 dense = [

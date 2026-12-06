@@ -47,5 +47,5 @@ def test_unknown_case_is_a_tool_error(service_ctx):
 
 def test_server_offers_controls_and_still_no_decision_tools(service_ctx):
     names = {tool.name for tool in asyncio.run(create_server(service_ctx).list_tools())}
-    assert {"dsar_controles", "dsar_asistente"} <= names and len(names) == 10
+    assert {"dsar_controles", "dsar_asistente"} <= names and len(names) == 14
     assert not {name for name in names if any(word in name for word in ("aprobar", "decid", "verific", "ejecut"))}

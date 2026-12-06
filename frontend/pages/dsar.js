@@ -194,6 +194,34 @@ async function salida(box) {
     }) : [h('p', { class: 'mute' }, 'La bandeja de salida está vacía. Prepara un correo desde un expediente.')]));
 }
 
+// ---------------------------------------------------------------- recordatorios a responsables (acción operativa)
+async function recordatorios(box) {
+  const items = await g3('recordatorios');
+  const reload = () => recordatorios(box);
+  const sit = h('select', {}, ...['', 'atrasado', 'por_vencer', 'al_dia'].map((v) => h('option', { value: v }, v || 'todas las situaciones')));
+  const ETQ = { atrasado: 'Atrasado', por_vencer: 'Por vencer', al_dia: 'Al día' };
+  box.replaceChildren(
+    alertBox('info', 'El agente lee PostgreSQL, clasifica a cada responsable (atrasado, por vencer, al día) y prepara un borrador distinto por situación. Aquí una persona los revisa, aprueba y envía; el envío real está desactivado por defecto.'),
+    card('Preparar recordatorios', h('div', { class: 'row' }, sit,
+      act('Preparar borradores', () => g3('recordatorios/preparar', 'POST', { situacion: sit.value || null }), reload))),
+    ...(items.length ? items.map((o) => {
+      const subject = input('subject', 'Asunto', o.subject);
+      const to = input('to', 'Destinatario', o.to_address);
+      const text = h('textarea', { rows: 9 }, o.body);
+      const reason = input('reason', 'Motivo del descarte');
+      const open = o.status === 'borrador', approved = o.status === 'aprobado';
+      return card(`#${o.id} · ${o.responsible} · ${ETQ[o.situation] || o.situation} · ${o.cases.length} caso(s) · ${o.status}`,
+        open ? h('div', {}, subject, to, text, h('div', { class: 'row', style: 'margin-top:10px' },
+            act('Guardar cambios', () => g3(`recordatorios/${o.id}`, 'PUT', { subject: subject.value, body: text.value, to_address: to.value }), reload),
+            act('Aprobar', () => g3(`recordatorios/${o.id}/aprobar`, 'POST', {}), reload), reason,
+            act('Descartar', () => g3(`recordatorios/${o.id}/descartar`, 'POST', { reason: reason.value }), reload)))
+        : approved ? h('div', {}, h('pre', {}, o.body), h('div', { class: 'row' },
+            act('Enviar', () => g3(`recordatorios/${o.id}/enviar`, 'POST', {}), reload),
+            act('Descartar', () => g3(`recordatorios/${o.id}/descartar`, 'POST', { reason: 'Descartado tras aprobar' }), reload)))
+        : h('pre', {}, o.body));
+    }) : [h('p', { class: 'mute' }, 'Todavía no hay recordatorios. Pulsa «Preparar borradores».')]));
+}
+
 // ---------------------------------------------------------------- indicadores, política y auditoría
 // ---- charts: plain HTML/CSS bars (no libraries, nothing loaded from outside); colors follow the platform theme
 const LABELS = {
@@ -298,6 +326,7 @@ async function auditoria(box) {
 }
 
 const TABS = [['Expediente', expediente], ['Correos entrantes', correos], ['Bandeja de salida', salida],
+  ['Recordatorios', recordatorios],
   ['Indicadores', indicadores], ['Política', politica], ['Auditoría', auditoria]];
 
 async function gestion(root, rerender) {
