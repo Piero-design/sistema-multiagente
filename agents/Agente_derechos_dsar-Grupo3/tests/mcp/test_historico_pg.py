@@ -128,3 +128,22 @@ def test_vencidas_abiertas_y_revocaciones_por_fecha_de_revocacion():
     c = analysis.resumen_consentimientos(CONS, desde=date(2025, 2, 1), hasta=date(2025, 2, 28), hoy=HOY)
     assert c["total"] == 0 and c["revocaciones_en_periodo"]["por_categoria"] == {"Imagen": 1}
 
+
+
+def test_alerta_automatica_al_dpo_sin_repetirse(pg_ctx):
+    from dsar.services import alertas, recordatorios
+
+    r = alertas.revisar(pg_ctx)
+    assert r["estado"] == "alerta_nueva" and r["atrasados"] == 1 and r["por_vencer"] == 1 and r["borradores"] == 2
+    a = alertas.listar(pg_ctx, "nueva")[0]
+    assert a["detail"]["Asesoría Legal"]["atrasado"] == ["C3"] and "@" not in str(a)
+    # los borradores quedaron preparados, pero nada se envió
+    assert {i["status"] for i in recordatorios.listar(pg_ctx)} == {"borrador"}
+    assert alertas.revisar(pg_ctx)["estado"] == "ya_avisada" and len(alertas.listar(pg_ctx)) == 1
+    assert alertas.marcar_leida(pg_ctx, a["id"], "dpo")["status"] == "leida"
+
+
+def test_alertas_sin_postgres_se_omite(service_ctx):
+    from dsar.services import alertas
+
+    assert alertas.revisar(service_ctx)["estado"] == "omitido"

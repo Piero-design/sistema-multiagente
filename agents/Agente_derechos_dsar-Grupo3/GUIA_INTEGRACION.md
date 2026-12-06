@@ -123,6 +123,7 @@ La lectura de correos solo usa un modelo local (Ollama en 127.0.0.1). En el cont
 | `DSAR_MAIL_*` | — | Entrada por correo (`python -m dsar.worker`); opcional |
 | `DSAR_GATEWAY_URL` | — | Gateway LLM de la plataforma (API compatible con OpenAI). Activa el modo `gateway`, tratado como nube |
 | `DSAR_GATEWAY_MODEL` | `plataforma` | Modelo pedido al gateway (el gateway puede imponer el suyo) |
+| `DSAR_ALERT_INTERVAL` | `3600` | Segundos entre revisiones automáticas de plazos (alertas al DPO) |
 | `DSAR_PG_DSN` | — | Conexión a PostgreSQL con el rol de solo lectura `agente_g3_lectura`. Sin ella, las herramientas históricas responden que no hay base configurada. Requiere el extra `pg` (`pip install -e ".[pg]"`) |
 
 En la plataforma, `docker-compose.yml` fija estas variables para `agent-g3` y lee del `.env` raíz, todas opcionales: `G3_MAIL_SOURCE` (`folder` o `imap`), `G3_MAIL_IMAP_HOST`, `G3_MAIL_USER`, `G3_MAIL_PASSWORD`, `G3_MAIL_SMTP_HOST`, `G3_MAIL_ALLOWED_SENDERS` (por defecto `*@example.test`) y `G3_MAIL_SEND_ENABLED` (por defecto `false`). Sin ellas, el buzón es una carpeta del volumen y no se envía ningún correo.
@@ -145,6 +146,8 @@ El agente guarda sus expedientes en SQLite, pero **lee de PostgreSQL** el histó
 Códigos (Django no los guarda en la BD): derecho A Acceso, R Rectificación, C Cancelación, O Oposición, P Portabilidad;
 estado de solicitud P Pendiente, T En trámite, A Atendida, D Denegada; consentimiento V Vigente, R Revocado, E Expirado.
 Plazos: 20 días hábiles para acceso y portabilidad, 10 para rectificación, cancelación y oposición.
+
+**Alertas automáticas al DPO:** el worker del agente (`python -m dsar.worker`) revisa los plazos en PostgreSQL cada `DSAR_ALERT_INTERVAL` segundos. Si hay casos atrasados o por vencer, deja una alerta en la pestaña **Alertas** de Gestión DPO (una por día y situación, sin repetirse) y prepara los borradores de recordatorio. Nada se envía solo: aprobar y enviar sigue siendo humano. El DPO también puede pulsar «Revisar plazos ahora».
 
 Efecto en otros agentes: el agente 7 lee `core_arcorequest` para su evidencia, así que verá estas solicitudes.
 

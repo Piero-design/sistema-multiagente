@@ -194,6 +194,21 @@ async function salida(box) {
     }) : [h('p', { class: 'mute' }, 'La bandeja de salida está vacía. Prepara un correo desde un expediente.')]));
 }
 
+// ---------------------------------------------------------------- alertas automáticas de plazos al DPO
+async function alertas(box) {
+  const items = await g3('alertas');
+  const reload = () => alertas(box);
+  const nuevas = items.filter((a) => a.status === 'nueva').length;
+  box.replaceChildren(
+    alertBox(nuevas ? 'warn' : 'info', nuevas ? `Tienes ${nuevas} alerta(s) nueva(s) de plazos.` : 'No hay alertas nuevas. El agente revisa los plazos en PostgreSQL cada hora y avisa aquí.'),
+    h('div', { class: 'row', style: 'margin-top:10px' }, act('Revisar plazos ahora', () => g3('alertas/revisar', 'POST', {}), reload)),
+    ...(items.length ? items.map((a) => card(`#${a.id} · ${a.day} · ${a.overdue} atrasado(s) · ${a.due_soon} por vencer · ${a.status}`,
+      table(['Responsable', 'Atrasados', 'Por vencer'], Object.entries(a.detail).map(([who, g]) => [who, (g.atrasado || []).join(', ') || '—', (g.por_vencer || []).join(', ') || '—'])),
+      h('p', { class: 'mute' }, `Borradores de recordatorio preparados: ${a.drafts}. Revísalos en la pestaña Recordatorios.`),
+      a.status === 'nueva' ? h('div', { class: 'row' }, act('Marcar como leída', () => g3(`alertas/${a.id}/leer`, 'POST', {}), reload)) : h('p', { class: 'mute' }, `Leída por ${a.read_by}.`)))
+      : [h('p', { class: 'mute' }, 'Todavía no hay alertas.')]));
+}
+
 // ---------------------------------------------------------------- recordatorios a responsables (acción operativa)
 async function recordatorios(box) {
   const items = await g3('recordatorios');
@@ -326,7 +341,7 @@ async function auditoria(box) {
 }
 
 const TABS = [['Expediente', expediente], ['Correos entrantes', correos], ['Bandeja de salida', salida],
-  ['Recordatorios', recordatorios],
+  ['Alertas', alertas], ['Recordatorios', recordatorios],
   ['Indicadores', indicadores], ['Política', politica], ['Auditoría', auditoria]];
 
 async function gestion(root, rerender) {

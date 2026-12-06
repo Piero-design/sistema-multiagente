@@ -97,6 +97,20 @@ CREATE TABLE IF NOT EXISTS outbox (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS outbox_case ON outbox (case_id, id);
+CREATE TABLE IF NOT EXISTS dpo_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    signature TEXT NOT NULL UNIQUE,
+    day TEXT NOT NULL,
+    overdue INTEGER NOT NULL,
+    due_soon INTEGER NOT NULL,
+    on_time INTEGER NOT NULL,
+    detail_json TEXT NOT NULL,
+    drafts INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'nueva',
+    read_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS reminders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     responsible TEXT NOT NULL,
@@ -366,6 +380,34 @@ class SqliteRepository:
         columns = ", ".join(f"{name} = ?" for name in fields)
         with self.connect() as conn:
             conn.execute(f"UPDATE outbox SET {columns}, updated_at = ? WHERE id = ?", (*fields.values(), _now(), outbox_id))
+
+    def add_alert(self, item: dict[str, Any]) -> int | None:
+        """Guarda la alerta; None si ya existe una igual (misma firma) para no repetirla."""
+        stamp = _now()
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT OR IGNORE INTO dpo_alerts (signature, day, overdue, due_soon, on_time, detail_json, drafts,
+                   created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item["signature"], item["day"], item["overdue"], item["due_soon"], item["on_time"],
+                 _dumps(item["detail"]), item.get("drafts", 0), stamp, stamp))
+            return int(cursor.lastrowid) if cursor.rowcount else None
+
+    def list_alerts(self, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT * FROM dpo_alerts" + (" WHERE status = ?" if status else "")
+                                + " ORDER BY id DESC LIMIT ?", ((status, limit) if status else (limit,))).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["detail"] = json.loads(item.pop("detail_json"))
+            out.append(item)
+        return out
+
+    def mark_alert_read(self, alert_id: int, reader: str) -> bool:
+        with self.connect() as conn:
+            cursor = conn.execute("UPDATE dpo_alerts SET status = 'leida', read_by = ?, updated_at = ? WHERE id = ?",
+                                  (reader, _now(), alert_id))
+        return cursor.rowcount > 0
 
     def add_reminder(self, item: dict[str, Any]) -> int:
         stamp = _now()

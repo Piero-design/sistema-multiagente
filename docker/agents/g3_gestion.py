@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 
 from dsar.core.errors import CaseInputError, TransitionError
-from dsar.services import cases, controls, decisions, drafting, export, intake, metrics, org_policy, outbox, recordatorios, system
+from dsar.services import cases, controls, decisions, drafting, export, intake, metrics, alertas, org_policy, outbox, recordatorios, system
 from dsar.services.context import build_context
 from dsar.services.errors import LLMError, MailboxError, NotFoundError
 from g3_human import _auth, app
@@ -224,6 +224,21 @@ def send_reminder(rid: int, body: Reviewer):
 @gestion.post("/recordatorios/{rid}/descartar")
 def discard_reminder(rid: int, body: Reason):
     return _run(recordatorios.descartar, rid, body.reviewer, body.reason)
+
+
+@gestion.get("/alertas")
+def list_alerts(estado: str | None = Query(default=None, max_length=10)):
+    return _run(alertas.listar, estado)
+
+
+@gestion.post("/alertas/revisar")
+def check_alerts():
+    return _run(alertas.revisar)
+
+
+@gestion.post("/alertas/{alert_id}/leer")
+def read_alert(alert_id: int, body: Reviewer):
+    return _run(alertas.marcar_leida, alert_id, body.reviewer)
 
 
 @gestion.get("/indicadores")
