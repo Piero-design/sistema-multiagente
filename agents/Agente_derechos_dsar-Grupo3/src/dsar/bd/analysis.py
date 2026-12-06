@@ -100,11 +100,14 @@ def alertas_plazos(rows: list[dict[str, Any]], hoy: date, dias_aviso: int = 5) -
     """Casos abiertos por responsable y situación: atrasado (plazo vencido), por vencer (≤ dias_aviso hábiles) o al día."""
     grupos: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: {"atrasado": [], "por_vencer": [], "al_dia": []})
     for r in (r for r in rows if r["status"] in ABIERTOS):
-        faltan = dias_habiles_entre(hoy, limite(r))
+        vence = limite(r)
+        faltan = dias_habiles_entre(hoy, vence)
+        if vence < hoy and faltan == 0:  # venció en fin de semana o feriado: ya está atrasado
+            faltan = -1
         situacion = "atrasado" if faltan < 0 else "por_vencer" if faltan <= dias_aviso else "al_dia"
         grupos[r["responsible"] or "sin responsable"][situacion].append({
             "caso": r["case_code"], "derecho": DERECHO.get(r["right_type"], r["right_type"]), "sede": r["sede"],
-            "estado": ESTADO_ARCO.get(r["status"], r["status"]), "vence": limite(r).isoformat(),
+            "estado": ESTADO_ARCO.get(r["status"], r["status"]), "vence": vence.isoformat(),
             "dias_habiles_restantes": faltan,
         })
     total = Counter()

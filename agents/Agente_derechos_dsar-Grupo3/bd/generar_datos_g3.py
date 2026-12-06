@@ -29,8 +29,7 @@ SEDES = {  # distrito, peso
     "Arequipa": 0.50, "Camaná": 0.20, "Mollendo": 0.15, "El Pedregal": 0.15,
 }
 RESPONSABLES = [
-    "Oficial de Datos - Sede Central", "Asesoría Legal", "Mesa de Partes", "Soporte TI",
-    "Responsable Sede Camaná", "Responsable Sede Mollendo", "Responsable Sede El Pedregal",
+    "Oficial de Datos - Sede Central", "Asesoría Legal", "Mesa de Partes", "Soporte TI",  # transversales
 ]
 RESP_SEDE = {"Camaná": "Responsable Sede Camaná", "Mollendo": "Responsable Sede Mollendo",
              "El Pedregal": "Responsable Sede El Pedregal", "Arequipa": "Oficial de Datos - Sede Central"}

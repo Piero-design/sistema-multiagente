@@ -114,3 +114,9 @@ def test_recordatorios_diferenciados_y_con_aprobacion(pg_ctx):
     recordatorios.aprobar(pg_ctx, urgente["id"], "dpo")
     with pytest.raises(TransitionError, match="desactivado"):
         recordatorios.enviar(pg_ctx, urgente["id"], "dpo")
+
+
+def test_vencido_en_fin_de_semana_cuenta_como_atrasado():
+    fila = arco("W1", "A", "Arequipa", "T", dt(2026, 11, 6), None, sla=20)   # vence el viernes 4/12
+    a = analysis.alertas_plazos([fila], date(2026, 12, 6), 5)               # hoy es domingo
+    assert (a["atrasados"], a["por_vencer"]) == (1, 0)
