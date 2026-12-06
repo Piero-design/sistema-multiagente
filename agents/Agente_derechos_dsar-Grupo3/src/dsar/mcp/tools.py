@@ -149,7 +149,7 @@ def hist_solicitudes(ctx: ServiceContext, desde: str | None = None, hasta: str |
     """Histórico de solicitudes ARCO-P leído de PostgreSQL: solo agregados (sin datos de titulares)."""
     rows = _leer(ctx, "arco")
     return analysis.resumen_solicitudes(rows, _fecha(desde), _fecha(hasta), sede, codigo(DERECHO, derecho),
-                                        codigo(ESTADO_ARCO, estado))
+                                        codigo(ESTADO_ARCO, estado), ctx.today())
 
 
 @_guard

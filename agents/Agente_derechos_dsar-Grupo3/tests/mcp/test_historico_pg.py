@@ -60,7 +60,7 @@ def test_resumen_solicitudes_cumplimiento():
     r = analysis.resumen_solicitudes(ROWS)
     assert r["total"] == 5 and r["atendidas_o_cerradas"] == 2 and r["fuera_de_plazo"] == 1
     assert r["cumplimiento_plazo_pct"] == 50.0
-    assert r["por_sede"]["Camaná"] == {"total": 2, "fuera_de_plazo": 1}
+    assert r["por_sede"]["Camaná"] == {"total": 2, "fuera_de_plazo": 1, "abiertas_vencidas": 0}
     assert analysis.resumen_solicitudes(ROWS, sede="Camaná", derecho="R")["total"] == 1
 
 
@@ -120,3 +120,11 @@ def test_vencido_en_fin_de_semana_cuenta_como_atrasado():
     fila = arco("W1", "A", "Arequipa", "T", dt(2026, 11, 6), None, sla=20)   # vence el viernes 4/12
     a = analysis.alertas_plazos([fila], date(2026, 12, 6), 5)               # hoy es domingo
     assert (a["atrasados"], a["por_vencer"]) == (1, 0)
+
+
+def test_vencidas_abiertas_y_revocaciones_por_fecha_de_revocacion():
+    r = analysis.resumen_solicitudes(ROWS, hoy=HOY)
+    assert r["abiertas_vencidas"] == 1 and r["por_sede"]["Camaná"]["abiertas_vencidas"] == 1
+    c = analysis.resumen_consentimientos(CONS, desde=date(2025, 2, 1), hasta=date(2025, 2, 28), hoy=HOY)
+    assert c["total"] == 0 and c["revocaciones_en_periodo"]["por_categoria"] == {"Imagen": 1}
+

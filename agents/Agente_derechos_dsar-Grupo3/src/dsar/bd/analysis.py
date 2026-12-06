@@ -42,18 +42,21 @@ def limite(row: dict[str, Any]) -> date:
 
 def resumen_solicitudes(rows: list[dict[str, Any]], desde: date | None = None, hasta: date | None = None,
                         sede: str | None = None, derecho: str | None = None,
-                        estado: str | None = None) -> dict[str, Any]:
+                        estado: str | None = None, hoy: date | None = None) -> dict[str, Any]:
     sel = [r for r in rows if _en_rango(_d(r["reception_datetime"]), desde, hasta)
            and (not sede or r["sede"] == sede) and (not derecho or r["right_type"] == derecho)
            and (not estado or r["status"] == estado)]
     cerradas = [r for r in sel if r["status"] not in ABIERTOS and r["response_datetime"]]
     tarde = [r for r in cerradas if _d(r["response_datetime"]) > limite(r)]
     dur = [dias_habiles_entre(_d(r["reception_datetime"]), _d(r["response_datetime"])) for r in cerradas]
-    por_sede: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "fuera_de_plazo": 0})
+    vencidas = [r for r in sel if hoy and r["status"] in ABIERTOS and limite(r) < hoy]
+    por_sede: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "fuera_de_plazo": 0, "abiertas_vencidas": 0})
     for r in sel:
         por_sede[r["sede"] or "sin sede"]["total"] += 1
     for r in tarde:
         por_sede[r["sede"] or "sin sede"]["fuera_de_plazo"] += 1
+    for r in vencidas:
+        por_sede[r["sede"] or "sin sede"]["abiertas_vencidas"] += 1
     return {
         "total": len(sel),
         "por_anio": dict(sorted(Counter(_d(r["reception_datetime"]).year for r in sel).items())),
@@ -63,6 +66,7 @@ def resumen_solicitudes(rows: list[dict[str, Any]], desde: date | None = None, h
         "por_sede": dict(sorted(por_sede.items(), key=lambda kv: -kv[1]["total"])),
         "atendidas_o_cerradas": len(cerradas),
         "fuera_de_plazo": len(tarde),
+        "abiertas_vencidas": len(vencidas),
         "cumplimiento_plazo_pct": round(100 * (len(cerradas) - len(tarde)) / len(cerradas), 1) if cerradas else None,
         "dias_habiles_promedio_respuesta": round(sum(dur) / len(dur), 1) if dur else None,
     }
@@ -80,6 +84,9 @@ def resumen_consentimientos(rows: list[dict[str, Any]], desde: date | None = Non
     for v in por_cat.values():
         v["tasa_revocacion_pct"] = round(100 * v["revocados"] / v["total"], 1)
     dias_rev = [(_d(r["revoked_at"]) - _d(r["granted_at"])).days for r in rev if r["revoked_at"]]
+    en_periodo = [r for r in rows if r["status"] == "R" and r["revoked_at"] and (not sede or r["sede"] == sede)
+                  and _en_rango(_d(r["revoked_at"]), desde, hasta)]
+    cat_rev = Counter(r["categoria"] or "sin categoría" for r in en_periodo)
     por_vencer = 0
     if hoy:
         por_vencer = sum(1 for r in sel if r["status"] == "V" and r["expires_at"]
@@ -91,6 +98,9 @@ def resumen_consentimientos(rows: list[dict[str, Any]], desde: date | None = Non
         "dias_promedio_hasta_revocar": round(sum(dias_rev) / len(dias_rev), 1) if dias_rev else None,
         "revocaciones_por_anio": dict(sorted(Counter(_d(r["revoked_at"]).year for r in rev if r["revoked_at"]).items())),
         "por_categoria": dict(sorted(por_cat.items(), key=lambda kv: -kv[1]["revocados"])),
+        # Revocaciones cuya FECHA DE REVOCACIÓN cae en el periodo (no la de otorgamiento)
+        "revocaciones_en_periodo": {"total": len(en_periodo), "por_categoria": dict(cat_rev.most_common()),
+                                    "por_sede": dict(Counter(r["sede"] or "sin sede" for r in en_periodo).most_common())},
         "por_sede": dict(Counter(r["sede"] or "sin sede" for r in sel).most_common()),
         "vigentes_que_vencen_en_90_dias": por_vencer,
     }
