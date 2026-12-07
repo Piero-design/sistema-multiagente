@@ -30,6 +30,12 @@ psql -v ON_ERROR_STOP=1 -q -v pw="$ORCHESTRATOR_DB_PASSWORD" <<'SQL'
 SELECT format('ALTER ROLE orchestrator_rw LOGIN PASSWORD %L', :'pw') \gexec
 SQL
 
+# Group 1: private schema formacion_g1 (migration 004) + login role agente_g1 with least privilege.
+if [ -f /database/roles/01_g1_formacion.sql ]; then
+  echo "[db-init] Group 1: role agente_g1 (formacion_g1 only; demo read-only; no orchestrator)"
+  psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}" -f /database/roles/01_g1_formacion.sql
+fi
+
 # Group 5 (Agente 7). By default it does NOT change the professor's database: its audits are stored in files
 # (datos/registro/) and it only READS Gestitel to build the organization context, with a read-only login role.
 # The group's own extension (6 tables, 5 views, 2 functions, plus 3 rows in auth_user) is opt-in: G5_BD_EXTENSION=true.
