@@ -69,3 +69,27 @@ pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:
 .b-run{background:var(--sim-bg);color:var(--sim)}.b-ok{background:var(--ok-bg);color:var(--ok)}.b-bad{background:var(--bad-bg);color:var(--bad)}
 .card.wide{grid-column:1/-1}
 .card.wide .tl{max-width:860px}
+
+/* G1 · Formación: compact bar + edge-to-edge panel (/g1-app/ in an iframe) */
+main.g1-wide{max-width:none;padding:12px 16px 14px;height:100vh;display:flex;flex-direction:column}
+main.g1-wide>.g1-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.shell.g1-focus{grid-template-columns:1fr}.shell.g1-focus>.side{display:none}
+.g1-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.g1-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:260px}
+.g1-title h1{font-size:19px;margin:0 6px 0 0;white-space:nowrap}
+.g1-chip{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--off-bg);color:var(--off);white-space:nowrap}
+.g1-chip.bad{background:var(--bad-bg);color:var(--bad)}
+.g1-seg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.g1-seg button{background:transparent;color:var(--mute);padding:6px 14px;border-radius:7px;font-size:14px}
+.g1-seg button:hover{color:var(--ink)}.g1-seg button.on{background:var(--brand);color:var(--brand-ink)}
+.g1-actions{display:flex;gap:4px}
+.g1-tool{display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600;cursor:pointer}
+.g1-tool:hover{border-color:var(--brand);color:var(--brand)}
+.g1-tool svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.g1-about{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:4px 14px;margin-bottom:12px;font-size:13px;color:var(--mute)}
+.g1-about[hidden]{display:none}.g1-about b{color:var(--ink)}
+.g1-stage{position:relative;flex:1;min-height:480px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);box-shadow:var(--sh)}
+.g1-frame{display:block;width:100%;height:100%;border:0;background:var(--panel)}
+.g1-loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-size:14px;pointer-events:none}
+@media (max-width:1680px){.g1-tool span{display:none}.g1-tool{padding:7px}}
+@media (max-width:820px){main.g1-wide{height:auto}.g1-stage{flex:none;height:calc(100vh - 150px)}.shell.g1-focus>.side{display:block}}
