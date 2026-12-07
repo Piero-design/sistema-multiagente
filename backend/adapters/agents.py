@@ -208,12 +208,15 @@ class G3(AgentAdapter):
 class G4(_HttpAdapter):
     llm_team = "g4"
     id, group, route = "auditoria", 4, "/agentes/auditoria"
-    name = "Evidencia y auditoría"
-    responsibility = "Evaluación de evidencias, verificación de cumplimiento y dictamen propuesto"
+    name = "Auditorías y acciones correctivas"
+    responsibility = "Audits + Actions: auditorías históricas, evidencias y seguimiento de acciones correctivas"
     url_env, default_url, health_path = "AGENT_G4_URL", "http://agent-g4:8004", "/api/status"
 
     def get_capabilities(self):
-        return [{"action": "planificar", "description": "M1: checklist de evidencias según rol y alcance", "input": {"rol": "str", "alcance": "str"}},
+        return [{"action": "historico", "description": "Consulta SQL de auditorías y acciones 2024–2026", "input": "desde,hasta,sede,estado,corte"},
+                {"action": "asistente_auditorias", "description": "Consulta histórica mediante tool calling al PostgreSQL compartido", "input": "pregunta,filtros"},
+                {"action": "citaciones", "description": "Consultar borradores persistidos (sin envío)", "input": {}},
+                {"action": "planificar", "description": "M1: checklist de evidencias según rol y alcance", "input": {"rol": "str", "alcance": "str"}},
                 {"action": "consolidar", "description": "M3: consolidar evaluaciones M2 persistidas", "input": {"execution_ids": "list[str]"}},
                 {"action": "auditar", "description": "POST /api/auditar (M2: evaluar evidencia)",
                  "input": {"nombre_archivo": "str", "contenido": "str"}},
@@ -221,6 +224,14 @@ class G4(_HttpAdapter):
 
     async def execute(self, req: ExecutionRequest):
         i = req["input"]
+        if req["action"] in ("historico", "asistente_auditorias", "citaciones"):
+            if req["action"] == "citaciones":
+                r = await _get(f"{self.base}/api/audits/citaciones", timeout=30)
+            else:
+                path = "consultar" if req["action"] == "historico" else "asistente"
+                r = await _post(f"{self.base}/api/audits/{path}", json=i)
+            r.raise_for_status()
+            return {"output": r.json(), "native_status": r.status_code}
         if req["action"] == "consolidar":
             from backend.services.audit_modes import consolidate
             out = consolidate(i.get("execution_ids"))

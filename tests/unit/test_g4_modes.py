@@ -15,15 +15,15 @@ app = FastAPI()
 app.include_router(native.router)
 client = TestClient(app)
 
-@pytest.mark.parametrize("role,count,excluded", [("responsable",44,"EN-"),("encargado",33,"RT-"),("ambos",52,"NONE")])
-def test_plan_uses_catalog_and_filters_by_role(role,count,excluded):
+@pytest.mark.parametrize("role,count", [("responsable",44),("encargado",33),("ambos",52)])
+def test_plan_uses_catalog_and_filters_by_role(role,count):
     res = client.post("/api/planificar", json={"rol":role,"alcance":"Matrícula"})
     assert res.status_code == 200
     o = res.json()
     assert o["total"] == count
-    assert all(not i["codigo_interno"].startswith(excluded) for i in o["items"])
+    assert all(not i["referencia_iso"].startswith(("CL-", "RT-", "EN-", "SG-")) for i in o["items"])
     assert all(i["evidencia_esperada"] for i in o["items"])
-    assert "internos" in o["nota"]
+    assert "criterios" in o["nota"]
 
 @pytest.mark.parametrize("body", [{"rol":"otro","alcance":"a"},{"rol":"ambos","alcance":"  "}])
 def test_invalid_plan_rejected(body):

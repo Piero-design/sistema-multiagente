@@ -16,7 +16,7 @@ Cada evidencia se evalúa con 6 criterios. Marca cada uno como Sí / Parcial / N
 
 | Cumple | No cumple |
 |---|---|
-| Para RT-07 (derechos ARCO) se presenta el procedimiento de atención y el registro de solicitudes del último año. | Para RT-07 se presenta únicamente el aviso de privacidad, que informa los derechos pero no demuestra su atención. |
+| Para A.1.3.10 (derechos ARCO) se presenta el procedimiento de atención y el registro de solicitudes del último año. | Para A.1.3.10 se presenta únicamente el aviso de privacidad, que informa los derechos pero no demuestra su atención. |
 
 ## 2. Suficiencia
 
@@ -121,10 +121,10 @@ Aplica de arriba hacia abajo y toma la primera fila que corresponda. La decisió
 Estructura: **requisito (criterio de auditoría) + evidencia objetiva + desviación**. Debe ser factual, verificable, sin juicios ni adjetivos, sin culpar a personas, y citar la evidencia por nombre, código y versión.
 
 **Ejemplo 1 (bien redactado)**
-> Requisito: La organización debe contar con una política de privacidad vigente y revisada a intervalos planificados (CL-04; Ley 29733, principios). Evidencia: Se revisó la "Política de Privacidad" código POL-PRI-01 v1.0, aprobada el 15/03/2021, con revisión anual establecida en su sección 7. No se halló registro de revisiones posteriores. Desviación: La política no fue revisada desde 2021 ni refleja el D.S. 016-2024-JUS, que cita como "D.S. 003-2013-JUS".
+> Requisito: La organización debe contar con una política de privacidad vigente y revisada a intervalos planificados (5.2; Ley 29733, principios). Evidencia: Se revisó la "Política de Privacidad" código POL-PRI-01 v1.0, aprobada el 15/03/2021, con revisión anual establecida en su sección 7. No se halló registro de revisiones posteriores. Desviación: La política no fue revisada desde 2021 ni refleja el D.S. 016-2024-JUS, que cita como "D.S. 003-2013-JUS".
 
 **Ejemplo 2 (bien redactado)**
-> Requisito: El responsable debe registrar los consentimientos que obtiene como base legal del tratamiento (RT-02; Ley 29733, arts. 5 y 13–14). Evidencia: Al solicitar el registro de consentimientos de campañas de marketing 2026, el área comercial indicó que las autorizaciones se guardan en correos individuales; se revisaron 10 correos de una muestra, 4 sin la aceptación explícita. No existe base consolidada. Desviación: No hay un registro que demuestre el consentimiento de los titulares contactados con fines de marketing.
+> Requisito: El responsable debe registrar los consentimientos que obtiene como base legal del tratamiento (A.1.2.5; Ley 29733, arts. 5 y 13–14). Evidencia: Al solicitar el registro de consentimientos de campañas de marketing 2026, el área comercial indicó que las autorizaciones se guardan en correos individuales; se revisaron 10 correos de una muestra, 4 sin la aceptación explícita. No existe base consolidada. Desviación: No hay un registro que demuestre el consentimiento de los titulares contactados con fines de marketing.
 
 **Ejemplo mal redactado**
 > "La empresa no cumple con protección de datos y el responsable de marketing es negligente porque no tiene los consentimientos."
@@ -132,7 +132,7 @@ Estructura: **requisito (criterio de auditoría) + evidencia objetiva + desviaci
 Problemas: no cita requisito, no identifica evidencia, usa generalidades ("no cumple"), juzga a una persona y no es verificable.
 
 **Corrección**
-> Requisito: RT-02 (Ley 29733, arts. 5 y 13–14). Evidencia: ... [mismo contenido del ejemplo 2]. Desviación: No hay registro que demuestre el consentimiento para marketing. (Sin referencias a personas ni adjetivos.)
+> Requisito: A.1.2.5 (Ley 29733, arts. 5 y 13–14). Evidencia: ... [mismo contenido del ejemplo 2]. Desviación: No hay registro que demuestre el consentimiento para marketing. (Sin referencias a personas ni adjetivos.)
 
 ---
 

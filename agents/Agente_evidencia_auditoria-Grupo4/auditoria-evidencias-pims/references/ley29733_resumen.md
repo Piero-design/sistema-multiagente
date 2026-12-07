@@ -27,23 +27,23 @@
 
 | N.º | Obligación | Fuente | Evidencia que la demuestra | Controles ISO relacionados |
 |---|---|---|---|---|
-| 1 | Aplicar los principios de legalidad, finalidad y proporcionalidad en cada tratamiento | Ley 29733, arts. 4 a 11 | Registro de tratamientos con finalidad y base legal; análisis de necesidad de datos | CL-12, RT-01, RT-11 |
-| 2 | Obtener consentimiento libre, previo, expreso e informado, y poder demostrarlo | Ley 29733, arts. 5 y 13–14; consentimiento reforzado (D.S. 016-2024-JUS) | Registro de consentimientos; formularios; texto versionado | RT-02, RT-03 |
-| 3 | Informar al titular sobre el tratamiento (aviso de privacidad) | Ley 29733, art. 18 | Aviso publicado y versionado; capturas de formularios | RT-06, RT-19 |
-| 4 | Inscribir los bancos de datos en el Registro Nacional de Protección de Datos Personales y mantenerlos actualizados | Ley 29733, art. 34 | Constancias de inscripción y de actualizaciones | RT-05, RT-18 |
-| 5 | Atender los derechos del titular (acceso, actualización, inclusión, rectificación, supresión, oposición y otros) | Ley 29733, arts. 18 a 27; verificar plazo vigente en el reglamento | Procedimiento; registro de solicitudes con fechas; respuestas | RT-07, RT-08, RT-09, EN-03 |
-| 6 | Adoptar medidas de seguridad técnicas, organizativas y legales | Ley 29733, art. 16 | Política de seguridad; control de accesos; cifrado; logs; respaldos | SG-01 a SG-07, CL-06, CL-07 |
-| 7 | Guardar confidencialidad del personal que accede a los datos | Ley 29733, art. 17 | Acuerdos de confidencialidad; cláusulas laborales | EN-08, SG-01 |
-| 8 | Cumplir las condiciones para el flujo transfronterizo de datos | Ley 29733, art. 15 | Inventario de transferencias; garantías contractuales; comunicación a la autoridad cuando corresponda | RT-16, EN-05 |
-| 9 | Cumplir las obligaciones del titular del banco de datos personales (en el rol de responsable) | Ley 29733, art. 28 | Registro de actividades; políticas; contratos con terceros | RT-15, RT-17, RT-18 |
-| 10 | Regular por contrato las relaciones con encargados del tratamiento | Ley 29733, art. 28; D.S. 016-2024-JUS (encargados) | Contratos con instrucciones, seguridad, subencargados y devolución | RT-15, EN-01, EN-02, EN-04, EN-06 |
-| 11 | Designar un oficial de datos personales (según los supuestos del reglamento) | D.S. 016-2024-JUS | Designación formal; funciones; independencia; comunicación a la autoridad si aplica (verificar) | CL-05 |
-| 12 | Notificar a la autoridad los incidentes de seguridad en 48 horas, y a los titulares cuando corresponda | D.S. 016-2024-JUS | Procedimiento de incidentes; registro con hora de detección y notificación; constancias | SG-04, EN-07 |
-| 13 | Tratar datos sensibles (incluidos biométricos) con consentimiento reforzado y medidas adicionales | Ley 29733, arts. 5 y 13–14; D.S. 016-2024-JUS | Inventario de datos sensibles; consentimientos específicos; medidas reforzadas | RT-04 |
-| 14 | Realizar evaluaciones de impacto o análisis de riesgos para tratamientos de riesgo elevado, según el reglamento | D.S. 016-2024-JUS (verificar supuestos exactos) | EIPD aprobadas; metodología de riesgos | CL-06, CL-13 |
-| 15 | Aplicar la ley a tratamientos con alcance extraterritorial según los supuestos del reglamento | D.S. 016-2024-JUS | Análisis de aplicabilidad; designación de representante si corresponde (verificar) | CL-02, CL-03 |
-| 16 | Conservar los datos solo por el tiempo necesario y suprimirlos al cumplirse la finalidad | Ley 29733, principios (arts. 4 a 11) | Política de retención; registros de eliminación | RT-12, EN-06 |
-| 17 | Responder ante la autoridad por infracciones y atender sus requerimientos | Ley 29733, título VII (infracciones y sanciones) | Registro de requerimientos y respuestas; expedientes | RT-10 |
+| 1 | Aplicar los principios de legalidad, finalidad y proporcionalidad en cada tratamiento | Ley 29733, arts. 4 a 11 | Registro de tratamientos con finalidad y base legal; análisis de necesidad de datos | 8.1, A.1.2.2 / A.1.2.3, A.1.4.2 |
+| 2 | Obtener consentimiento libre, previo, expreso e informado, y poder demostrarlo | Ley 29733, arts. 5 y 13–14; consentimiento reforzado (D.S. 016-2024-JUS) | Registro de consentimientos; formularios; texto versionado | A.1.2.5, A.1.3.5 |
+| 3 | Informar al titular sobre el tratamiento (aviso de privacidad) | Ley 29733, art. 18 | Aviso publicado y versionado; capturas de formularios | A.1.3.3 / A.1.3.4, A.1.3.3 / A.1.3.4 |
+| 4 | Inscribir los bancos de datos en el Registro Nacional de Protección de Datos Personales y mantenerlos actualizados | Ley 29733, art. 34 | Constancias de inscripción y de actualizaciones | 4.2 / A.3.13, A.1.2.9 |
+| 5 | Atender los derechos del titular (acceso, actualización, inclusión, rectificación, supresión, oposición y otros) | Ley 29733, arts. 18 a 27; verificar plazo vigente en el reglamento | Procedimiento; registro de solicitudes con fechas; respuestas | A.1.3.10, A.1.3.10, A.1.3.8, A.2.3.2 |
+| 6 | Adoptar medidas de seguridad técnicas, organizativas y legales | Ley 29733, art. 16 | Política de seguridad; control de accesos; cifrado; logs; respaldos | A.3.9 a A.3.10, 6.1.2, 6.1.3 |
+| 7 | Guardar confidencialidad del personal que accede a los datos | Ley 29733, art. 17 | Acuerdos de confidencialidad; cláusulas laborales | A.3.18, A.3.9 |
+| 8 | Cumplir las condiciones para el flujo transfronterizo de datos | Ley 29733, art. 15 | Inventario de transferencias; garantías contractuales; comunicación a la autoridad cuando corresponda | A.1.5.2, A.2.5.2 |
+| 9 | Cumplir las obligaciones del titular del banco de datos personales (en el rol de responsable) | Ley 29733, art. 28 | Registro de actividades; políticas; contratos con terceros | A.1.2.7, A.1.5.4 / A.1.5.5, A.1.2.9 |
+| 10 | Regular por contrato las relaciones con encargados del tratamiento | Ley 29733, art. 28; D.S. 016-2024-JUS (encargados) | Contratos con instrucciones, seguridad, subencargados y devolución | A.1.2.7, A.2.2.2, A.2.2.3, A.2.5.8, A.2.4.3 |
+| 11 | Designar un oficial de datos personales (según los supuestos del reglamento) | D.S. 016-2024-JUS | Designación formal; funciones; independencia; comunicación a la autoridad si aplica (verificar) | 5.3 |
+| 12 | Notificar a la autoridad los incidentes de seguridad en 48 horas, y a los titulares cuando corresponda | D.S. 016-2024-JUS | Procedimiento de incidentes; registro con hora de detección y notificación; constancias | A.3.11 / A.3.12, A.3.11 / A.3.12 |
+| 13 | Tratar datos sensibles (incluidos biométricos) con consentimiento reforzado y medidas adicionales | Ley 29733, arts. 5 y 13–14; D.S. 016-2024-JUS | Inventario de datos sensibles; consentimientos específicos; medidas reforzadas | A.1.2.3 |
+| 14 | Realizar evaluaciones de impacto o análisis de riesgos para tratamientos de riesgo elevado, según el reglamento | D.S. 016-2024-JUS (verificar supuestos exactos) | EIPD aprobadas; metodología de riesgos | 6.1.2, A.1.2.6 |
+| 15 | Aplicar la ley a tratamientos con alcance extraterritorial según los supuestos del reglamento | D.S. 016-2024-JUS | Análisis de aplicabilidad; designación de representante si corresponde (verificar) | 4.2, 4.3 |
+| 16 | Conservar los datos solo por el tiempo necesario y suprimirlos al cumplirse la finalidad | Ley 29733, principios (arts. 4 a 11) | Política de retención; registros de eliminación | A.1.4.8 / A.1.4.9, A.2.4.3 |
+| 17 | Responder ante la autoridad por infracciones y atender sus requerimientos | Ley 29733, título VII (infracciones y sanciones) | Registro de requerimientos y respuestas; expedientes | A.1.3.2 |
 
 ## Uso en la auditoría
 

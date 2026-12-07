@@ -68,7 +68,7 @@ export const AGENTS = {
     ],
   },
   auditoria: {
-    route: '/agentes/auditoria', title: 'Evidencia y auditoría', group: 4,
+    route: '/agentes/auditoria', title: 'Auditorías y acciones correctivas', group: 4,
     about: 'Evalúa una evidencia contra los controles de ISO/IEC 27701 y propone un dictamen. Es una propuesta: la valida un auditor humano.',
     actions: [
       { id: 'planificar', label: 'M1 · Planificar', fields: [
@@ -155,7 +155,7 @@ export const AGENTS = {
 
 export const ORDER = [
   ['/', 'Panel general'], ['/agentes/formacion', 'G1 · Formación'], ['/agentes/riesgos', 'G2 · Riesgos'],
-  ['/agentes/dsar', 'G3 · DSAR'], ['/agentes/auditoria', 'G4 · Auditoría'], ['/agentes/terceros', 'G5 · Terceros'],
+  ['/agentes/dsar', 'G3 · DSAR'], ['/agentes/auditoria', 'G4 · Audits + Actions'], ['/agentes/terceros', 'G5 · Terceros'],
   ['/agentes/inventario', 'G6 · Inventario'], ['/agentes/controles', 'G7 · Controles'], ['/agentes/incidentes', 'G8 · Incidentes'],
   ['/revision', 'Revisión humana'], ['/actividad', 'Actividad'], ['/configuracion', 'Configuración'],
 ];

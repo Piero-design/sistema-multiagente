@@ -140,7 +140,7 @@ def cargar_skill_prompt() -> str:
 INSTRUCCIONES Y REGLAS DE AUDITORÍA:
 {skill_md}
 
-CRITERIOS FORMALES DE AUDITORÍA (ISO 19011:2018):
+CRITERIOS OPERATIVOS DEL PROYECTO (orientación de auditoría ISO 19011):
 {criterios}
 
 MARCO LEGAL PERUANO OBLIGATORIO:
@@ -152,8 +152,8 @@ CATÁLOGO DE CONTROLES ISO 27701:2025:
 REGLAS DE ORO OBLIGATORIAS:
 1. 'Sin evidencia no hay conformidad'. Testimonios verbales aislados sin registros técnicos son 'No Verificable'.
 2. Evalúa formalmente los 6 criterios: Pertinencia, Suficiencia, Vigencia, Aprobación, Trazabilidad, Completitud.
-3. Si la evidencia no está firmada/aprobada, 'Aprobación = No' y dictamina No Conformidad Mayor.
-4. Si detectas plazos de 72 horas para notificar incidentes a la ANPDP, dictamina NO CONFORMIDAD MAYOR (en Perú el D.S. 016-2024-JUS exige 48 horas).
+3. Verifica si la aprobación era requerida y exigible. Su ausencia no determina automáticamente una no conformidad mayor; justifica alcance, impacto y evidencia faltante.
+4. Contrasta plazos con la obligación legal aplicable al caso y los hechos disponibles; calcular un plazo no prueba una notificación ni determina automáticamente severidad.
 5. Siempre cita fragmentos textuales exactos entrecomillados.
 6. Emite el dictamen estructurado en Markdown con las secciones:
    - ### FICHA DE EVALUACIÓN DE EVIDENCIA (Tabla con los 6 criterios)
@@ -183,32 +183,32 @@ def generar_dictamen_contingencia(req: AuditoriaRequest, sha256_hash: str, ultim
     # Análisis contextual según la evidencia presentada
     c1, c2, c3, c4, c5, c6 = "Sí", "No", "Parcial", "No", "No", "No"
     severidad = "NO CONFORMIDAD MAYOR"
-    control = "RT-15 / SG-07 (Contratos con terceros y transferencias)"
+    control = "A.1.2.7 / A.3.10 (Contratos con terceros y transferencias)"
     desviacion = "Incumplimiento de formalización contractual y omisión de cláusulas obligatorias de encargo de tratamiento."
-    requisito = "ISO/IEC 27701:2025 Control RT-15; Ley N.º 29733 Art. 28 y D.S. N.º 016-2024-JUS."
+    requisito = "ISO/IEC 27701:2025 Control A.1.2.7; Ley N.º 29733 Art. 28 y D.S. N.º 016-2024-JUS."
     
     if "72 horas" in texto:
-        control = "SG-04 (Gestión y notificación de incidentes de privacidad)"
+        control = "A.3.11 / A.3.12 (Gestión y notificación de incidentes de privacidad)"
         desviacion = "El procedimiento establece un plazo de 72 horas para notificar a la autoridad (copiando el RGPD europeo), contraviniendo el plazo legal perentorio de 48 horas exigido por el D.S. N.º 016-2024-JUS en el Perú."
         severidad = "NO CONFORMIDAD MAYOR"
         c3 = "No"
     elif "entrevista" in texto or "minuta de reunión" in texto or "declaración" in texto or "ninguno" in texto:
-        control = "SG-08 (Cifrado de bases de datos y seguridad técnica)"
+        control = "A.3.26 (Cifrado de bases de datos y seguridad técnica)"
         desviacion = "Se presenta únicamente una declaración verbal testimonial ('las bases de datos están totalmente cifradas') sin soporte técnico verificable, logs ni certificados SSL/TLS (Regla de oro: 'Sin evidencia no hay conformidad')."
         severidad = "NO VERIFICABLE"
         c1 = "Parcial"
     elif "línea de firma en blanco" in texto or "sin firmar" in texto or "(línea de firma" in texto:
-        control = "RT-15 (Contratos con encargados del tratamiento)"
+        control = "A.1.2.7 (Contratos con encargados del tratamiento)"
         desviacion = "Documento mercantil no perfeccionado con líneas de firma en blanco. Se transfieren bases de datos con DNI y teléfonos a un tercero sin un Acuerdo de Tratamiento de Datos (DPA) válido."
         severidad = "NO CONFORMIDAD MAYOR"
         c4 = "No"
     elif "2021" in texto or "003-2013-jus" in texto:
-        control = "CL-04 (Políticas de privacidad y contexto del PIMS)"
+        control = "5.2 (Políticas de privacidad y contexto del PIMS)"
         desviacion = "Política de privacidad desactualizada sustentada en el derogado D.S. N.º 003-2013-JUS, con revisión discrecional y sin designación de Oficial de Datos Personales."
         severidad = "NO CONFORMIDAD MENOR"
         c3 = "No"
     elif "plazos previstos en el reglamento vigente" in texto or "pro-arco-01" in texto:
-        control = "RT-07 (Gestión de Derechos de los Titulares - ARCO)"
+        control = "A.1.3.10 (Gestión de Derechos de los Titulares - ARCO)"
         desviacion = "El procedimiento no especifica los plazos numéricos en días hábiles para atender cada tipo de derecho (Acceso, Rectificación, Cancelación, Oposición), impidiendo la verificación objetiva de su eficacia."
         severidad = "NO CONFORMIDAD MENOR"
         c2 = "Parcial"
@@ -284,7 +284,7 @@ def ejecutar_auditoria_llm(req: AuditoriaRequest, sha256_hash: str) -> Dict[str,
 
 **Evidencia:** {req.nombre_archivo}  
 **Hash SHA-256:** `{sha256_hash}`  
-**Control evaluado:** RT-15 / SG-07 (ISO/IEC 27701:2025) y D.S. 016-2024-JUS.
+**Control evaluado:** A.1.2.7 / A.3.10 (ISO/IEC 27701:2025) y D.S. 016-2024-JUS.
 
 | Criterio | Cumple | Sustento (cita textual o faltante) |
 |---|---|---|
@@ -307,7 +307,7 @@ def ejecutar_auditoria_llm(req: AuditoriaRequest, sha256_hash: str) -> Dict[str,
 
 ### Redacción formal del hallazgo (ISO 19011)
 
-* **Requisito:** ISO/IEC 27701:2025 Control RT-15; Ley 29733 Art. 28.
+* **Requisito:** ISO/IEC 27701:2025 Control A.1.2.7; Ley 29733 Art. 28.
 * **Evidencia:** Revisión de '{req.nombre_archivo}' con hash `{sha256_hash[:16]}...`.
 * **Desviación:** Tratamiento de datos sin formalización contractual ni medidas de seguridad técnicas.
 
@@ -401,7 +401,7 @@ CONTENIDO COMPLETO DE LA EVIDENCIA A AUDITAR:
 {req.contenido}
 \"\"\"
 
-Aplica rigurosamente los 6 criterios de ISO 19011:2018 y la normativa de Perú (Ley 29733 y D.S. 016-2024-JUS). Genera la Ficha de Evaluación completa, determina el resultado del dictamen y redacta el hallazgo con sus recomendaciones."""
+Aplica rigurosamente los 6 criterios operativos del proyecto:2018 y la normativa de Perú (Ley 29733 y D.S. 016-2024-JUS). Genera la Ficha de Evaluación completa, determina el resultado del dictamen y redacta el hallazgo con sus recomendaciones."""
 
     client = OpenAI(api_key=api_key, base_url=base_url)
 
@@ -548,17 +548,10 @@ async def auditar_archivo_subido(
 
 @app.get("/api/controles")
 def listar_controles():
-    """Lista los 52 controles estructurados de ISO/IEC 27701:2025 cargados en la Skill."""
-    controles_file = SKILL_DIR / "references" / "controles_iso27701.md"
-    if not controles_file.exists():
-        return {"controles": []}
-    
-    lineas = controles_file.read_text(encoding="utf-8").splitlines()
-    lista = []
-    for l in lineas:
-        if l.strip().startswith("- **") or l.strip().startswith("###"):
-            lista.append(l.strip())
-    return {"total_controles": len(lista), "muestra": lista[:25]}
+    """Criterios del catálogo que también alimenta el checklist M1."""
+    from audit_modes import planificar, PlanRequest
+    items = planificar(PlanRequest(rol="ambos", alcance="PIMS"))["items"]
+    return {"total_controles": len(items), "muestra": [f"{x['referencia_iso']} · {x['tema']}" for x in items[:25]]}
 
 
 # --------------------------------------------------------------------------------------
@@ -759,7 +752,7 @@ def index_web():
         <i data-lucide="file-check" class="w-4 h-4 text-amber-600"></i> Evaluación de Evidencias (Modo M2)
       </button>
       <button onclick="cambiarTab('matriz')" id="tab-btn-matriz" class="py-3 border-b-2 border-transparent text-stone-500 hover:text-stone-800 flex items-center gap-2">
-        <i data-lucide="layout-grid" class="w-4 h-4"></i> Matriz SOA 52 Controles (Modo M3)
+        <i data-lucide="layout-grid" class="w-4 h-4"></i> Matriz SOA 52 criterios (Modo M3)
       </button>
       <button onclick="cambiarTab('multiagente')" id="tab-btn-multiagente" class="py-3 border-b-2 border-transparent text-stone-500 hover:text-stone-800 flex items-center gap-2">
         <i data-lucide="network" class="w-4 h-4"></i> Integración Multiagente (Grupos 1-8)
@@ -889,7 +882,7 @@ def index_web():
               <div class="w-12 h-12 border-4 border-amber-200 border-t-amber-600 rounded-full animate-spin"></div>
               <div>
                 <p class="text-sm font-bold text-stone-800">AuditPIMS está razonando en vivo...</p>
-                <p class="text-xs text-stone-500 mt-1">Cotejando 52 controles ISO 27701:2025 y plazos del D.S. 016-2024-JUS (48h)</p>
+                <p class="text-xs text-stone-500 mt-1">Cotejando 52 criterios de revisión ISO 27701:2025 y plazos del D.S. 016-2024-JUS (48h)</p>
               </div>
             </div>
 
@@ -898,7 +891,7 @@ def index_web():
               <div class="h-full flex flex-col items-center justify-center text-center p-10 text-stone-400 space-y-2">
                 <i data-lucide="file-search" class="w-12 h-12 text-warm-300 mb-2"></i>
                 <p class="text-sm font-bold text-stone-700">Selecciona una evidencia y presiona "Evaluar con IA Agéntica"</p>
-                <p class="text-xs text-stone-500 max-w-md">La IA procesará el documento aplicando los 6 criterios formales de ISO 19011 y generará el informe técnico en segundos.</p>
+                <p class="text-xs text-stone-500 max-w-md">La IA procesará el documento aplicando los 6 criterios operativos del proyecto y generará el informe técnico en segundos.</p>
               </div>
             </div>
 
@@ -936,7 +929,7 @@ def index_web():
             <h2 class="text-base font-bold text-stone-900 flex items-center gap-2">
               <i data-lucide="table" class="w-5 h-5 text-amber-600"></i> Matriz de Declaración de Aplicabilidad (SOA - ISO 27701:2025)
             </h2>
-            <p class="text-xs text-stone-500 mt-0.5 font-medium">Mapeo de los 52 controles para Responsables (RT) y Encargados (EN) del Tratamiento</p>
+            <p class="text-xs text-stone-500 mt-0.5 font-medium">Mapeo de los 52 criterios para Responsables (RT) y Encargados (EN) del Tratamiento</p>
           </div>
           <div class="flex items-center gap-3 bg-warm-50 border border-warm-200 rounded-2xl p-3">
             <div class="text-right">
@@ -961,7 +954,7 @@ def index_web():
             </thead>
             <tbody class="divide-y divide-warm-100 bg-white font-medium">
               <tr class="hover:bg-warm-50/60">
-                <td class="py-3 px-4 font-mono font-bold text-amber-800">CL-04</td>
+                <td class="py-3 px-4 font-mono font-bold text-amber-800">5.2</td>
                 <td class="py-3 px-4 font-sans">Contexto y partes interesadas de privacidad</td>
                 <td class="py-3 px-4 text-stone-500">Ambos</td>
                 <td class="py-3 px-4 text-stone-700 font-mono text-[11px]">Alcance_PIMS_v1.0.pdf</td>
@@ -969,7 +962,7 @@ def index_web():
                 <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">✔ CONFORME</span></td>
               </tr>
               <tr class="hover:bg-warm-50/60">
-                <td class="py-3 px-4 font-mono font-bold text-amber-800">RT-02</td>
+                <td class="py-3 px-4 font-mono font-bold text-amber-800">A.1.2.5</td>
                 <td class="py-3 px-4 font-sans">Consentimiento libre, previo, expreso e inequívoco</td>
                 <td class="py-3 px-4 text-stone-500">Responsable</td>
                 <td class="py-3 px-4 text-stone-700 font-mono text-[11px]">Registro_CRM_Marketing.xlsx (E2)</td>
@@ -977,7 +970,7 @@ def index_web():
                 <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">◐ OBSERVACIÓN</span></td>
               </tr>
               <tr class="hover:bg-warm-50/60">
-                <td class="py-3 px-4 font-mono font-bold text-amber-800">RT-15</td>
+                <td class="py-3 px-4 font-mono font-bold text-amber-800">A.1.2.7</td>
                 <td class="py-3 px-4 font-sans">Contratos de encargo de tratamiento con terceros</td>
                 <td class="py-3 px-4 text-stone-500">Responsable</td>
                 <td class="py-3 px-4 text-stone-700 font-mono text-[11px]">Contrato_Telecall_2026.txt</td>
@@ -985,7 +978,7 @@ def index_web():
                 <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">✖ NC MAYOR</span></td>
               </tr>
               <tr class="hover:bg-warm-50/60">
-                <td class="py-3 px-4 font-mono font-bold text-amber-800">SG-04</td>
+                <td class="py-3 px-4 font-mono font-bold text-amber-800">A.3.11 / A.3.12</td>
                 <td class="py-3 px-4 font-sans">Notificación de brechas de seguridad (Incidentes)</td>
                 <td class="py-3 px-4 text-stone-500">Ambos</td>
                 <td class="py-3 px-4 text-stone-700 font-mono text-[11px]">PRO-INC-01_borrador.txt (E6)</td>
@@ -993,7 +986,7 @@ def index_web():
                 <td class="py-3 px-4 text-center"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">✖ NC MAYOR</span></td>
               </tr>
               <tr class="hover:bg-warm-50/60">
-                <td class="py-3 px-4 font-mono font-bold text-amber-800">SG-08</td>
+                <td class="py-3 px-4 font-mono font-bold text-amber-800">A.3.26</td>
                 <td class="py-3 px-4 font-sans">Cifrado de bases de datos en reposo y tránsito</td>
                 <td class="py-3 px-4 text-stone-500">Ambos</td>
                 <td class="py-3 px-4 text-stone-700 font-mono text-[11px]">Minuta_PostgreSQL.txt (E8)</td>
@@ -1352,6 +1345,8 @@ print("Hash SHA-256:", dictamen["sha256"])</pre>
 # Additional native planning capability (M1).
 from audit_modes import router as audit_modes_router
 app.include_router(audit_modes_router)
+from audits_actions import router as audits_actions_router
+app.include_router(audits_actions_router)
 
 if __name__ == "__main__":
     puerto = int(os.environ.get("PORT", 8000))

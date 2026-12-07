@@ -56,4 +56,11 @@ if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"
   psql -v ON_ERROR_STOP=1 -q -f /database/seed_demo.sql
 fi
+# G4: reviewed grants and optional login. Historical seed is an explicit separate step.
+psql -v ON_ERROR_STOP=1 -q -f /database/roles/04_g4_write.sql
+if [ -n "${G4_DB_PASSWORD:-}" ]; then
+  psql -v ON_ERROR_STOP=1 -q -v pw="$G4_DB_PASSWORD" <<'G4SQL'
+SELECT format('ALTER ROLE agente_g4 LOGIN PASSWORD %L', :'pw') \gexec
+G4SQL
+fi
 echo "[db-init] done"
