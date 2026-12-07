@@ -9,12 +9,12 @@
     <div class="metric-card">
       <div class="metric-title">Mi Cumplimiento de Formación</div>
       <div class="metric-value-box">
-        <span class="metric-number">{{ data?.cumplimiento_pct ?? 100 }}%</span>
+        <span class="metric-number">{{ data?.cumplimiento_pct ?? 0 }}%</span>
       </div>
       <div class="progress-bar-container">
         <div
           class="progress-bar-fill"
-          :style="{ width: `${data?.cumplimiento_pct ?? 100}%` }"
+          :style="{ width: `${data?.cumplimiento_pct ?? 0}%` }"
         ></div>
       </div>
     </div>
@@ -32,13 +32,21 @@
       </div>
 
       <div class="status-item">
-        <span>NDAs Pendientes de Firma:</span>
-        <span class="badge-count badge-pending">{{ data?.ndas_pendientes ?? 0 }}</span>
-      </div>
-
-      <div class="status-item">
         <span>Certificados Vigentes:</span>
         <span class="badge-count badge-completed">{{ data?.certificados_vigentes ?? 0 }}</span>
+      </div>
+    </div>
+
+    <!-- Descarga directa de certificados PDF emitidos -->
+    <div class="admin-section" v-if="certificadosDescargables.length">
+      <h4>Mis Certificados Emitidos</h4>
+      <div class="status-list">
+        <div class="status-item" v-for="cert in certificadosDescargables" :key="cert.id">
+          <span>{{ cert.formacion_id }}</span>
+          <button class="filter-pill" style="padding: 2px 8px; font-size: 11px;" @click="descargar(cert)">
+            PDF
+          </button>
+        </div>
       </div>
     </div>
 
@@ -64,10 +72,26 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+import { api } from '../api';
+
+const props = defineProps({
   data: {
     type: Object,
     default: () => ({})
   }
 });
+
+const certificadosDescargables = computed(() => {
+  const list = props.data?.detalle_formaciones || [];
+  return list.filter((f) => f.certificado_url && String(f.certificado_url).startsWith('/evidencias/'));
+});
+
+async function descargar(cert) {
+  try {
+    await api.descargarArchivoAutenticado(cert.certificado_url, `Certificado_${cert.formacion_id}.pdf`);
+  } catch (err) {
+    alert(err.message);
+  }
+}
 </script>

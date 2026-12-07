@@ -10,11 +10,13 @@ export const useChatStore = defineStore('chat', {
     streamingText: '',
     pendingApproval: null, // { action_id, tipo, preview: {destinatarios, asunto, cuerpo} }
     dashboardData: null,
-    activeTab: 'chat', // 'chat' | 'brechas' | 'heatmap' | 'radar'
+    activeTab: 'chat', // 'chat' | 'brechas' | 'heatmap' | 'radar' | 'evaluaciones' | 'integracion'
+    selectedAnio: 2026,
     matrizBrechas: null,
     loadingBrechas: false,
     iaDiagnosing: false,
     selectedBrechasRol: 'todos',
+    selectedBrechasSede: 'todas',
     heatmapData: null,
     loadingHeatmap: false,
     iaDiagnosingHeatmap: false,
@@ -23,22 +25,55 @@ export const useChatStore = defineStore('chat', {
     loadingRadar: false,
     iaDiagnosingRadar: false,
     selectedRadarEstamento: 'todos',
+    formulariosList: [],
+    misEvaluaciones: [],
+    eventosList: [],
+    loadingEvaluaciones: false,
+    campanasList: [],
+    indicadoresIntegracion: null,
+    soaA317: null,
+    loadingIntegracion: false,
     showGoogleFormModal: false,
     googleFormData: null
   }),
   actions: {
     setActiveTab(tab) {
       this.activeTab = tab;
-      if (tab === 'brechas' && !this.matrizBrechas) {
-        this.loadMatrizBrechas();
-      } else if (tab === 'heatmap' && !this.heatmapData) {
-        this.loadHeatmap();
-      } else if (tab === 'radar' && !this.radarData) {
-        this.loadRadar();
+      this.refreshActiveTabData(tab);
+    },
+    async refreshActiveTabData(tab = null) {
+      const target = tab || this.activeTab;
+      if (target === 'brechas') {
+        await this.loadMatrizBrechas();
+      } else if (target === 'heatmap') {
+        await this.loadHeatmap(this.selectedHeatmapFacultad === 'todas' ? null : this.selectedHeatmapFacultad);
+      } else if (target === 'radar') {
+        await this.loadRadar(this.selectedRadarEstamento === 'todos' ? null : this.selectedRadarEstamento);
+      } else if (target === 'evaluaciones') {
+        await this.loadEvaluacionesYCalendario();
+      } else if (target === 'integracion') {
+        await this.loadIntegracionData();
+      }
+    },
+    async setSelectedAnio(anio) {
+      this.selectedAnio = Number(anio);
+      await Promise.all([
+        this.loadMatrizBrechas(null, this.selectedAnio, this.selectedBrechasSede),
+        this.loadHeatmap(this.selectedHeatmapFacultad === 'todas' ? null : this.selectedHeatmapFacultad, this.selectedAnio),
+        this.loadRadar(this.selectedRadarEstamento === 'todos' ? null : this.selectedRadarEstamento, null, this.selectedAnio),
+      ]);
+      if (this.activeTab === 'evaluaciones') {
+        await this.loadEvaluacionesYCalendario();
+      } else if (this.activeTab === 'integracion') {
+        await this.loadIntegracionData();
       }
     },
     setSelectedBrechasRol(rol) {
       this.selectedBrechasRol = rol;
+    },
+    async setSelectedBrechasSede(sede) {
+      this.selectedBrechasSede = sede || 'todas';
+      await this.loadMatrizBrechas(null, this.selectedAnio, this.selectedBrechasSede);
     },
     setSelectedHeatmapFacultad(fac) {
       this.selectedHeatmapFacultad = fac;
@@ -137,10 +172,15 @@ export const useChatStore = defineStore('chat', {
       try {
         const res = await api.approveAction(convId, actionId, approved);
         this.pendingApproval = null;
-        // Recargar mensajes para sincronizar estado
+        // Recargar mensajes y métricas PIMS tras ejecutar la acción
         const data = await api.getConversacion(convId);
         this.mensajes = data.mensajes || [];
-        await this.loadDashboard();
+        await Promise.all([
+          this.loadDashboard(),
+          this.loadMatrizBrechas(null, this.selectedAnio, this.selectedBrechasSede),
+          this.loadHeatmap(this.selectedHeatmapFacultad === 'todas' ? null : this.selectedHeatmapFacultad, this.selectedAnio),
+          this.loadRadar(this.selectedRadarEstamento === 'todos' ? null : this.selectedRadarEstamento, null, this.selectedAnio),
+        ]);
       } catch (err) {
         console.error('Error respondiendo aprobación:', err);
       } finally {
@@ -157,10 +197,11 @@ export const useChatStore = defineStore('chat', {
       }
     },
 
-    async loadMatrizBrechas(rol = null) {
+    async loadMatrizBrechas(rol = null, anio = null, sede = undefined) {
       this.loadingBrechas = true;
       try {
-        const data = await api.getMatrizBrechas(rol);
+        const sedeFinal = sede !== undefined ? sede : this.selectedBrechasSede;
+        const data = await api.getMatrizBrechas(rol, anio ?? this.selectedAnio, sedeFinal);
         this.matrizBrechas = data;
       } catch (err) {
         console.error('Error cargando la Matriz de Brechas:', err);
@@ -172,7 +213,7 @@ export const useChatStore = defineStore('chat', {
     async ejecutarDiagnosticoBrechasIA() {
       this.iaDiagnosing = true;
       try {
-        const data = await api.diagnosticarBrechas();
+        const data = await api.diagnosticarBrechas(this.selectedAnio);
         this.matrizBrechas = data;
         return data;
       } catch (err) {
@@ -183,10 +224,10 @@ export const useChatStore = defineStore('chat', {
       }
     },
 
-    async loadHeatmap(facultad = null) {
+    async loadHeatmap(facultad = null, anio = null) {
       this.loadingHeatmap = true;
       try {
-        const data = await api.getHeatmap(facultad);
+        const data = await api.getHeatmap(facultad, anio ?? this.selectedAnio);
         this.heatmapData = data;
       } catch (err) {
         console.error('Error cargando el Mapa de Calor:', err);
@@ -198,7 +239,7 @@ export const useChatStore = defineStore('chat', {
     async ejecutarDiagnosticoHeatmapIA() {
       this.iaDiagnosingHeatmap = true;
       try {
-        const data = await api.diagnosticarHeatmap();
+        const data = await api.diagnosticarHeatmap(this.selectedAnio);
         this.heatmapData = data;
         return data;
       } catch (err) {
@@ -209,10 +250,10 @@ export const useChatStore = defineStore('chat', {
       }
     },
 
-    async loadRadar(estamento = null, facultad = null) {
+    async loadRadar(estamento = null, facultad = null, anio = null) {
       this.loadingRadar = true;
       try {
-        const data = await api.getRadar(estamento, facultad);
+        const data = await api.getRadar(estamento, facultad, anio ?? this.selectedAnio);
         this.radarData = data;
       } catch (err) {
         console.error('Error cargando el Radar de Cobertura:', err);
@@ -224,7 +265,7 @@ export const useChatStore = defineStore('chat', {
     async ejecutarDiagnosticoRadarIA() {
       this.iaDiagnosingRadar = true;
       try {
-        const data = await api.diagnosticarRadar();
+        const data = await api.diagnosticarRadar(this.selectedAnio);
         this.radarData = data;
         return data;
       } catch (err) {
@@ -232,6 +273,42 @@ export const useChatStore = defineStore('chat', {
         throw err;
       } finally {
         this.iaDiagnosingRadar = false;
+      }
+    },
+
+    async loadEvaluacionesYCalendario() {
+      this.loadingEvaluaciones = true;
+      try {
+        const [fRes, mRes, eRes] = await Promise.all([
+          api.getFormularios(this.selectedAnio),
+          api.getMisEvaluaciones(),
+          api.getEventosCalendario(this.selectedAnio),
+        ]);
+        this.formulariosList = fRes.formularios || [];
+        this.misEvaluaciones = mRes.evaluaciones || [];
+        this.eventosList = eRes.eventos || [];
+      } catch (err) {
+        console.error('Error cargando evaluaciones y calendario:', err);
+      } finally {
+        this.loadingEvaluaciones = false;
+      }
+    },
+
+    async loadIntegracionData() {
+      this.loadingIntegracion = true;
+      try {
+        const [cRes, indRes, soaRes] = await Promise.all([
+          api.getCampanasIntegracion(),
+          api.getIndicadoresIntegracion(this.selectedAnio),
+          api.getSoaA317(this.selectedAnio),
+        ]);
+        this.campanasList = cRes.campanas || [];
+        this.indicadoresIntegracion = indRes;
+        this.soaA317 = soaRes;
+      } catch (err) {
+        console.error('Error cargando integración PIMS:', err);
+      } finally {
+        this.loadingIntegracion = false;
       }
     },
 

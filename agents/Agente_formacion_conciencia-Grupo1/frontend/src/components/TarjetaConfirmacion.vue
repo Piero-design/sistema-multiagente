@@ -1,8 +1,7 @@
 <template>
   <div class="confirmation-card" v-if="action">
     <div class="confirmation-header">
-      <span>⚠️</span>
-      <span>Aprobación Requerida para Acción del Sistema (Human-in-the-Loop)</span>
+      <span>Aprobación requerida · Human-in-the-Loop</span>
     </div>
 
     <div class="confirmation-preview">
@@ -13,12 +12,12 @@
       <!-- CASO GOOGLE FORMS -->
       <div v-if="action.tipo === 'formulario_capacitacion'" class="preview-form-box">
         <div class="form-preview-header">
-          <span class="form-preview-badge">📝 Google Forms · PIMS UNSA</span>
+          <span class="form-preview-badge">Google Forms · PIMS UNSA</span>
           <button class="btn-open-form-modal" type="button" @click="chatStore.openGoogleFormModal(action.preview)">
-            👁️ Ver Formulario Tipo Google Forms
+            Ver formulario
           </button>
         </div>
-        <div class="preview-field" style="margin-top: 8px;">
+        <div class="preview-field mt-8">
           <strong>Título del Formulario:</strong> {{ action.preview?.titulo }}
         </div>
         <div class="preview-field">
@@ -33,12 +32,12 @@
       <!-- CASO CALENDARIO / RECORDATORIO -->
       <div v-else-if="action.tipo === 'agendar_calendario'" class="preview-calendar-box">
         <div class="calendar-preview-header">
-          <span class="cal-preview-badge">📅 Google Calendar · Recordatorio</span>
+          <span class="cal-preview-badge">Calendario · Recordatorio</span>
           <a :href="action.preview?.enlace_reunion" target="_blank" class="cal-meet-link">
-            📹 Enlace Google Meet
+            Enlace de reunión
           </a>
         </div>
-        <div class="preview-field" style="margin-top: 8px;">
+        <div class="preview-field mt-8">
           <strong>Evento:</strong> {{ action.preview?.titulo }}
         </div>
         <div class="preview-field">
@@ -48,7 +47,7 @@
           <strong>Ubicación:</strong> {{ action.preview?.ubicacion }}
         </div>
         <div class="preview-field">
-          <strong>Recordatorio Automático:</strong> 🔔 {{ action.preview?.recordatorio || '15 minutos antes' }}
+          <strong>Recordatorio automático:</strong> {{ action.preview?.recordatorio || '15 minutos antes' }}
         </div>
         <div class="preview-field">
           <strong>Asistentes Convocados ({{ action.preview?.total || 0 }}):</strong>
@@ -69,7 +68,16 @@
 
         <div class="preview-field" v-if="action.preview?.cuerpo">
           <strong>Cuerpo del Mensaje:</strong>
-          <p style="white-space: pre-line; margin-top: 4px; color: #4b5563;">{{ action.preview.cuerpo }}</p>
+          <p class="preview-body">{{ action.preview.cuerpo }}</p>
+        </div>
+
+        <div class="preview-field" v-if="action.preview?.segmentos?.length">
+          <strong>Segmentación diferenciada por estatus (BD):</strong>
+          <ul style="margin: 4px 0 0 18px; padding: 0;">
+            <li v-for="(seg, sIdx) in action.preview.segmentos" :key="sIdx">
+              <strong>{{ seg.segmento }}:</strong> {{ seg.total }} persona(s) — <em>{{ seg.asunto }}</em>
+            </li>
+          </ul>
         </div>
 
         <div class="preview-field" v-if="action.preview?.curso">
@@ -84,10 +92,10 @@
 
     <div class="confirmation-actions">
       <button class="btn-cancel" :disabled="loading" @click="$emit('cancel')">
-        ✕ Cancelar
+        Cancelar
       </button>
       <button class="btn-confirm" :disabled="loading" @click="$emit('confirm')">
-        ✓ Confirmar y Ejecutar
+        Confirmar y ejecutar
       </button>
     </div>
   </div>
@@ -112,10 +120,14 @@ defineProps({
 defineEmits(['confirm', 'cancel']);
 
 function formatTipo(tipo) {
-  if (tipo === 'correo_masivo') return 'Envío Masivo de Correos Institucionales';
+  if (tipo === 'correo_masivo') return 'Envío de Correos Institucionales / Campaña';
+  if (tipo === 'citar_por_estatus') return 'Citación Diferenciada por Estatus (Demo Tool Calling)';
   if (tipo === 'inscripcion_masiva') return 'Matrícula Masiva en LMS Moodle UNSA';
+  if (tipo === 'inscribir_individual') return 'Matrícula Individual en LMS Moodle UNSA';
+  if (tipo === 'asignar_cursos_faltantes') return 'Asignación de Cursos Obligatorios en BD y LMS';
+  if (tipo === 'nivelacion_estamento') return 'Nivelación Operativa (Matrícula + Evaluación + Correo)';
   if (tipo === 'formulario_capacitacion') return 'Envío de Formulario Tipo Google Forms (Evaluación ISO 27701)';
-  if (tipo === 'agendar_calendario') return 'Programación de Recordatorio en Google Calendar';
+  if (tipo === 'agendar_calendario') return 'Programación de Recordatorio en Calendario + Correo';
   return tipo || 'Acción de Escritura';
 }
 

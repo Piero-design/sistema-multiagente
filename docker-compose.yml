@@ -54,6 +54,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gestitel_dev_pw}
       POSTGRES_DB: ${POSTGRES_DB:-gestitel}
       ORCHESTRATOR_DB_PASSWORD: ${ORCHESTRATOR_DB_PASSWORD:-orch_dev_pw}
+      AGENTE_G1_DB_PASSWORD: ${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}   # G1: login of agente_g1 (schema formacion_g1)
       AGENTE7_DB_PASSWORD: ${AGENTE7_DB_PASSWORD:-agente7_dev_pw}
       AGENTE7_RO_PASSWORD: ${AGENTE7_RO_PASSWORD:-agente7ro_dev_pw}
       # G5: by default only a read-only role (no tables). true = also apply the group's own extension (6 tables).
@@ -138,6 +139,7 @@ services:
     build:
       context: .
       dockerfile: docker/frontend/Dockerfile
+      additional_contexts: {g1ui: ./agents/Agente_formacion_conciencia-Grupo1/frontend}   # G1 Vue app -> /g1-app/
     restart: unless-stopped
     depends_on:
       backend: {condition: service_healthy}
@@ -150,20 +152,45 @@ services:
     build:
       context: ./agents/Agente_formacion_conciencia-Grupo1
       dockerfile: ../../docker/agents/g1.Dockerfile
+      additional_contexts: {wrap: ./docker/agents}
     restart: unless-stopped
     environment:
       LLM_PROVIDER: ollama                       # agent's own switch; its "ollama" branch speaks to the gateway
       OLLAMA_HOST: http://llm-gateway:8080/g1
       OLLAMA_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       OLLAMA_EMBED_MODEL: ${LLM_EMBED_MODEL:-gemini-embedding-001}
+      LLM_HTTP_TIMEOUT: ${LLM_TIMEOUT_SECONDS:-120}   # same budget as the gateway (it retries 429s up to 60 s)
+      AGENT_MODE: orchestrator
+      # Operational data in PostgreSQL, private schema formacion_g1 (role agente_g1: no demo writes, no orchestrator).
+      # Rollback: G1_DB_ENGINE=sqlite -> back to /data/agente.db without touching demo.* or orchestrator.*
+      DB_ENGINE: ${G1_DB_ENGINE:-postgres}
+      PG_HOST: postgres
+      PG_PORT: "5432"
+      PG_DB: ${POSTGRES_DB:-gestitel}
+      PG_USER: agente_g1
+      PG_PASSWORD: ${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}
+      PG_SCHEMA: formacion_g1
       DB_PATH: /data/agente.db
+      # RAG and evidence files stay private to G1 (volume g1data); ChromaDB with local ONNX embeddings.
       CHROMA_PATH: /data/chroma_db
       EVIDENCIAS_PATH: /data/evidencias
-    # The agent seeds its own SQLite with init_db.py (its documented setup step); only when the users table is empty.
-    command: ["sh", "-c", "python -c \"import sqlite3,sys;sys.exit(0 if sqlite3.connect('/data/agente.db').execute('select count(*) from usuarios').fetchone()[0] else 1)\" 2>/dev/null || python init_db.py; exec uvicorn main:app --host 0.0.0.0 --port 8000"]
+      G1_REQUIRE_CHROMA: "true"
+      # Nominal evaluation links (e-mails, results modal) open the isolated Vue app behind the single port.
+      PUBLIC_FORMS_BASE_URL: ${G1_PUBLIC_FORMS_BASE_URL:-http://localhost:${FRONTEND_PORT:-8080}/g1-app}
+      # Safe mode: every e-mail is recorded in formacion_g1.correos_enviados (SHA-256), none leaves the stack.
+      G1_MAIL_SEND_ENABLED: ${G1_MAIL_SEND_ENABLED:-false}
+      JWT_SECRET: ${G1_JWT_SECRET:-unsa_pims_secret_key_demo_2025_academico}
     volumes: [g1data:/data]
-    depends_on: {llm-gateway: {condition: service_healthy}}
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+      llm-gateway: {condition: service_healthy}
     networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
 
   agent-g3:
     build:

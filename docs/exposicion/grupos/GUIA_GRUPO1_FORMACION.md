@@ -15,26 +15,32 @@ Skill `formacion-conciencia-iso27701` (en `.agents/skills/`). Endpoints nativos:
 1. El usuario inicia sesión (JWT) y crea una conversación. 2. Envía un mensaje a `/chat`. 3. LangGraph clasifica la intención, valida la entrada y consulta el RAG. 4. Si la acción requiere confirmación, emite `approval_required` y espera la decisión humana. 5. Responde por flujo SSE.
 
 ## 7. Demostración en la interfaz unificada
-`/agentes/formacion` → "Consultar al asistente" con la pregunta precargada (datos de demostración). El adaptador inicia sesión con la cuenta de demostración del propio agente, crea la conversación y entrega el texto. Si el agente pide aprobación, la plataforma **no la aprueba**: la muestra como pendiente.
+`/agentes/formacion` tiene dos pestañas:
+- **Orquestación (MVP)**: "Consultar al asistente" con la pregunta precargada (datos de demostración). El adaptador inicia sesión con la cuenta de demostración del propio agente, crea la conversación y entrega el texto. Si el agente pide aprobación, la plataforma **no la aprueba**: la muestra como pendiente. Queda en el historial de ejecuciones del orquestador.
+- **Panel completo G1 (aislado)**: la app Vue del grupo servida en `/g1-app/` (también se abre en pestaña completa). Login propio con 5 roles (`admin/admin`; docente `juan.perez/juan123`; administrativo `carlos.ruiz/carlos123`; auditor `elena.vargas/elena123`; resto de cuentas `<id>/demo123`), chat con HITL, Matriz de Brechas 2024–2026 por sede y Docentes vs CAS, Mapa de Calor, Radar, evaluaciones nominales con refuerzo adaptativo, calendario (.ics, Jitsi, asistencia), exportables (Plan #09 DOCX, REG-PIMS-7.2, informe PDF) e integración PIMS. Habla con el agente por `/api/g1/*`, **fuera del orquestador**.
+- Enlace nominal de examen (sin login): `http://localhost:8080/g1-app/evaluacion/<formId>?token=<token>`.
 
 ## 8. Entradas y salidas de ejemplo
 Entrada: "¿Qué capacitaciones de protección de datos debería completar el personal administrativo?" Salida: texto basado en su base de conocimiento y en las formaciones de su base; eventos `token` y `done`.
 
 ## 9. Interfaz original frente a la integrada
-La original (login, chat, dashboards de brechas, mapa de calor y radar) sigue en `frontend/`. La integrada solo expone el chat; los tableros siguen en la original.
+La original (`frontend/`, Vue 3) ahora se compila dentro de la imagen del frontend con `VITE_BASE=/g1-app/` y `VITE_API_BASE=/api/g1`, así que **todas** sus pestañas están en la plataforma, detrás del puerto único. El chat MVP del orquestador sigue igual.
 
 ## 10. Conexión al gateway LLM
 Por su propia rama `ollama` (`LLM_PROVIDER=ollama`, `OLLAMA_HOST` = gateway). Embeddings con `OLLAMA_EMBED_MODEL`. Sin tocar su código.
 
 ## 11. PostgreSQL
-Mantiene su SQLite privada (en un volumen). No usa Gestitel todavía; las tablas `core_training*` de Gestitel serían el destino de una integración futura mediante un adaptador de repositorio.
+Sus 17 tablas viven en el esquema privado **`formacion_g1`** del PostgreSQL de la plataforma (migración `004_g1_formacion_schema.sql`), con el rol **`agente_g1`**: `ALL` solo en su esquema, `SELECT` en `demo.*` sin `auth_user`, nada en `orchestrator.*`. No se usan las tablas `demo.core_training*` porque el volcado del docente es inmutable y le faltan sede, modalidad CAS/Docente, periodo 2024–2026, control ISO, fases pre/post y 11 entidades del agente. El RAG (ChromaDB con embeddings ONNX locales, 0 tokens) y los archivos de evidencia siguen en su volumen `g1data`. Rollback inmediato: `G1_DB_ENGINE=sqlite`.
 
 ## 12. Integración con otros agentes
-Recibiría lecciones aprendidas de G8 (por ejemplo phishing). **Hoy no hay conexión automática.**
+El flujo del orquestador `incidente_a_formacion` lleva las lecciones aprendidas de G8 (sin datos personales) al chat de G1. Además, en su panel, la pestaña «Integración PIMS» recibe eventos JSON sin PII (`/integracion/evento-pims`), propone un plan de capacitación y prepara una campaña que se despacha solo con confirmación humana.
 
 ## 13. Problemas técnicos y soluciones
 - `pywin32` (solo Windows) rompía la instalación → se filtra al construir la imagen.
-- La base queda vacía al arrancar → se ejecuta su `init_db.py` una vez si no hay usuarios.
+- La base queda vacía al arrancar → `g1_bootstrap.py` ejecuta su `init_db.py` una vez si no hay usuarios, y `ingesta.py` si el RAG está vacío.
+- Tiempo de espera del LLM de 30 s frente a los reintentos del gateway → `LLM_HTTP_TIMEOUT=120`.
+- Correos reales durante las pruebas → `G1_MAIL_SEND_ENABLED=false` (solo registro con SHA-256).
+- Enlaces de examen a `localhost:5173` → `PUBLIC_FORMS_BASE_URL=http://localhost:8080/g1-app`.
 - Dependencias pesadas (ChromaDB, fastmcp): la imagen tarda en construirse.
 
 ## Base normativa (según el conocimiento del agente)
