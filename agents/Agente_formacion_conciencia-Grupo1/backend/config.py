@@ -11,10 +11,49 @@ except ImportError:
 
 # Rutas del sistema
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = Path(os.getenv("DB_PATH", str(BASE_DIR / "agente.db"))).resolve()
-CHROMA_PATH = Path(os.getenv("CHROMA_PATH", str(BASE_DIR / "chroma_db"))).resolve()
-EVIDENCIAS_PATH = Path(os.getenv("EVIDENCIAS_PATH", str(BASE_DIR / "evidencias"))).resolve()
+
+
+def _resolve_backend_path(env_key: str, default_name: str) -> Path:
+    raw = os.getenv(env_key, "").strip()
+    if not raw:
+        return (BASE_DIR / default_name).resolve()
+    p = Path(raw)
+    return p.resolve() if p.is_absolute() else (BASE_DIR / p).resolve()
+
+
+def _env_bool(key: str, default: bool) -> bool:
+    raw = os.getenv(key)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on", "si", "sí")
+
+
+# Motor de persistencia: "sqlite" (standalone, por defecto) o "postgres" (plataforma multiagente,
+# esquema dedicado formacion_g1 con el rol de mínimo privilegio agente_g1).
+DB_ENGINE = os.getenv("DB_ENGINE", "sqlite").strip().lower()
+if DB_ENGINE not in ("sqlite", "postgres"):
+    raise RuntimeError(f"DB_ENGINE inválido: {DB_ENGINE!r} (use 'sqlite' o 'postgres')")
+PG_HOST = os.getenv("PG_HOST", "localhost")
+PG_PORT = int(os.getenv("PG_PORT", "5432"))
+PG_DB = os.getenv("PG_DB", "gestitel")
+PG_USER = os.getenv("PG_USER", "agente_g1")
+PG_PASSWORD = os.getenv("PG_PASSWORD", "")
+PG_SCHEMA = os.getenv("PG_SCHEMA", "formacion_g1").strip() or "formacion_g1"
+PG_POOL_MAX = int(os.getenv("PG_POOL_MAX", "20"))
+
+DB_PATH = _resolve_backend_path("DB_PATH", "agente.db")
+CHROMA_PATH = _resolve_backend_path("CHROMA_PATH", "chroma_db")
+EVIDENCIAS_PATH = _resolve_backend_path("EVIDENCIAS_PATH", "evidencias")
 KNOWLEDGE_BASE_PATH = BASE_DIR.parent / "knowledge_base"
+PLANTILLAS_BASE_PATH = KNOWLEDGE_BASE_PATH / "plantillas_base"
+
+# Modo de operación y URLs públicas
+AGENT_MODE = os.getenv("AGENT_MODE", "standalone").strip().lower()  # standalone | orchestrator
+PUBLIC_FORMS_BASE_URL = os.getenv("PUBLIC_FORMS_BASE_URL", "http://localhost:5173").rstrip("/")
+DEFAULT_PERIODO_ANIO = int(os.getenv("DEFAULT_PERIODO_ANIO", "2026"))
+
+# Sedes institucionales UNSA
+SEDES_UNSA = ["Sede Central", "Filial Camaná", "Filial Mollendo", "Filial El Pedregal"]
 
 # JWT y Seguridad
 JWT_SECRET = os.getenv("JWT_SECRET", "unsa_pims_secret_key_demo_2025_academico")
@@ -51,8 +90,20 @@ SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", "jchuraaca@unsa.edu.pe").strip()
 # Despacho moderno vía Resend API (Directo a Gmail sin contraseñas de app)
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 
+# Interruptor global de salida física de correos (SMTP / Resend). En la plataforma multiagente se fija en
+# "false" (igual que G3_MAIL_SEND_ENABLED): cada envío se registra en correos_enviados con su SHA-256, sin
+# salir a la red. En standalone se mantiene el comportamiento histórico (true).
+G1_MAIL_SEND_ENABLED = _env_bool("G1_MAIL_SEND_ENABLED", True)
+
+# Tiempo máximo de espera de una respuesta LLM. El llm-gateway de la plataforma usa 120 s y reintenta
+# los 429 hasta 60 s, así que un corte a 30 s caía en la respuesta de contingencia sin esperar al gateway.
+LLM_HTTP_TIMEOUT = float(os.getenv("LLM_HTTP_TIMEOUT", "120"))
+
+# Si es true, el arranque falla cuando ChromaDB no está disponible (en vez de usar el emulador SQLite).
+G1_REQUIRE_CHROMA = _env_bool("G1_REQUIRE_CHROMA", False)
+
 # Asegurar directorios esenciales
 EVIDENCIAS_PATH.mkdir(parents=True, exist_ok=True)
 CHROMA_PATH.mkdir(parents=True, exist_ok=True)
-(KNOWLEDGE_BASE_PATH / "normas").mkdir(parents=True, exist_ok=True)
+(KNOWLEDGE_BASE_PATH / "normativas").mkdir(parents=True, exist_ok=True)
 (KNOWLEDGE_BASE_PATH / "politicas").mkdir(parents=True, exist_ok=True)

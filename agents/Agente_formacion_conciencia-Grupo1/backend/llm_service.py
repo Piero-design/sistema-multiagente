@@ -12,6 +12,7 @@ from config import (
     OPENROUTER_BASE_URL,
     OLLAMA_HOST,
     OLLAMA_MODEL,
+    LLM_HTTP_TIMEOUT,
     env_path
 )
 
@@ -73,7 +74,7 @@ class LLMService:
             return LLMService._fallback_response(payload_messages, json_mode)
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=LLM_HTTP_TIMEOUT) as client:
                 resp = await client.post(url, headers=headers, json=body)
                 if resp.status_code == 200:
                     data = resp.json()
@@ -116,7 +117,7 @@ class LLMService:
             return
 
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(timeout=LLM_HTTP_TIMEOUT) as client:
                 async with client.stream("POST", url, headers=headers, json=body) as response:
                     if response.status_code != 200:
                         err_body = await response.aread()
@@ -124,6 +125,15 @@ class LLMService:
                         fallback_text = LLMService._fallback_response(payload_messages, False)
                         for word in fallback_text.split(" "):
                             yield word + " "
+                        return
+
+                    # El llm-gateway de la plataforma responde JSON completo aunque se pida stream=true:
+                    # en ese caso se entrega el contenido de una vez en lugar de devolver un texto vacío.
+                    if "application/json" in response.headers.get("content-type", ""):
+                        data = json.loads(await response.aread())
+                        content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+                        if content:
+                            yield content
                         return
 
                     async for line in response.aiter_lines():
@@ -183,7 +193,7 @@ class LLMService:
                 return json.dumps({"intent": "consulta_estado", "entidades": {}})
             elif any(k in c_lower for k in ["inscríbeme", "inscribeme", "firmar", "generar certificado"]):
                 return json.dumps({"intent": "accion_individual", "entidades": {}})
-            elif any(k in c_lower for k in ["iso", "ley", "29733", "27701", "a.3.17", "a.3.18", "norma", "roles", "saber", "deberia", "consentimiento", "acciones", "puedes hacer"]):
+            elif any(k in c_lower for k in ["iso", "ley", "29733", "27701", "a.3.17", "a.3.11", "norma", "roles", "saber", "deberia", "consentimiento", "acciones", "puedes hacer"]):
                 return json.dumps({"intent": "consulta_normativa", "entidades": {}})
             elif any(k in c_lower for k in ["comida", "almuerzo", "partido", "chiste", "poema", "clima"]):
                 return json.dumps({"intent": "fuera_de_alcance", "entidades": {}})
@@ -198,13 +208,13 @@ class LLMService:
                     users = tool_json.get("usuarios", [])
                     total = tool_json.get("total", len(users))
                     if users:
-                        filas = "\n".join([f"| `{u.get('id')}` | **{u.get('nombre')}** | `{u.get('email')}` | {u.get('rol', '').capitalize()} | {u.get('facultad') or 'UNSA'} |" for u in users])
+                        filas = "\n".join([f"| `{u.get('id')}` | **{u.get('nombre')}** | `{u.get('email')}` | {u.get('rol', '').capitalize()} | {u.get('facultad') or 'UNSA'} | {u.get('departamento') or '-'} |" for u in users])
                         return (
                             f"### 📋 Listado de Usuarios Registrados ({total})\n\n"
                             f"En cumplimiento de los controles de gobernanza **ISO/IEC 27701:2025** y el principio de seguridad de la **Ley N° 29733**, "
                             f"se identificaron los siguientes usuarios en el sistema:\n\n"
-                            f"| ID | Nombre Completo | Correo Institucional | Rol | Dependencia |\n"
-                            f"| :--- | :--- | :--- | :--- | :--- |\n"
+                            f"| ID | Nombre Completo | Correo Institucional | Rol | Facultad | Departamento |\n"
+                            f"| :--- | :--- | :--- | :--- | :--- | :--- |\n"
                             f"{filas}\n\n"
                             f"*¿Deseas enviar una convocatoria de capacitación o verificar el estado de algún usuario en particular?*"
                         )
@@ -213,12 +223,9 @@ class LLMService:
                     pct = tool_json.get("porcentaje_cumplimiento", 0)
                     pendientes = tool_json.get("formaciones_pendientes", [])
                     vencidas = tool_json.get("formaciones_vencidas", [])
-                    nda = tool_json.get("acuerdo_confidencialidad", {})
                     
                     texto_estado = f"### 📊 Estado de Cumplimiento PIMS UNSA: **{pct}%**\n\n"
-                    texto_estado += f"Conforme al control **A.3.17 y A.3.18 de ISO 27701:2025**:\n\n"
-                    if nda:
-                        texto_estado += f"- **Acuerdo de Confidencialidad (NDA):** {'✅ Firmado' if nda.get('firmado') else '⏳ Pendiente de firma'}\n"
+                    texto_estado += f"Conforme al control **A.3.17 de ISO 27701:2025**:\n\n"
                     if pendientes:
                         texto_estado += f"- **Formaciones Pendientes ({len(pendientes)}):**\n"
                         for p in pendientes:
@@ -232,17 +239,16 @@ class LLMService:
         # 1. ¿Qué acciones puedes hacer?
         if "acciones" in c_lower or "puedes hacer" in c_lower or "que haces" in c_lower or "servicios" in c_lower:
             return (
-                "Como **Agente de Formación y Conciencia de la UNSA** (PIMS ISO/IEC 27701:2025, controles A.3.17 y A.3.18), "
+                "Como **Agente de Formación y Conciencia de la UNSA** (PIMS ISO/IEC 27701:2025, control A.3.17), "
                 "dispongo de las siguientes capacidades y herramientas operativas:\n\n"
                 "### 🛠️ Capacidades y Herramientas del Sistema\n"
-                "1. **`consultar_estado_formacion`**: Consultar tu porcentaje de cumplimiento institucional, formaciones pendientes, vencidas y estado de acuerdos de confidencialidad (NDA).\n"
+                "1. **`consultar_estado_formacion`**: Consultar tu porcentaje de cumplimiento institucional, formaciones pendientes y vencidas.\n"
                 "2. **`gestionar_alta_formacion`**: Inscribirte a ti o a grupos en los cursos de privacidad, orquestando la matrícula directamente con el LMS Moodle UNSA.\n"
-                "3. **`gestionar_acuerdo_confidencialidad`**: Tramitar y registrar la suscripción y firma electrónica de Acuerdos de Confidencialidad conforme al control A.3.18.\n"
-                "4. **`generar_certificado`**: Expedir certificados digitales de cumplimiento en PDF y registrar evidencias criptográficas (hash SHA-256) en el almacén PIMS.\n"
-                "5. **`listar_usuarios`** *(Rol Administrador/Jefe)*: Filtrar personal docente y administrativo por facultad, departamento o fecha de ingreso reciente.\n"
-                "6. **`enviar_correo_masivo`** *(Rol Administrador)*: Emitir convocatorias oficiales o recordatorios de vencimiento por correo institucional mediante el flujo seguro con confirmación previa (*Human-in-the-Loop*).\n"
-                "7. **`generar_reporte_conciencia`**: Generar estadísticas de cumplimiento de privacidad a nivel de facultad o institucional.\n"
-                "8. **Consultor RAG Normativo**: Resolver dudas sobre la Ley N° 29733, D.S. 003-2013-JUS, ISO 27701:2025, Estatuto UNSA y gestión de brechas de datos."
+                "3. **`generar_certificado`**: Expedir certificados digitales de cumplimiento en PDF y registrar evidencias criptográficas (hash SHA-256) en el almacén PIMS.\n"
+                "4. **`listar_usuarios`** *(Rol Administrador/Jefe)*: Filtrar personal docente y administrativo por facultad, departamento o fecha de ingreso reciente.\n"
+                "5. **`enviar_correo_masivo`** *(Rol Administrador)*: Emitir convocatorias oficiales o recordatorios de vencimiento por correo institucional mediante el flujo seguro con confirmación previa (*Human-in-the-Loop*).\n"
+                "6. **`generar_reporte_conciencia`**: Generar estadísticas de cumplimiento de privacidad a nivel de facultad o institucional.\n"
+                "7. **Consultor RAG Normativo**: Resolver dudas sobre la Ley N° 29733, D.S. 003-2013-JUS, ISO 27701:2025, Estatuto UNSA y gestión de brechas de datos."
             )
 
         # 2. Consentimiento y Ley 29733
@@ -262,19 +268,19 @@ class LLMService:
                 "- Todo docente o administrativo que reciba datos personales debe asegurar que exista dicha manifestación antes de ingresar datos al sistema."
             )
 
-        # 3. ¿En qué consisten A.3.17 y A.3.18?
-        if "a.3.17" in c_lower or "a.3.18" in c_lower or ("3.17" in c_lower and "3.18" in c_lower):
+        # 3. ¿En qué consisten A.3.17 y A.3.11?
+        if "a.3.17" in c_lower or "a.3.11" in c_lower or ("3.17" in c_lower and "3.11" in c_lower):
             return (
-                "Los controles **A.3.17 y A.3.18** son los pilares fundamentales del estándar internacional **ISO/IEC 27701:2025** (PIMS) implementados en la UNSA:\n\n"
+                "Los controles **A.3.17 y A.3.11** son los pilares del estándar internacional **ISO/IEC 27701:2025** (PIMS) implementados en la UNSA:\n\n"
                 "### 📘 Control ISO/IEC 27701:2025 A.3.17 — Formación y Concienciación en Privacidad\n"
                 "- **Objetivo:** Garantizar que todo el personal con acceso a datos personales (estudiantes, docentes y administrativos) comprenda sus obligaciones éticas y legales.\n"
                 "- **Aplicación en la UNSA:** Obligatoriedad de completar las formaciones institucionales (`f001` sobre Ley 29733, `f004` sobre protocolo de reporte de brechas en 24h y `f005` sobre Derechos ARCO).\n"
                 "- **Periodicidad:** Todo nuevo ingresante debe completarlo en sus primeros 30 días, con re-evaluación y actualización anual.\n\n"
-                "### 🔐 Control ISO/IEC 27701:2025 A.3.18 — Acuerdos de Confidencialidad y Secreto Profesional (NDAs)\n"
-                "- **Objetivo:** Formalizar legalmente el deber ineludible de confidencialidad y reserva sobre la información personal y sensible.\n"
-                "- **Aplicación en la UNSA:** Suscripción digital obligatoria del Acuerdo de Confidencialidad PIMS para todo docente, administrativo y proveedor de servicios con acceso a sistemas (SGA, ERP, Moodle).\n"
-                "- **Validez y Evidencia:** Cada acuerdo firmado genera un hash criptográfico SHA-256 almacenado como evidencia inmutable para auditorías de la Autoridad Nacional (MINJUSDH).\n\n"
-                "¿Deseas verificar el estado de tu formación obligatoria o tramitar la firma de tu acuerdo NDA?"
+                "### 🚨 Control ISO/IEC 27701:2025 A.3.11 — Preparación ante Incidentes de Privacidad\n"
+                "- **Objetivo:** Asegurar que el personal identifique y reporte incidentes de seguridad que afecten datos personales.\n"
+                "- **Aplicación en la UNSA:** Curso `f004` y simulacros de reporte de brechas, con plazo máximo de 24 horas conforme al D.S. 016-2024-JUS.\n"
+                "- **Evidencia:** Matrículas, certificados y dictámenes conservados con trazabilidad en el PIMS.\n\n"
+                "¿Deseas verificar el estado de tu formación obligatoria?"
             )
 
         # 4. Primeros 5 controles de ISO 27001 en la UNSA
@@ -301,21 +307,21 @@ class LLMService:
                 "### 1. Roles y Responsabilidades Clave (Ley 29733 & ISO 27701)\n"
                 "- **Docentes:** Tratamiento confidencial de notas, evaluaciones y datos biométricos/médicos de estudiantes.\n"
                 "- **Administrativos:** Custodia de legajos de personal, planillas y atención rigurosa de los **Derechos ARCO**.\n"
-                "- **Jefes de Dependencia / Directivos:** Supervisión de la confidencialidad de su equipo y reporte de incidentes (Control A.3.18).\n"
+                "- **Jefes de Dependencia / Directivos:** Supervisión de la confidencialidad de su equipo y reporte de incidentes (Control A.3.11).\n"
                 "- **Titular del Banco de Datos:** La UNSA como institución garante ante la Autoridad Nacional de Protección de Datos (MINJUSDH).\n\n"
                 "### 2. Formaciones Obligatorias que la UNSA Imparte (Catálogo PIMS)\n"
                 "1. **`f001` - Protección de Datos Personales - Ley 29733** (Control A.3.17, para docentes y administrativos).\n"
                 "2. **`f002` - ISO 27701:2025: Fundamentos de Privacidad PIMS** (Control A.3.17, para jefaturas y administradores).\n"
-                "3. **`f003` - Acuerdos de Confidencialidad - NDA** (Control A.3.18, de firma obligatoria para todo el personal).\n"
+                "3. **`f003` - Cultura y Concienciación en Privacidad de Datos** (Control A.3.17, para todo el personal).\n"
                 "4. **`f004` - Cómo reportar una brecha de datos** (Control A.3.11, protocolo de notificación en menos de 24 horas).\n"
                 "5. **`f005` - Gestión de Derechos ARCO** (Control A.3.17, para personal de atención y mesa de partes).\n\n"
                 "Todos los usuarios nuevos deben completar al menos **f001, f003 y f004** dentro de sus primeros 30 días calendario."
             )
 
         return (
-            "Conforme al control **A.3.17 y A.3.18 de ISO/IEC 27701:2025** y la **Ley N° 29733 (Perú)**, "
+            "Conforme al control **A.3.17 de ISO/IEC 27701:2025** y la **Ley N° 29733 (Perú)**, "
             "como Agente de Formación y Conciencia de la UNSA puedo asistirte en:\n\n"
-            "- Consultar tu estado de cumplimiento de formación y NDAs.\n"
+            "- Consultar tu estado de cumplimiento de formación.\n"
             "- Conocer las disposiciones legales de la Ley 29733 y los controles ISO 27701.\n"
             "- Inscribirte en los cursos obligatorios y expedir certificados oficiales.\n"
             "- Convocar y notificar por correo masivo a usuarios y docentes.\n\n"

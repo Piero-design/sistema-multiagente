@@ -1,7 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoginView from '../views/LoginView.vue';
 import ChatView from '../views/ChatView.vue';
-import { useAuthStore } from '../stores/auth';
+import EvaluacionView from '../views/EvaluacionView.vue';
+import { session } from '../session';
 
 const routes = [
   {
@@ -16,19 +17,26 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/evaluacion/:formId',
+    name: 'evaluacion',
+    component: EvaluacionView
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: '/chat'
   }
 ];
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   routes
 });
 
 router.beforeEach((to, from, next) => {
-  const token = localStorage.getItem('pims_token');
-  if (to.meta.requiresAuth && !token) {
+  const token = session.getToken();
+  if (to.name === 'evaluacion' && (to.query.token || token)) {
+    next();
+  } else if (to.meta.requiresAuth && !token) {
     next('/login');
   } else if (to.path === '/login' && token) {
     next('/chat');

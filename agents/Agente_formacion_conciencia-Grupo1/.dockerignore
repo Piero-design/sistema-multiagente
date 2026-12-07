@@ -1,0 +1,27 @@
+# Build context of agent-g1 (docker/agents/g1.Dockerfile). Never ship local secrets, databases or caches.
+# NOTE: no global *.pdf rule: knowledge_base/**/*.pdf is the RAG corpus and must be in the image.
+.git
+.env
+**/.env
+.env.*
+!backend/.env.example
+.venv/
+**/.venv/
+venv/
+**/__pycache__
+*.pyc
+agente.db*
+backend/agente.db*
+*.sqlite3
+chroma_db/
+backend/chroma_db/
+evidencias/
+backend/evidencias/
+frontend/node_modules/
+frontend/dist/
+node_modules/
+main (2).pdf
+resumen_clase_ia_pm.pdf
+GUÍA*.pdf
+GU*A DE LABORATORIO*.pdf
+docs/informe_arquitectura/*.pdf
