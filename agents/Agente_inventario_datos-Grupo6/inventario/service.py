@@ -4,8 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
-import sqlite3
+import psycopg
 from pathlib import Path
 from typing import Any
 
@@ -37,8 +36,8 @@ def validation_error(exc: ValidationError) -> dict[str, Any]:
 
 
 class InventoryAgent:
-    def __init__(self, db_path: Path | str | None = None):
-        self.repository = Repository(db_path if db_path is not None else os.environ.get("INVENTARIO_DB_PATH", str(ROOT / "data/inventario.sqlite3")))
+    def __init__(self, dsn: str | None = None):
+        self.repository = Repository(dsn)
         self.instructions = cargar_skill()
 
     def ejecutar(self, payload: Any) -> tuple[dict[str, Any], int]:
@@ -53,6 +52,19 @@ class InventoryAgent:
                 data["persistido"] = req.accion == "registrar_activos"
                 if data["persistido"]:
                     data["registro"] = self.repository.guardar(data["activos"])
+            elif req.accion in {"historico_ropa", "redactar_recordatorios"}:
+                data = self.repository.historico(req)
+                if req.accion == "redactar_recordatorios":
+                    mensajes = {"atrasado":"Remite la revisión vencida y una fecha de regularización.",
+                                "a_medias":"Completa el sustento parcial y confirma la fecha de entrega.",
+                                "al_dia":"Confirma la continuidad del responsable en la siguiente revisión.",
+                                "en_plazo":"Prepara el respaldo antes del vencimiento."}
+                    data["borradores"] = [
+                        {"para": row["correo"], "asunto": f"Seguimiento ROPA {row['registro']}",
+                         "cuerpo": f"{row['responsable']}: {mensajes[row['estado']]} Proceso {row['proceso']}, sede {row['sede']}.",
+                         "operation_id": row["operation_id"], "estado":row["estado"]}
+                        for row in data.pop("registros")]
+                    data["enviados"] = 0
             elif req.accion == "clasificar_datos":
                 data = {"campos": [clasificar(name) for name in req.campos], "requiere_validacion": True}
             else:
@@ -81,7 +93,7 @@ class InventoryAgent:
             return respuesta(req.accion, data=data, request_id=req.request_id), 200
         except DomainError as exc:
             return respuesta(req.accion, error={"code": exc.code, "message": str(exc), "retryable": False}, request_id=req.request_id), exc.status
-        except (sqlite3.Error, OSError, json.JSONDecodeError):
+        except (psycopg.Error, OSError, json.JSONDecodeError):
             return respuesta(req.accion, error={"code": "ALMACENAMIENTO_NO_DISPONIBLE", "message": "No se pudo consultar o guardar el inventario.", "retryable": True}, request_id=req.request_id), 503
 
     def recibir_handoff(self, payload: Any, organizacion: str) -> tuple[dict[str, Any], int]:
@@ -109,5 +121,5 @@ class InventoryAgent:
                 "contract_version": CONTRACT_VERSION, "motor": "reglas_locales", "simulado": False,
                 "skill_cargada": True, "skill_sha256": digest(self.instructions),
                 "acciones": list(Solicitud.model_fields["accion"].annotation.__args__),
-                "orquestador_central": "no_disponible_en_repositorio_inspeccionado",
-                "almacenamiento": "SQLite propia; sin conexión automática a la BD común"}
+                "orquestador_central": "backend.adapters.agents.G6",
+                "almacenamiento": "PostgreSQL compartido · demo"}

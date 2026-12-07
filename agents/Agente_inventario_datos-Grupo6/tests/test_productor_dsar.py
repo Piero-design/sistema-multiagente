@@ -5,7 +5,7 @@ import pytest
 from inventario.service import InventoryAgent
 
 
-def test_sobre_producido_por_codigo_grupo3(tmp_path):
+def test_sobre_producido_por_codigo_grupo3(postgres_test):
     source = Path(__file__).resolve().parents[2] / "Agente_derechos_dsar-Grupo3/src/dsar/storage/handoffs.py"
     if not source.exists():
         pytest.skip("Requiere checkout con el código del Grupo 3 para probar su productor real")
@@ -16,7 +16,7 @@ def test_sobre_producido_por_codigo_grupo3(tmp_path):
                "discovered_records": [], "policy": {"policy_id": "PE-LEY29733"}, "audit_trail": [],
                "human_decision": {"reviewer": "PERSONA FICTICIA"}, "coverage": {"missing_systems": ["Biblioteca"]}}
     envelope = next(h for h in producer.build_handoffs(package, "2026-11-03T17:00:00-05:00") if h["to_agent"] == "inventario")
-    agent = InventoryAgent(tmp_path / "inv.sqlite3")
+    agent = InventoryAgent()
     result, status = agent.recibir_handoff(envelope, "UNSA-DEMO")
     assert status == 200
     assert result["data"]["case_ref"] == package["case_id"]

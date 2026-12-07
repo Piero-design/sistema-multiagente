@@ -2,7 +2,7 @@
 
 ## Procedencia y estado del sistema
 
-Inspección realizada sobre `Piero-design/sistema-multiagente`, base `e959dd7`, el 3 de noviembre de 2026. `structure.md` propone `main.py`, `orchestrator.py`, una skill maestra y módulos compartidos, pero esos ejecutables no están en el árbol inspeccionado. `shared/`, `database/` y `tests/` contienen descriptores; no hay un contrato global ejecutable ni un esquema SQLite común implementado allí. No se creó ni simuló un orquestador para aparentar integración.
+El adaptador HTTP `backend.adapters.agents.G6` recibe solicitudes del orquestador con el identificador `inventario`.
 
 `Agente_inventario_datos-Grupo6.md` asigna inventario, clasificación y mapa de tratamientos. El informe original, páginas 8 y 12, define campos y regla de no invención. Antes de esta implementación el grupo tenía un descriptor, el informe, el prototipo original y el HTML local añadido; no tenía agente Python, skill de dominio cargable ni receptor interagente.
 
@@ -72,7 +72,7 @@ Cada activo tiene ID estable, sistema, fuente y SHA-256, lista de campos con evi
 - 422 / `ENTRADA_INVALIDA`: falta un campo, tipo incorrecto, acción no admitida o argumentos incompatibles. No reintentar sin corregir. Los detalles contienen rutas/tipos, no valores de entrada.
 - 422 / `FUENTE_INVALIDA`: CSV/JSON inconsistente, límites o estructura no admitida. Todo el lote se rechaza antes de escribir.
 - 422 / `HASH_HANDOFF_INVALIDO`: el sobre no coincide con el SHA-256 emitido. No procesar ni alterar para forzar aceptación.
-- 503 / `ALMACENAMIENTO_NO_DISPONIBLE`: no se pudo abrir/leer/escribir SQLite. `retryable: true`; el consumidor decide la espera y el número de intentos.
+- 503 / `ALMACENAMIENTO_NO_DISPONIBLE`: no se pudo consultar o escribir en PostgreSQL. `retryable: true`; el consumidor decide la espera y el número de intentos.
 
 En un error `status: error`, `data` es `null` y `error` incluye `code`, `message` y `retryable`. La validación puede devolver `accion: null` porque no se aceptó la solicitud. HTTP usa el mismo código; CLI usa exit code 1. En MCP los errores de negocio están dentro de este sobre, por lo que el cliente debe revisar `status`, aunque el transporte MCP haya sido exitoso. El SDK MCP maneja por separado llamadas con argumentos que no cumplen la firma de una herramienta.
 
@@ -94,8 +94,6 @@ En MCP: `inventario_confirmar_cobertura(organizacion, handoff)`. Se devuelve ref
 
 El integrador debe leer ese resultado; no existe un cliente central que actualice el expediente DSAR automáticamente. Reenviar el mismo sobre solo repite una consulta y no crea activos ni acciones sobre personas.
 
-## Conexiones pendientes
+## Almacenamiento
 
-SQLite es propia y opcional para análisis/clasificación, necesaria para conservar/consultar activos. No hay conexión a `database/sistema.db` ni a Gestitel. No se presupone su esquema ni se crean tablas allí. Las funciones/API son adaptables cuando el equipo defina ese contrato.
-
-El servicio local no autentica usuarios, no aprueba revisiones y no controla acceso multiusuario. Una organización es un alcance lógico, no una credencial. Antes de exponer el servicio en red, el equipo debe acordar la capa de acceso. No se desplegó ni publicó un servidor remoto.
+API, CLI y MCP comparten PostgreSQL. El procedimiento de instalación y los filtros de las herramientas están en la [guía de Continua 3](../../../docs/entregables/grupo6/guia.md).

@@ -54,6 +54,13 @@ def create_server(db_path=None, port: int = 8007) -> FastMCP:
         """Recibe el sobre DSAR confirmar_cobertura, verifica hash y consulta activos; no modifica DSAR."""
         return agent.recibir_handoff(handoff, organizacion)[0]
 
+    @mcp.tool(annotations=read)
+    def inventario_redactar_recordatorios(organizacion: str, desde: int, hasta: int, corte: str,
+                                          sede: str = "", estado: str = "todos") -> dict[str, Any]:
+        """Consulta las revisiones en Gestitel y redacta un correo por operación seleccionada."""
+        return agent.ejecutar({"accion":"redactar_recordatorios","organizacion":organizacion,"desde":desde,
+                               "hasta":hasta,"corte":corte,"sede":sede,"estado":estado})[0]
+
     return mcp
 
 

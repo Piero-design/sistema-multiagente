@@ -12,7 +12,7 @@ from inventario.service import InventoryAgent, respuesta
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Grupo 6 · Inventario de datos personales")
     parser.add_argument("--entrada", type=Path, help="Solicitud JSON; omitir para leer stdin")
-    parser.add_argument("--db", type=Path, help="SQLite propia; predeterminado: data/inventario.sqlite3")
+    parser.add_argument("--db", help="DSN PostgreSQL opcional. Por defecto usa las variables PG*.")
     parser.add_argument("--estado", action="store_true")
     parser.add_argument("--handoff", action="store_true", help="La entrada es un sobre del Grupo 3")
     parser.add_argument("--organizacion", help="Obligatoria con --handoff: el sobre DSAR no incluye organización")
