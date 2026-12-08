@@ -1,48 +1,91 @@
-# G4 · Guía de ejecución y exposición
+# G4 · Guía de despliegue, demo y video
 
-## Qué añadió el grupo
-
-M1 prepara el checklist, M2 evalúa la evidencia y M3 consolida una propuesta para revisión humana. Continua 3 incorpora el historial del programa de auditorías, las no conformidades y el seguimiento de las acciones. El formulario de avance identifica al auditor y conserva el sustento. La fuente del histórico es la base PostgreSQL del Grupo B.
+## Arquitectura
 
 ```mermaid
 flowchart LR
-  UI[Página G4] --> O[Orquestador]
-  O --> A[Adaptador HTTP G4]
-  A --> G[Agente FastAPI]
-  UI --> H[Sesión Auditor o DPO]
-  H --> G
-  G --> L[Gateway LLM G4]
-  S[Skill de auditoría] --> G
-  G --> T[Herramientas de consulta y citación]
-  T --> D[(PostgreSQL compartido · demo)]
-  O --> X[(PostgreSQL · orchestrator.execution)]
+  UI[Página G4] --> O[Orquestador FastAPI]
+  O -->|MCP streamable HTTP| M[agent-g4-mcp]
+  O -->|HTTP| A[Agente G4 FastAPI]
+  UI -->|sesión Auditor/DPO| B[Puente de decisiones humanas]
+  B --> A
+  A -->|tool calling| L[Gateway LLM G4]
+  A --> K[Skill auditoria-evidencias-pims]
+  A --> R[RAG normativo TF-IDF]
+  M --> T[Herramientas de lectura]
+  A --> T
+  T -->|SQL parametrizado · rol agente_g4| D[(PostgreSQL compartido Grupo B · esquema demo)]
+  A -->|SMTP| P[Mailpit · bandeja de prueba]
+  subgraph VPS del Grupo B
+    O
+    M
+    A
+    D
+    P
+  end
 ```
 
-El gateway entrega al agente la petición de herramienta del modelo. El agente valida el nombre y aplica los parámetros de la pantalla. El modelo recibe el resultado de la consulta para redactar la respuesta. Las citaciones se redactan con plantillas de seguimiento y se guardan con el actor autenticado y la clave de operación. Este recorrido usa HTTP, la skill y consultas SQL parametrizadas. Los componentes MCP y RAG del diagrama general corresponden a los flujos de la plataforma que efectivamente los invocan.
+| Pieza | Qué hace en el G4 | Archivo |
+|---|---|---|
+| Orquestador | Recibe la acción de la UI y llama al agente por MCP o HTTP | `backend/adapters/agents.py` (clase `G4`) |
+| MCP | 4 herramientas de solo lectura: `consultar_auditorias`, `resumen_responsables`, `comparar_periodos`, `buscar_norma` | `agents/.../mcp_server.py` |
+| Tool calling | El modelo elige herramientas **y argumentos** (sede, años, estado, responsable, tema, atrasadas, reincidentes); Pydantic los valida | `audits_actions.py` (`/asistente`, `/citaciones/asistente`) |
+| RAG | Recupera cláusulas de ISO/IEC 27701 2019/2025, ISO 19011 y Ley 29733 | `rag.py` + `references/` |
+| Skill | Criterios de evidencia y formato de hallazgos | `auditoria-evidencias-pims/SKILL.md` |
+| BD | Tablas del docente (`core_audit`, `core_auditfinding`, `core_auditactionplan`, `core_auditchecklistitem`) + extensiones `g4_*` | `database/migrations/003_*`, `004_*` |
+| Acción operativa | Una citación por responsable, hora según su estado, copia a jefatura si se escala, envío a Mailpit solo con aprobación humana | `audits_actions.py` |
 
-## Preparar Codespaces o el VPS
+Sin modelo (gateway caído o en modo simulado), el agente usa un **intérprete determinista** y lo indica en la respuesta. Nunca se presenta como salida de un LLM.
 
-1. Abre esta rama del repositorio. En el archivo privado `.env`, define valores propios para `G4_DB_PASSWORD` y `G4_BRIDGE_TOKEN`. En `HUMAN_USERS` conserva las cuentas del equipo y agrega una con rol `Auditor` o `DPO`. Para la demo con modelo, configura la clave de G4 en el gateway y usa un modelo que admita llamadas a herramientas.
-2. Desde la raíz, ejecuta las siguientes órdenes. El inicializador configura el acceso de G4 y aplica las migraciones. En la BD compartida, coordina la carga de esta semilla de paso 2 después de los grupos 6 y 5; en una copia local se puede probar de forma independiente.
+## Despliegue en el VPS
+
+1. En `.env`: `G4_DB_PASSWORD`, `G4_BRIDGE_TOKEN` y una cuenta con rol `Auditor` o `DPO` en `HUMAN_USERS`. `G4_SMTP_HOST=mailpit` ya es el valor por defecto.
+2. Inicializar y cargar la semilla (paso 2 de la carga compartida, coordinado con los demás grupos antes del «candado»):
 
 ```sh
 docker compose up -d postgres
-docker compose run --rm db-init
+docker compose run --rm db-init            # aplica 003 y 004 y los permisos de agente_g4
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < database/seeds/g4_audits_actions.sql
-docker compose up -d --build backend agent-g4 frontend
+docker compose up -d --build backend agent-g4 agent-g4-mcp mailpit frontend
 ```
 
-3. Abre **G4 · Audits + Actions**. Los datos proceden del esquema `demo`. La pantalla recupera solo expedientes con metadatos G4. El seed identifica filas por expediente y posición. La cuenta sintética de autoría está inactiva. El filtro de no conformidades usa el código de la muestra `N`. Los años 2024 y 2025 conservan criterios internos del escenario, mientras que las auditorías de marzo de 2026 sí usan la edición 2025.
-4. Como comprobación inicial, consulta las cuatro sedes y selecciona el corte **2026-12-06**. La semilla intacta da 12 auditorías, 36 hallazgos y 72 acciones, con 24 acciones en cada categoría de avance. Cada año aporta cuatro auditorías y doce hallazgos. Los cambios posteriores de avance pueden modificar el reparto. Para recorrer el caso sin proveedor, usa **Consultar histórico PostgreSQL** y **Generación directa**.
+3. Bandeja de correos: `ssh -L 8025:localhost:8025 usuario@vps` y abrir `http://localhost:8025`.
+4. Comprobación: con corte 2026-12-08 deben salir 14 auditorías, 41 no conformidades y 46 acciones.
 
-## Video técnico de 15 minutos
+## Preguntas de la demo (diseño SDD de la data)
 
-| Tiempo | Qué mostrar | Qué demostrar |
+La semilla se diseñó para responder estas preguntas. Un LLM sin acceso a la BD no puede contestarlas.
+
+| # | Pregunta | Respuesta esperada (corte 2026-12-08) |
 |---|---|---|
-| 0–3 min · integrante 1 | Diagrama y pantalla G4 | Explica la entrada del orquestador al adaptador, el gateway y las herramientas. Identifica el VPS del equipo cuando puedan mostrar el despliegue. |
-| 3–6 min · integrante 2 | Expediente G4-SYN-2026-01 y tablas | Sigue la relación de una auditoría a sus tres hallazgos y de un hallazgo a dos acciones. Muestra por qué contar filas del join duplicaría los hallazgos. |
-| 6–9 min · integrante 3 | Consulta histórica | Con el corte de ejemplo pregunta «¿Qué temas de no conformidad se repiten desde 2024 en Camaná y qué acciones siguen al 0 %?» Selecciona Camaná, deja todos los avances y usa **Consultar al agente**. Contrasta sus identificadores con la fuente SQL desplegable. |
-| 9–12 min · integrante 4 | Citaciones y sesión humana | Selecciona sede y una fecha futura. Inicia sesión y pulsa **Preparar citaciones diferenciadas** con el modo **Agente con herramienta**. Abre un borrador por estado y compara responsable, hora y evidencia requerida. Al repetir con la misma clave se recupera el lote. |
-| 12–15 min · integrante 5 | Seguimiento y trazabilidad | Toma el ID de una acción abierta. Registra un avance con sustento, repite la consulta con corte de hoy y verifica el cambio. Distingue el avance declarado de la evaluación posterior de eficacia. Muestra el historial o el informe M3 según el ejemplo. |
+| 1 | ¿Cuántas no conformidades acumulamos desde 2024 y cómo evolucionan por año? | 12 → 14 → 15 NC; 41 en total (15 mayores) |
+| 2 | ¿Qué sede tiene el peor cumplimiento de acciones? | Camaná, 10 % (1 de 10 acciones cumplidas) |
+| 3 | ¿Qué temas reinciden en la misma sede durante los tres años? | Camaná: consentimiento y cuentas genéricas; Central: retención y registros de acceso; Mollendo: ARCO; El Pedregal: retención |
+| 4 | ¿Quiénes no hicieron nada y además reinciden? | R06 Pedro Zegarra (Camaná), R08 Hugo Apaza, R12 Miguel Ramos y R03 Mariela Chávez → escalados |
+| 5 | ¿Qué NC de 2024 (edición 2019) siguen abiertas con la edición 2025? | Pregunta con «por norma» o «tema retención»: A.7.4.7 (2019) ↔ A.1.4.8 (2025) |
+| 6 | ¿Qué concluyó la auditoría de seguimiento de septiembre de 2026? | 4 NC acumuladas siguen sin avance; Camaná, 5 acciones sin avance desde 2024 |
+| 7 | ¿Qué cláusula de ISO 19011 regula el seguimiento? (RAG) | 6.7 |
 
-La fecha de citación es la propuesta para cada reunión. El sistema guarda borradores y devuelve cuántos se enviaron (cero en este alcance). Usa **Nueva operación** si cambias los filtros o la fecha. Los correos de demostración terminan en `.invalid`.
+## Demo 2 · orden operativa
+
+En **Acción operativa**, iniciar sesión como Auditor y escribir la orden:
+
+> Revisa las no conformidades acumuladas desde 2024 y cita a todos los responsables con acciones atrasadas: escala a los reincidentes que no hicieron nada.
+
+El agente traduce la orden a filtros (se muestran los argumentos que eligió) y genera una citación por responsable: escalados a las 08:00 con copia a su jefatura, sin avance a las 09:00, a medias a las 11:00 y cumplió a las 15:00 (verificación de eficacia). Después:
+
+- **Enviar ahora**: llegan a Mailpit; mostrar la bandeja con asuntos distintos según el estado.
+- **Programar envío a su hora**: cada correo sale a su hora; el planificador revisa cada minuto.
+- Registrar el avance de una acción con evidencia y repetir la consulta: el estado del responsable cambia.
+
+## Video técnico de 15 minutos (5 integrantes, ~3 min c/u)
+
+Slides solo con diagramas o infografías (el mermaid de arriba, la tabla de estados y horas y el modelo de datos), sin texto para leer.
+
+| Tiempo | Integrante | Qué mostrar |
+|---|---|---|
+| 0–3 | 1 · Arquitectura | Diagrama: VPS, orquestador, MCP, tool calling, RAG, skill y PostgreSQL compartido. Decir que todo corre en el **VPS del Grupo B**. |
+| 3–6 | 2 · Datos | Modelo `core_audit → core_auditfinding → core_auditactionplan` + extensiones `g4_*`; programa y plan (ISO 19011); numeración 2019 → 2025. Mostrar `psql` en el VPS con los conteos. |
+| 6–9 | 3 · Demo 1 | Preguntas 1, 3 y 4 con «Consultar al agente». Mostrar la tabla de herramientas y los argumentos que eligió el modelo. Pregunta 7 con RAG. |
+| 9–12 | 4 · Demo 2 | Orden operativa → citaciones diferenciadas → «Enviar ahora» → bandeja Mailpit con 08:00 / 09:00 / 11:00 / 15:00 y la copia a la jefatura. |
+| 12–15 | 5 · Seguimiento y control | Registrar un avance con evidencia, repetir la consulta, mostrar el historial. Seguridad: rol `agente_g4` con permisos por columna, MCP de solo lectura, envíos solo con aprobación humana y dominios permitidos. |

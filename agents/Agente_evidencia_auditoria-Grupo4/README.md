@@ -96,7 +96,7 @@ Agente_evidencia_auditoria-Grupo4/
 
 ## 📊 Matriz SoA (Declaración de Aplicabilidad - Modo M3)
 El agente no solo evalúa documentos aislados, sino que consolida la **Declaración de Aplicabilidad (SoA)** exigida por la **Cláusula 6.1.3 y 9.2 de ISO/IEC 27701:2025**:
-* Mapea los **52 controles** clasificándolos por roles: Cláusulas (`CL`), Responsables (`RT`), Encargados (`EN`) y Seguridad compartida (`SG`).
+* Mapea los criterios de revisión con la numeración de **ISO/IEC 27701:2025** (cláusulas 4–10 y Anexo A: A.1 responsable, A.2 encargado, A.3 seguridad); el histórico 2024–2025 usa ISO/IEC 27701:2019 y el ciclo de auditoría ISO 19011:2018.
 * Calcula en tiempo real el indicador global de madurez: **87.5% de Conformidad (Nivel Alto)**.
 * Muestra el cruce tripartito de auditoría: **Norma ISO + Evidencia Física con Hash + Base Legal Peruana**.
 

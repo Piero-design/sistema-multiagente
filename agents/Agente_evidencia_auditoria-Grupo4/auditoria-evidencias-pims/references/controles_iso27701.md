@@ -15,7 +15,7 @@
 
 | ID | Cláusula | Requisito (resumen propio) | Evidencia esperada | Responsable típico | Rol |
 |---|---|---|---|---|---|
-| 4.3 | 4 Contexto | Determinar cuestiones internas y externas y definir el alcance del PIMS (procesos, ubicaciones, sistemas, tratamientos). | Documento de alcance del PIMS con versión y aprobación; análisis de contexto (FODA/PESTEL) | Dir. / ODP | ambos |
+| 4.1 | 4 Contexto | Determinar cuestiones internas y externas y definir el alcance del PIMS (procesos, ubicaciones, sistemas, tratamientos). | Documento de alcance del PIMS con versión y aprobación; análisis de contexto (FODA/PESTEL) | Dir. / ODP | ambos |
 | 4.2 | 4 Contexto | Identificar partes interesadas (titulares, autoridad, clientes, proveedores) y sus requisitos legales y contractuales de privacidad. | Matriz de partes interesadas; registro de requisitos legales (Ley 29733, D.S. 016-2024-JUS, contratos) | ODP / LEG | ambos |
 | 4.3 | 4 Contexto | Definir y documentar el rol de la organización (responsable, encargado o ambos) para cada tratamiento. | Matriz de roles por tratamiento; contratos o instrucciones que lo respaldan | ODP / LEG | ambos |
 | 5.2 | 5 Liderazgo | La alta dirección demuestra compromiso y aprueba una política de privacidad coherente con el alcance, con compromisos de cumplimiento y mejora. | Política de privacidad aprobada, fechada, versionada y difundida; acta de aprobación | Dir. | ambos |

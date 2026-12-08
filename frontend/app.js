@@ -1,4 +1,4 @@
-import { auditoriaPage } from './pages/auditoria.js';
+import { auditoriaPage } from './pages/auditoria.js?v=20261208g4b';
 import { h } from './components/ui.js';
 import { api } from './services/api.js';
 import { ORDER } from './services/agents-config.js';

@@ -1345,8 +1345,10 @@ print("Hash SHA-256:", dictamen["sha256"])</pre>
 # Additional native planning capability (M1).
 from audit_modes import router as audit_modes_router
 app.include_router(audit_modes_router)
-from audits_actions import router as audits_actions_router
+from audits_actions import router as audits_actions_router, attach_scheduler as g4_attach_scheduler
 app.include_router(audits_actions_router)
+# Envía a su hora las citaciones que un auditor dejó «programadas» (solo si G4_SMTP_HOST está configurado).
+g4_attach_scheduler(app)
 
 if __name__ == "__main__":
     puerto = int(os.environ.get("PORT", 8000))

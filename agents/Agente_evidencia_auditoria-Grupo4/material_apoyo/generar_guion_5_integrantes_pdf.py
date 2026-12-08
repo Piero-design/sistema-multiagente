@@ -11,7 +11,7 @@ import sys
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-OUTPUT_PDF = "/Users/piero.o/Downloads/SEMESTRE II - SISTEMAS/AUDITORIA/GUION_EXPOSICION_5_INTEGRANTES_GRUPO4.pdf"
+OUTPUT_PDF = os.getenv("G4_PDF_OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "GUION_EXPOSICION_5_INTEGRANTES_GRUPO4.pdf"))
 
 class Guion5PDF(FPDF):
     def __init__(self):
@@ -25,6 +25,12 @@ class Guion5PDF(FPDF):
             self.add_font('ArialCustom', '', os.path.join(font_dir, 'Arial.ttf'))
             self.add_font('ArialCustom', 'B', os.path.join(font_dir, 'Arial Bold.ttf'))
             self.add_font('ArialCustom', 'I', os.path.join(font_dir, 'Arial Italic.ttf'))
+            self.font_family_name = 'ArialCustom'
+        elif os.path.exists('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'):
+            lib = '/usr/share/fonts/truetype/liberation'  # Linux: metric-compatible with Arial
+            self.add_font('ArialCustom', '', os.path.join(lib, 'LiberationSans-Regular.ttf'))
+            self.add_font('ArialCustom', 'B', os.path.join(lib, 'LiberationSans-Bold.ttf'))
+            self.add_font('ArialCustom', 'I', os.path.join(lib, 'LiberationSans-Italic.ttf'))
             self.font_family_name = 'ArialCustom'
         else:
             self.font_family_name = 'Helvetica'
@@ -174,7 +180,7 @@ def generar_pdf():
         "Gracias. Para garantizar rigor técnico y legal, nuestro agente se fundamenta en dos marcos vigentes:\n\n"
         "1. ISO/IEC 27701:2025 (2.ª edición): Cuya principal revolución técnica es que ahora es un estándar "
         "completamente independiente y certificable por sí mismo, sin requerir previamente ISO 27001. Nuestro agente "
-        "tiene estructurados sus 52 controles para Responsables (RT) y Encargados (EN) del tratamiento.\n\n"
+        "tiene estructurados sus criterios con la numeración ISO (Anexo A.1 responsables, A.2 encargados, A.3 seguridad).\n\n"
         "2. El Marco Legal Peruano: La Ley N.º 29733 y su nuevo Reglamento aprobado mediante el D.S. N.º 016-2024-JUS, "
         "vigente desde marzo de 2025.\n\n"
         "Aquí el agente aplica una regla de negocio crítica: muchas organizaciones copian plantillas europeas del "
@@ -264,8 +270,8 @@ def generar_pdf():
 
     pdf.question_box(
         "2",
-        "¿Por qué crearon identificadores propios como CL-04, RT-15, SG-04 y no los números exactos de la norma?",
-        "Por respeto al copyright internacional de la norma ISO/IEC 27701:2025 y por claridad arquitectónica: agrupamos los controles por roles funcionales de auditoría: CL para Cláusulas del sistema, RT para Responsables del tratamiento, EN para Encargados y SG para Seguridad compartida."
+        "¿Qué numeración usan para los controles?",
+        "La numeración real de las normas: ISO/IEC 27701:2019 en las auditorías de 2024 y 2025, ISO/IEC 27701:2025 en las de 2026 (A.1.2.5, A.1.3.10, 7.5.3, 10.2) e ISO 19011:2018 para programa (5.4), plan (6.3.2), informe (6.5) y seguimiento (6.7). Los resúmenes son propios por los derechos de autor de ISO."
     )
 
     pdf.question_box(
