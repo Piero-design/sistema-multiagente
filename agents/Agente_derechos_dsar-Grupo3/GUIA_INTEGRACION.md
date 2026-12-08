@@ -54,7 +54,7 @@ Valores de `request_types`: `information`, `access`, `portability`, `rectificati
 
 ## 4. Handoffs: lo que este agente entrega a otros
 
-Cuando una persona decide un expediente, el agente genera un sobre JSON por destinatario. Se guardan en la base del agente (tabla `handoffs`, en la misma transacción que la decisión) y se leen con `dsar_handoffs`; el puente interno sirve el sobre original con `GET /handoffs/{case_id}` para que el receptor verifique su SHA-256. No se escriben archivos. **Nunca llevan valores de datos personales**: solo referencias, sistemas, nombres de campos y hashes.
+Cuando una persona decide un expediente, el agente genera un sobre JSON por destinatario; al cerrarlo, genera un sobre más para `evidencia` con el estado final (`CLOSED`, misma acción `archivar_expediente`). Se guardan en la base del agente (tabla `handoffs`, en la misma transacción que la decisión) y se leen con `dsar_handoffs`; el puente interno sirve el sobre original con `GET /handoffs/{case_id}` para que el receptor verifique su SHA-256. No se escriben archivos. **Nunca llevan valores de datos personales**: solo referencias, sistemas, nombres de campos y hashes.
 
 ```json
 {
@@ -109,16 +109,27 @@ Las skills mencionan también al Agente de Incidentes (Grupo 8) y al DPO, pero *
 3. Rectificación, supresión y oposición siempre requieren aprobación humana.
 4. Los plazos salen del perfil legal; la política de la organización puede acortarlos, nunca alargarlos.
 5. `APPROVED` y `REJECTED` solo por decisión de una persona. Ningún modelo ni cliente MCP puede registrarlos.
+   Supresión y oposición se aprueban con **dos personas distintas y de roles distintos** (DPO y Asesoría Legal, en cualquier orden); rechazar basta con una.
 6. Un modelo en la nube solo recibe hechos minimizados, nunca registros ni el texto del solicitante.
+7. Atender y cerrar también los registra una persona, con evidencia: `APPROVED → FULFILLED | PARTIALLY_FULFILLED → CLOSED` y `REJECTED → CLOSED` (cerrar un rechazo exige la evidencia de que se comunicó al titular). El agente guarda la fecha de respuesta y si llegó en plazo; no ejecuta nada.
 
 ## 6. Decisión humana en la plataforma
 
-El agente no trae interfaz de decisión: verificar la identidad y aprobar o rechazar existen solo como funciones Python.
+El agente no trae interfaz de decisión: verificar la identidad, decidir, registrar la atención y cerrar existen solo como funciones Python.
 
 - `dsar.services.cases.verify_identity(ctx, case_id, verified_by, method, ...)`
-- `dsar.services.decisions.decide(ctx, case_id, reviewer, decision, note)`
+- `dsar.services.decisions.decide(ctx, case_id, reviewer, decision, note, role=None)`: en supresión u oposición, la primera aprobación devuelve `pending_approval` y el caso sigue en `APPROVAL_REQUIRED`, sin handoffs.
+- `dsar.services.decisions.fulfill(ctx, case_id, reviewer, outcome, evidence, responded_on, note="")`
+- `dsar.services.decisions.close(ctx, case_id, reviewer, note, evidence=None)`
 
-La plataforma las expone **solo a una persona con sesión y rol DPO** en `/revision`, mediante un puente interno (`docker/agents/g3_human.py`; las rutas de gestión están en `g3_gestion.py`) que únicamente llama el backend. **No deben exponerse como herramientas MCP**, porque un modelo podría aprobar casos. Por eso «Crear caso» en `/agentes/dsar` siempre registra la identidad como pendiente.
+| Ruta del backend (`/api/human/dsar/…`) | Puente G3 | Rol |
+|---|---|---|
+| `verificar` | `POST /verify` | DPO |
+| `decidir` | `POST /decide` (con el rol de la sesión) | DPO; Asesoría Legal solo aprueba o rechaza |
+| `atender` | `POST /fulfill` | DPO |
+| `cerrar` | `POST /close` | DPO |
+
+La plataforma las expone **solo a una persona con sesión y rol** en `/revision`, mediante un puente interno (`docker/agents/g3_human.py`; las rutas de gestión están en `g3_gestion.py`) que únicamente llama el backend. **No deben exponerse como herramientas MCP**, porque un modelo podría aprobar casos. Por eso «Crear caso» en `/agentes/dsar` siempre registra la identidad como pendiente.
 
 El resto del panel del agente está en la pestaña **Gestión (DPO)** de `/agentes/dsar` (solo DPO; también verifica la identidad y decide), por el mismo puente (rutas `/gestion/*`) y el proxy `/api/human/dsar/gestion/*` del backend, que fija como revisor a la persona con sesión:
 
