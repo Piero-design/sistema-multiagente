@@ -229,11 +229,16 @@ async function recordatorios(box) {
   const items = await g3('recordatorios');
   const reload = () => recordatorios(box);
   const sit = h('select', { id: 'g3-rem-sit', style: 'max-width:260px' }, ...['', 'atrasado', 'por_vencer', 'al_dia'].map((v) => h('option', { value: v }, v ? OPTION_TEXT[v] : 'Todas las situaciones')));
+  const est = h('select', { id: 'g3-rem-est', style: 'max-width:260px' }, ...['', 'atrasado', 'a_medias', 'al_dia'].map((v) => h('option', { value: v }, v ? OPTION_TEXT[v] : 'Todos los responsables')));
   const ETQ = { atrasado: 'Atrasado', por_vencer: 'Por vencer', al_dia: 'Al día' };
   box.replaceChildren(
-    alertBox('info', 'El agente lee PostgreSQL, clasifica a cada responsable (atrasado, por vencer, al día) y prepara un borrador distinto por situación. Aquí una persona los revisa, aprueba y envía; el envío real está desactivado por defecto.'),
-    card('Preparar recordatorios', h('label', { for: 'g3-rem-sit' }, 'Situación'), h('div', { class: 'row' }, sit,
-      act('Preparar borradores', () => g3('recordatorios/preparar', 'POST', { situacion: sit.value || null }), reload))),
+    alertBox('info', 'El agente lee PostgreSQL, da a cada responsable un estatus (atrasado, a medias, al día) y prepara un borrador distinto por situación de sus casos. Aquí una persona los revisa, aprueba y envía; el envío real está desactivado por defecto.'),
+    card('Preparar recordatorios',
+      h('div', { class: 'row' },
+        h('div', { class: 'g3-field' }, h('label', { for: 'g3-rem-est' }, 'Estatus del responsable'), est),
+        h('div', { class: 'g3-field' }, h('label', { for: 'g3-rem-sit' }, 'Situación'), sit)),
+      h('div', { class: 'row' },
+        act('Preparar borradores', () => g3('recordatorios/preparar', 'POST', { estatus: est.value || null, situacion: sit.value || null }), reload))),
     ...(items.length ? items.map((o) => {
       const subject = input('subject', 'Asunto', o.subject);
       const to = input('to', 'Destinatario', o.to_address);
@@ -369,7 +374,7 @@ const TOOL_GROUPS = [
   { title: 'Demo 2 · Seguimiento de plazos', hint: 'Casos abiertos por responsable y borradores de recordatorio. Aprobarlos y enviarlos lo hace el DPO.',
     tools: { dsar_alertas_plazos: 'Alertas por responsable', dsar_preparar_recordatorios: 'Preparar recordatorios' } },
 ];
-const OPTION_TEXT = { '': 'Todas', atrasado: 'Atrasado', por_vencer: 'Por vencer', al_dia: 'Al día',
+const OPTION_TEXT = { '': 'Todas', atrasado: 'Atrasado', a_medias: 'A medias', por_vencer: 'Por vencer', al_dia: 'Al día',
   guided: 'Guiado (plantillas, sin modelo)', gateway: 'Modelo de la plataforma' };
 const RUN_STATE = { queued: 'En cola', running: 'En ejecución', succeeded: 'Completada', failed: 'Fallida' };
 
@@ -386,7 +391,7 @@ function toolGroups(actions) {
 let fieldSeq = 0;
 function toolField(f) {
   const id = `g3-field-${++fieldSeq}`;
-  const opt = (o, on) => h('option', { value: o, selected: on }, OPTION_TEXT[o] ?? label(o));
+  const opt = (o, on) => h('option', { value: o, selected: on }, f.optionText?.[o] ?? OPTION_TEXT[o] ?? label(o));
   let el;
   if (f.type === 'textarea') el = h('textarea', { id, name: f.name, rows: 4 }, f.demo ?? '');
   else if (f.type === 'select') el = h('select', { id, name: f.name }, f.options.map((o) => opt(o, o === f.demo)));
@@ -440,17 +445,20 @@ const RESULT_VIEWS = {
       card('Revocaciones por año', bars(counts(o.revocaciones_por_anio))))),
   dsar_alertas_plazos: (o) => o?.por_responsable && h('div', { class: 'g3-stack' },
     h('p', { class: 'small mute', style: 'margin:0' }, `Casos abiertos al ${o.fecha}. «Por vencer» significa que vence en ${businessDays(o.dias_aviso)} o menos.`),
+    h('p', { class: 'small mute', style: 'margin:0' }, 'Estatus del responsable: «Atrasado» si tiene algún caso vencido, «A medias» si tiene casos por vencer y «Al día» si todos tienen margen.'),
     h('div', { class: 'kpis' },
       tile('Abiertos', o.abiertos),
       tile('Atrasados', o.atrasados, null, o.atrasados ? 'var(--bad)' : 'var(--ok)'),
       tile('Por vencer', o.por_vencer, null, o.por_vencer ? 'var(--warn)' : null),
       tile('Al día', o.al_dia, null, 'var(--ok)')),
-    card('Por responsable', table(['Responsable', 'Atrasados', 'Por vencer', 'Al día'],
-      Object.entries(o.por_responsable).map(([who, g]) => [who, codes(g.atrasado), codes(g.por_vencer), codes(g.al_dia)])))),
+    card('Por responsable', table(['Responsable', 'Estatus', 'Atrasados', 'Por vencer', 'Al día'],
+      Object.entries(o.por_responsable).map(([who, g]) => [who, OPTION_TEXT[o.estatus_responsable?.[who]] ?? '—',
+        codes(g.atrasado), codes(g.por_vencer), codes(g.al_dia)])))),
   dsar_preparar_recordatorios: (o) => Array.isArray(o?.borradores_creados) && h('div', { class: 'g3-stack' },
     alertBox('info', o.aviso || 'Son borradores: nada se envía hasta que una persona los apruebe.'),
     o.borradores_creados.length
-      ? table(['#', 'Responsable', 'Situación', 'Casos'], o.borradores_creados.map((b) => [b.id, b.responsable, OPTION_TEXT[b.situacion] || b.situacion, b.casos]))
+      ? table(['#', 'Responsable', 'Estatus', 'Situación', 'Casos'], o.borradores_creados.map((b) => [b.id, b.responsable,
+          OPTION_TEXT[b.estatus] ?? '—', OPTION_TEXT[b.situacion] || b.situacion, b.casos]))
       : h('p', { class: 'mute', style: 'margin:0' }, 'No hay borradores nuevos: los que tocaban ya estaban preparados.'),
     h('p', { class: 'small mute', style: 'margin:0' }, `Omitidos por estar ya preparados: ${o.omitidos_por_duplicado ?? 0}.`),
     h('p', { style: 'margin:0' }, h('a', { href: '/agentes/dsar/gestion' }, 'Revisar los borradores en Gestión (DPO)'))),
