@@ -8,7 +8,7 @@ from typing import Any
 from dsar.core.errors import CaseInputError
 from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview, resume_case
 from dsar.core.validator import validate
-from dsar.services import cases, outbox
+from dsar.services import cases, outbox, procesos
 from dsar.services.context import ServiceContext
 from dsar.storage.handoffs import build_handoffs, summary, write_handoffs
 
@@ -35,9 +35,12 @@ def review(ctx: ServiceContext, case_id: str, reviewer: str, note: str, decision
 
 
 def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note: str) -> dict[str, Any]:
-    """Única vía a APPROVED, REJECTED o CANCELLED. Registra la decisión y genera los handoffs."""
+    """Única vía a APPROVED, REJECTED o CANCELLED. Registra la decisión y genera los handoffs.
+
+    El sobre de Inventario lleva códigos de proceso UNSA; `procesos` informa si el G6 ya los tiene en
+    demo.core_process (solo lectura, no bloquea la decisión)."""
     decided = apply_human_decision(cases.get(ctx, case_id), reviewer, decision, note, ctx.now())
-    handoffs = build_handoffs(decided, ctx.now().isoformat())
+    handoffs = build_handoffs(decided, ctx.now().isoformat(), procesos.system_map())
     decided["handoffs"] = [summary(item) for item in handoffs]
     errors = validate(decided)
     if errors:
@@ -46,7 +49,12 @@ def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note
     ctx.repository.save_decision(decided, decided["human_decision"], handoffs)
     write_handoffs(handoffs, ctx.settings.handoff_dir)
     outbox.after_decision(ctx, decided)
-    return {"case": decided, "handoffs": handoffs}
+    result: dict[str, Any] = {"case": decided, "handoffs": handoffs}
+    if any(item["to_agent"] == "inventario" for item in handoffs):
+        coverage = decided.get("coverage") or {}
+        result["procesos"] = procesos.resolve(ctx, [*coverage.get("missing_systems", []),
+                                                     *coverage.get("found_systems", [])])
+    return result
 
 
 def extension_options(ctx: ServiceContext, case_id: str, right: str, days: int | None = None) -> dict[str, Any]:

@@ -74,7 +74,29 @@ Cuando una persona decide un expediente, el agente genera un sobre JSON por dest
 |---|---|---|---|---|
 | `evidencia` | Agente_evidencia_auditoria-Grupo4 | Siempre que hay decisión humana | `archivar_expediente` (hash del expediente, controles, quién decidió) | A.3.14 |
 | `terceros` | Agente_terceros_dpa-Grupo5 | Rectificación, supresión u oposición aprobadas | `notificar_destinatarios` (sistemas y campos afectados) | A.1.3.8 |
-| `inventario` | Agente_inventario_datos-Grupo6 | Sistemas declarados sin registros del titular | `confirmar_cobertura` (sistemas faltantes) | A.1.2.9 |
+| `inventario` | Agente_inventario_datos-Grupo6 | Sistemas declarados sin registros del titular | `confirmar_cobertura` (procesos UNSA faltantes y encontrados) | A.1.2.9 |
+
+**Contrato con el Grupo 6 (issue #8): procesos UNSA por código.** El sobre `confirmar_cobertura` no lleva los nombres
+internos de los sistemas, sino el código de proceso que el G6 guarda en `demo.core_process.code`, según
+[`config/procesos_unsa.json`](config/procesos_unsa.json):
+
+| Código | Proceso | Tipo | Sistemas del G3 |
+|---|---|---|---|
+| `PROC-ADM` | Admisión | core | `crm-demo` |
+| `PROC-MAT` | Matrícula | core | — |
+| `PROC-NOT` | Notas | core | — |
+| `PROC-PAY` | PayUNSA | core | — |
+| `PROC-PLA` | Planillas CAS/Docentes | apoyo | `hris-demo` |
+| `PROC-BIE` | Bienestar/Centro Médico | apoyo | `benefits-demo` |
+
+- Se usa el **código y no el id**: el id lo asigna la base del G6, el código es estable. Si el G6 publica otros códigos,
+  se cambian en el JSON y nada más.
+- **La forma del sobre no cambia** (`missing_systems` y `found_systems` siguen siendo listas de texto): el receptor del G6
+  valida con `extra="forbid"`. `tests/storage/test_handoff_procesos_g6.py` lo comprueba contra el modelo real del G6.
+- **No depende de que el G6 haya cargado sus datos.** Al decidir, el agente busca los códigos en `demo.core_process`
+  (rol de solo lectura, solo `code` e `id`) y devuelve `procesos` con `process_id` y `en_bd` como información; si la base
+  no responde, la decisión y los sobres siguen igual.
+- El sobre de `terceros` conserva los nombres de sistema: el G5 ya los relaciona en `g5_mapa_sistema_tercero`.
 
 Las skills mencionan también al Agente de Incidentes (Grupo 8) y al DPO, pero **el código todavía no genera esos handoffs**.
 

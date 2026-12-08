@@ -62,7 +62,9 @@ def decide(body: Decide, x_bridge_token: str | None = Header(default=None)):
     except (CaseInputError, TransitionError) as e:
         raise HTTPException(422, str(e))
     return {"status": out["case"]["status"], "case_id": body.case_id,
-            "handoffs": [{"to": h["to_agent"], "action": h["action"]} for h in out["handoffs"]]}
+            "handoffs": [{"to": h["to_agent"], "action": h["action"]} for h in out["handoffs"]],
+            # Inventory envelope: UNSA process codes and whether G6 already loaded them in demo.core_process.
+            "procesos": out.get("procesos")}
 
 
 @app.get("/handoffs/{case_id}")

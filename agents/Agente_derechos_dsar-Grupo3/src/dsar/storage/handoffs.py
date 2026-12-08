@@ -37,8 +37,17 @@ def envelope(package: dict[str, Any], to_agent: str, control_ref: str, action: s
     return body
 
 
-def build_handoffs(package: dict[str, Any], created_at: str) -> list[dict[str, Any]]:
-    """Handoffs de un expediente con decisión humana: Evidencia siempre; Terceros e Inventario si aplican."""
+def _as_processes(systems: list[str], process_map: dict[str, str] | None) -> list[str]:
+    """Sistemas del expediente traducidos a códigos de proceso UNSA, ordenados y sin repetir; uno sin código viaja tal cual."""
+    return sorted({(process_map or {}).get(system, system) for system in systems})
+
+
+def build_handoffs(package: dict[str, Any], created_at: str,
+                   process_map: dict[str, str] | None = None) -> list[dict[str, Any]]:
+    """Handoffs de un expediente con decisión humana: Evidencia siempre; Terceros e Inventario si aplican.
+
+    `process_map` (sistema -> código de demo.core_process) traduce los sistemas del sobre de Inventario a los
+    procesos que publica el Grupo 6. La forma del sobre no cambia: su receptor no admite campos nuevos."""
     if package["status"] not in DECIDED_STATES:
         return []
     rights = package.get("request_types") or [package["request_type"]]
@@ -64,7 +73,8 @@ def build_handoffs(package: dict[str, Any], created_at: str) -> list[dict[str, A
     missing = (package.get("coverage") or {}).get("missing_systems") or []
     if missing:
         result.append(envelope(package, "inventario", "A.1.2.9", "confirmar_cobertura",
-                               {"missing_systems": missing, "found_systems": systems},
+                               {"missing_systems": _as_processes(missing, process_map),
+                                "found_systems": _as_processes(systems, process_map)},
                                requires_hitl=False, created_at=created_at))
     return result
 
