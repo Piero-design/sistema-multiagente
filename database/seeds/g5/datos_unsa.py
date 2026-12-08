@@ -7,16 +7,20 @@ Reglas que siguen los datos (ver docs/entregables/grupo5/00_definiciones.md):
   * Códigos: Directiva N.° 008-2026-UM-OPPM/UNSA (DIR.PE2-001) §8.2.3 -> TIPO.P<proceso>-NNN, con los
     procesos del Mapa de Procesos (RCU N.° 0103-2026). Formatos: código del documento padre + -F01.
   * Revisión: §7.6 de esa directiva (máximo 2 años); Política y Alcance del PIMS cada 12 meses.
-  * Personas, empresas, números de resolución sintéticos y correos son FICTICIOS (dominio reservado .example).
+  * Responsables: solo cargos (usuarios g5.<clave>, sin nombres de personas). Empresas, números de resolución
+    sintéticos y correos son FICTICIOS (dominio reservado .example).
     Los documentos marcados con `fuente` existen de verdad y están en documentos-proyecto/unsa-documentos/.
 """
 from datetime import date
 
 FECHA_CORTE = date(2026, 12, 8)          # fecha en que se generaron los datos (los estados se calculan en la consulta)
 
-SEDES = ("INSTITUCIONAL", "CENTRAL", "CAMANA", "MOLLENDO", "PEDREGAL")
-SEDE_NOMBRE = {"INSTITUCIONAL": "Todas las sedes", "CENTRAL": "Sede central (Arequipa)", "CAMANA": "Filial Camaná",
-               "MOLLENDO": "Filial Mollendo", "PEDREGAL": "Filial El Pedregal"}
+SEDES = ("Institucional", "Central", "Camaná", "Mollendo", "El Pedregal")
+# Etiquetas comunes del Grupo B (las mismas de G2, G4 y G6 en core_asset.location): Central | Camaná | Mollendo |
+# El Pedregal. "Institucional" = el documento o contrato aplica en todas las sedes.
+SEDE_NOMBRE = {"Institucional": "Todas las sedes", "Central": "Sede central (Arequipa)", "Camaná": "Filial Camaná",
+               "Mollendo": "Filial Mollendo", "El Pedregal": "Filial El Pedregal"}
+SEDE_CODIGO = {"Central": "CEN", "Camaná": "CAM", "Mollendo": "MOL", "El Pedregal": "PED"}   # códigos del G6
 
 # Procesos nivel 0 (RCU N.° 0103-2026)
 PROCESOS = {
@@ -34,42 +38,56 @@ CATEGORIA = {"POL": "PO", "DIR": "PR", "RG": "PR", "LIN": "PR", "MN": "PR", "PT"
              "INS": "IN", "FOR": "FO"}
 
 # ---------------------------------------------------------------------------------------------- personas
-# usuario: (nombres, apellidos, cargo, unidad de organización, sede)
+# clave: (cargo, unidad de organización, sede). Solo CARGOS, nunca nombres de personas (los documentos oficiales del
+# repo traen nombres reales: no se copian). En la BD el usuario es "g5.<clave>" (prefijo del grupo, para no chocar con
+# los usuarios de otros grupos), inactivo y sin contraseña utilizable: sirve para la trazabilidad, no para entrar.
 USUARIOS = {
-    "agente.g5": ("Agente G5", "Gestión Documental", "Usuario de sistema del agente G5", "Sistema", "INSTITUCIONAL"),
-    "oficial.datos": ("Mariela", "Quispe Huamaní", "Oficial de Datos Personales (DPO)", "Comité de Gobierno y Transformación Digital", "CENTRAL"),
-    "oficial.seguridad": ("Renzo", "Mamani Cáceres", "Oficial de Seguridad y Confianza Digital", "Oficina de Tecnologías de la Información", "CENTRAL"),
-    "jefe.oti": ("Javier", "Paredes Linares", "Jefe de la OTI y Líder de Gobierno y Transformación Digital", "Oficina de Tecnologías de la Información", "CENTRAL"),
-    "coord.gtd": ("Lucía", "Valdivia Torres", "Coordinadora del Comité de Gobierno y Transformación Digital", "Comité de Gobierno y Transformación Digital", "CENTRAL"),
-    "oficial.ia": ("Andrea", "Talavera Muñoz", "Oficial de Inteligencia Artificial", "Oficina de Tecnologías de la Información", "CENTRAL"),
-    "jefe.um": ("Carlos", "Benavente Ríos", "Jefe de la Unidad de Modernización", "Oficina de Planeamiento, Presupuesto y Modernización", "CENTRAL"),
-    "jefe.oppm": ("Rosa", "Chávez Medina", "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización", "Oficina de Planeamiento, Presupuesto y Modernización", "CENTRAL"),
-    "jefe.oaj": ("Álvaro", "Zegarra Pinto", "Jefe de la Oficina de Asesoría Jurídica (Legal)", "Oficina de Asesoría Jurídica", "CENTRAL"),
-    "secretaria.general": ("Patricia", "Ugarte Salas", "Secretaria General", "Secretaría General", "CENTRAL"),
-    "jefe.utdau": ("Miguel", "Ccama Flores", "Jefe de la Unidad de Trámite Documentario y Atención al Usuario", "Secretaría General", "CENTRAL"),
-    "jefe.archivo": ("Gloria", "Huanqui Arce", "Jefa del Archivo Central", "Secretaría General", "CENTRAL"),
-    "jefe.abastecimiento": ("Fernando", "Lazo Cornejo", "Jefe de la Unidad de Abastecimiento", "Dirección General de Administración", "CENTRAL"),
-    "jefe.rrhh": ("Silvia", "Neyra Bustamante", "Jefa de la Subdirección de Recursos Humanos", "Dirección General de Administración", "CENTRAL"),
-    "jefe.servicios": ("Raúl", "Condori Begazo", "Jefe de la Unidad de Servicios Generales", "Dirección General de Administración", "CENTRAL"),
-    "dir.admision": ("Óscar", "Pacheco Vilca", "Director Universitario de Admisión", "Dirección Universitaria de Admisión", "CENTRAL"),
-    "dir.academico": ("Elena", "Rivera Gamarra", "Directora Universitaria de Formación Académica", "Vicerrectorado Académico", "CENTRAL"),
-    "dir.bienestar": ("Hugo", "Llerena Apaza", "Director de Bienestar Universitario", "Dirección de Bienestar Universitario", "CENTRAL"),
-    "coord.camana": ("Julio", "Rondón Zúñiga", "Coordinador de la Filial Camaná", "Filial Camaná", "CAMANA"),
-    "coord.mollendo": ("Karina", "Cuadros Ojeda", "Coordinadora de la Filial Mollendo", "Filial Mollendo", "MOLLENDO"),
-    "coord.pedregal": ("Diego", "Salinas Ponce", "Coordinador de la Filial El Pedregal", "Filial El Pedregal", "PEDREGAL"),
+    "agente": ("Agente de Gestión Documental y Terceros (G5)", "Sistema", "Institucional"),
+    "oficial.datos": ("Oficial de Datos Personales (DPO)", "Comité de Gobierno y Transformación Digital", "Central"),
+    "oficial.seguridad": ("Oficial de Seguridad y Confianza Digital", "Oficina de Tecnologías de la Información", "Central"),
+    "jefe.oti": ("Jefe de la OTI y Líder de Gobierno y Transformación Digital", "Oficina de Tecnologías de la Información", "Central"),
+    "coord.gtd": ("Coordinadora del Comité de Gobierno y Transformación Digital", "Comité de Gobierno y Transformación Digital", "Central"),
+    "oficial.ia": ("Oficial de Inteligencia Artificial", "Oficina de Tecnologías de la Información", "Central"),
+    "jefe.um": ("Jefe de la Unidad de Modernización", "Oficina de Planeamiento, Presupuesto y Modernización", "Central"),
+    "jefe.oppm": ("Jefa de la Oficina de Planeamiento, Presupuesto y Modernización", "Oficina de Planeamiento, Presupuesto y Modernización", "Central"),
+    "jefe.oaj": ("Jefe de la Oficina de Asesoría Jurídica (Legal)", "Oficina de Asesoría Jurídica", "Central"),
+    "secretaria.general": ("Secretaria General", "Secretaría General", "Central"),
+    "jefe.utdau": ("Jefe de la Unidad de Trámite Documentario y Atención al Usuario", "Secretaría General", "Central"),
+    "jefe.archivo": ("Jefa del Archivo Central", "Secretaría General", "Central"),
+    "jefe.abastecimiento": ("Jefe de la Unidad de Abastecimiento", "Dirección General de Administración", "Central"),
+    "jefe.rrhh": ("Jefa de la Subdirección de Recursos Humanos", "Dirección General de Administración", "Central"),
+    "jefe.servicios": ("Jefe de la Unidad de Servicios Generales", "Dirección General de Administración", "Central"),
+    "dir.admision": ("Director Universitario de Admisión", "Dirección Universitaria de Admisión", "Central"),
+    "dir.academico": ("Directora Universitaria de Formación Académica", "Vicerrectorado Académico", "Central"),
+    "dir.bienestar": ("Director de Bienestar Universitario", "Dirección de Bienestar Universitario", "Central"),
+    "coord.camana": ("Coordinador de la Filial Camaná", "Filial Camaná", "Camaná"),
+    "coord.mollendo": ("Coordinadora de la Filial Mollendo", "Filial Mollendo", "Mollendo"),
+    "coord.pedregal": ("Coordinador de la Filial El Pedregal", "Filial El Pedregal", "El Pedregal"),
 }
 DOMINIO_CORREO = "unsa.example"          # reservado (RFC 2606): ningún correo sale a una persona real
 
 
-def correo(usuario):
-    return f"{usuario}@{DOMINIO_CORREO}"
+PREFIJO = "g5."
+
+
+def usuario(clave):
+    """Nombre de usuario en demo.auth_user (los demás grupos usan g1., g3_demo, seed_g8...: el prefijo evita choques)."""
+    return PREFIJO + clave
+
+
+def correo(clave):
+    return f"{usuario(clave)}@{DOMINIO_CORREO}"
+
+
+def cargo(clave):
+    return USUARIOS[clave][0]
 
 
 # ---------------------------------------------------------------------------------------------- documentos
 # Cada versión: (versión, fecha, documento de aprobación, resumen del cambio, estado)
 #   estado: "A" aprobada (vigente o histórica) · "R" en revisión (borrador cargado, aún sin aprobar)
 # revision: meses entre revisiones (None = fecha fija en `proxima`, p. ej. planes con periodo propio)
-def doc(codigo, nombre, tipo, proceso, responsable, versiones, revision=24, sede="INSTITUCIONAL", iso=(),
+def doc(codigo, nombre, tipo, proceso, responsable, versiones, revision=24, sede="Institucional", iso=(),
         clasificacion="INTERNO", fuente=None, padre=None, obsoleto=False, proxima=None):
     return dict(codigo=codigo, nombre=nombre, tipo=tipo, proceso=proceso, responsable=responsable,
                 versiones=versiones, revision=revision, sede=sede, iso=list(iso), clasificacion=clasificacion,
@@ -82,7 +100,7 @@ DOCUMENTOS = [
         ("1.00", "2019-12-16", "RR N.° 1874-2019", "Versión inicial: alcance limitado a admisión, matrícula y registro académico de la sede central (ISO/IEC 27701:2019).", "A"),
         ("2.00", "2022-08-22", "RR N.° 0912-2022", "Incorpora educación virtual, pagos en línea, bienestar y planillas; filiales Camaná y Mollendo; nueva OTI (ROF 2022); servicios en nube.", "A"),
         ("3.00", "2025-10-27", "RCU N.° 0688-2025", "Adecuación a ISO/IEC 27701:2025 y al D.S. N.° 016-2024-JUS; Oficial de Datos Personales (RR 0987-2025); rol de encargado; terceros con DPA obligatorio.", "A"),
-        ("3.10", "2026-05-18", "RCU N.° 0331-2026", "Ajuste al Mapa de Procesos 2026 (RCU 0103-2026); incluye la filial El Pedregal y el uso de IA con datos personales.", "A"),
+        ("3.10", "2026-05-18", "RCU N.° 0331-2026", "Ajuste al Mapa de Procesos 2026 (RCU 0103-2026); incluye la filial El Pedregal, la Escuela de Posgrado, M3 Gestión de la Investigación (fondos institucionales) y el uso de IA con datos personales.", "A"),
     ], revision=12, iso=("4.3",), clasificacion="PUBLICO"),
     doc("POL.PS4-001", "Política de Protección de Datos Personales de la UNSA", "POL", "S4", "oficial.datos", [
         ("1.00", "2020-03-09", "RCU N.° 0154-2020", "Primera política de protección de datos personales (Ley 29733 y D.S. 003-2013-JUS).", "A"),
@@ -149,7 +167,7 @@ DOCUMENTOS = [
     ], iso=("A.1.4.2", "A.1.2.6")),
     doc("PT.PM1-003", "Protocolo de custodia de expedientes de admisión - Filial Mollendo", "PT", "M1", "coord.mollendo", [
         ("1.00", "2025-03-17", "RD N.° 012-2025-FM", "Custodia física y digital de expedientes de postulantes en la filial.", "A"),
-    ], sede="MOLLENDO", iso=("A.3.6",)),
+    ], sede="Mollendo", iso=("A.3.6",)),
     # ---- a medias: revisión iniciada, aún sin aprobar ------------------------------------------
     doc("DIR.PS4-003", "Directiva de gestión de incidentes de seguridad y brechas de datos personales", "DIR", "S4", "oficial.seguridad", [
         ("1.00", "2022-05-23", "RCU N.° 0298-2022", "Gestión de incidentes de seguridad de la información.", "A"),
@@ -173,11 +191,11 @@ DOCUMENTOS = [
     doc("INS.PM1-001", "Instructivo de matrícula presencial - Filial El Pedregal", "INS", "M1", "coord.pedregal", [
         ("1.00", "2024-12-23", "RD N.° 031-2024-FEP", "Verificación de identidad y archivo de fichas de matrícula en la filial.", "A"),
         ("2.00", "2026-11-23", None, "Borrador: matrícula con validación RENIEC y fichas digitales.", "R"),
-    ], sede="PEDREGAL", iso=("A.1.2.2",)),
+    ], sede="El Pedregal", iso=("A.1.2.2",)),
     doc("PT.PM2-001", "Protocolo de tratamiento de datos de salud en el Centro Médico", "PT", "M2", "dir.bienestar", [
         ("1.00", "2024-03-11", "RD N.° 009-2024-DBU", "Historias clínicas y datos sensibles de estudiantes.", "A"),
         ("2.00", "2026-10-05", None, "Borrador: consentimiento expreso y acceso restringido a historias clínicas digitales.", "R"),
-    ], sede="CENTRAL", clasificacion="RESTRINGIDO", iso=("A.1.2.4", "A.3.9")),
+    ], sede="Central", clasificacion="RESTRINGIDO", iso=("A.1.2.4", "A.3.9")),
     # ---- sin acción: vencidos sin revisión iniciada -------------------------------------------
     doc("RG.PM2-001", "Reglamento de Salud Mental", "RG", "M2", "dir.bienestar", [
         ("1.00", "2020-10-12", "RCU N.° 0559-2020", "Atención de salud mental de estudiantes.", "A"),
@@ -210,7 +228,7 @@ DOCUMENTOS = [
     ], iso=("A.1.2.2", "A.1.4.7")),
     doc("PT.PM1-002", "Protocolo de custodia de expedientes de admisión - Filial Camaná", "PT", "M1", "coord.camana", [
         ("1.00", "2024-04-15", "RD N.° 007-2024-FC", "Custodia física y digital de expedientes de postulantes en la filial.", "A"),
-    ], sede="CAMANA", iso=("A.3.6",)),
+    ], sede="Camaná", iso=("A.3.6",)),
     # ---- por vencer, sin acción todavía ------------------------------------------------------------
     doc("PT.PS4-002", "Protocolo de videovigilancia y tratamiento de imágenes", "PT", "S4", "jefe.servicios", [
         ("1.00", "2025-01-20", "RD N.° 002-2025-DIGA", "Cámaras en campus y filiales: avisos, conservación de 30 días y acceso a grabaciones.", "A"),
@@ -228,7 +246,7 @@ SECCIONES = {
         ("6", "Sistemas e infraestructura", "Sistema académico y centro de datos propio de la OUIS; red institucional cableada."),
         ("7", "Rol frente a los datos personales", "La UNSA actúa como responsable del tratamiento de los bancos de datos de postulantes y estudiantes."),
         ("8", "Terceros", "No se incluyen proveedores ni encargados en esta versión."),
-        ("9", "Exclusiones", "Filiales; investigación; Centro Médico; planillas del personal; servicios en la nube."),
+        ("9", "Exclusiones", "Filiales; Escuela de Posgrado; investigación; Centro Médico; planillas del personal; servicios en la nube."),
     ],
     ("LIN.PS4-001", "2.00"): [
         ("1", "Objetivo", "Definir los límites del sistema de gestión de la información de privacidad de la UNSA conforme a ISO/IEC 27701:2019, como extensión del SGSI basado en ISO/IEC 27001:2013."),
@@ -239,7 +257,7 @@ SECCIONES = {
         ("6", "Sistemas e infraestructura", "Sistema académico; plataforma de aulas virtuales; pasarela de pagos; correo y colaboración en la nube; centro de datos de la OTI."),
         ("7", "Rol frente a los datos personales", "La UNSA actúa como responsable del tratamiento; en convenios específicos con entidades públicas trata datos por encargo."),
         ("8", "Terceros", "Proveedores de nube, pasarela de pagos y laboratorio clínico que tratan datos por cuenta de la UNSA."),
-        ("9", "Exclusiones", "Investigación; filial El Pedregal; videovigilancia."),
+        ("9", "Exclusiones", "Escuela de Posgrado; investigación; filial El Pedregal; videovigilancia."),
     ],
     ("LIN.PS4-001", "3.00"): [
         ("1", "Objetivo", "Definir los límites del sistema de gestión de la información de privacidad (PIMS) de la UNSA conforme a ISO/IEC 27701:2025, norma de sistema de gestión independiente."),
@@ -250,14 +268,15 @@ SECCIONES = {
         ("6", "Sistemas e infraestructura", "Sistema académico; plataforma de aulas virtuales; pasarela de pagos; correo y colaboración en la nube; centro de datos de la OTI; respaldo en la nube; sistema de trámite documentario TRAMITED."),
         ("7", "Rol frente a los datos personales", "La UNSA actúa como responsable del tratamiento (controles A.1) y como encargada cuando trata datos por cuenta de MINEDU o SUNEDU (controles A.2); aplica los controles de seguridad A.3."),
         ("8", "Terceros", "Todo proveedor que trate datos personales por cuenta de la UNSA debe tener un contrato de encargo (DPA) evaluado y aprobado por el DPO y Legal antes del inicio del servicio (A.1.2.7)."),
-        ("9", "Exclusiones", "Investigación con datos anonimizados; filial El Pedregal."),
+        ("9", "Exclusiones", "Escuela de Posgrado; investigación con datos anonimizados; filial El Pedregal."),
     ],
 }
 SECCIONES[("LIN.PS4-001", "3.10")] = [
-    s if s[0] not in ("3", "5", "9") else {
-        "3": ("3", "Procesos incluidos", "Procesos M1 Formación Profesional y M2 Bienestar Universitario; S3 Recursos Humanos; S4 Tecnologías de la Información; S5 Atención al Ciudadano y Gestión Documental (Mapa de Procesos, RCU N.° 0103-2026); incluye el uso de inteligencia artificial con datos personales."),
+    s if s[0] not in ("3", "4", "5", "9") else {
+        "3": ("3", "Procesos incluidos", "Procesos M1 Formación Profesional (pregrado y Escuela de Posgrado: admisión, matrícula y registro académico), M2 Bienestar Universitario y M3 Gestión de la Investigación (registro de investigadores y proyectos con fondos institucionales); S3 Recursos Humanos; S4 Tecnologías de la Información; S5 Atención al Ciudadano y Gestión Documental (Mapa de Procesos, RCU N.° 0103-2026); incluye el uso de inteligencia artificial con datos personales."),
+        "4": ("4", "Unidades orgánicas", "Dirección Universitaria de Admisión; Dirección Universitaria de Formación Académica; Escuela de Posgrado; Vicerrectorado de Investigación; Oficina de Tecnologías de la Información (OTI); Secretaría General; Dirección de Bienestar Universitario; Subdirección de Recursos Humanos; Oficial de Datos Personales (RR N.° 0987-2025); Comité de Gobierno y Transformación Digital."),
         "5": ("5", "Ubicaciones", "Sede central de Arequipa; filiales de Camaná, Mollendo y El Pedregal."),
-        "9": ("9", "Exclusiones", "Investigación con datos anonimizados."),
+        "9": ("9", "Exclusiones", "Repositorios de proyectos de investigación con financiamiento externo cuyo tratamiento determina la entidad financiadora (corresponsabilidad evaluada caso por caso, A.1.2.8)."),
     }[s[0]] for s in SECCIONES[("LIN.PS4-001", "3.00")]]
 
 SECCIONES.update({
@@ -289,32 +308,32 @@ SECCIONES.update({
 # ---------------------------------------------------------------------------------------------- terceros
 # código: (razón social, RUC, país, servicio, rol PIMS, riesgo PII, usa IA, sede, proceso, área responsable)
 TERCEROS = {
-    "TER-001": ("Nubecampus Perú S.A.C.", "20600000011", "PE", "Alojamiento y soporte de la plataforma de aulas virtuales", "E", "A", False, "INSTITUCIONAL", "M1", "jefe.oti"),
-    "TER-002": ("Colabora Cloud Ltd.", None, "US", "Correo institucional y suite de colaboración en la nube", "E", "A", True, "INSTITUCIONAL", "S4", "jefe.oti"),
-    "TER-003": ("PagoSeguro Andino S.A.", "20600000029", "PE", "Pasarela de pagos en línea (PayUNSA)", "E", "A", False, "INSTITUCIONAL", "S2", "jefe.abastecimiento"),
-    "TER-004": ("Labsur Diagnóstico S.A.C.", "20600000037", "PE", "Análisis de laboratorio clínico para el Centro Médico", "E", "A", False, "CENTRAL", "M2", "dir.bienestar"),
-    "TER-005": ("Vigilancia Integral del Sur S.R.L.", "20600000045", "PE", "Videovigilancia y monitoreo de cámaras", "E", "M", False, "INSTITUCIONAL", "S1", "jefe.servicios"),
-    "TER-006": ("Andes Software Factory S.A.C.", "20600000053", "PE", "Mantenimiento y soporte del sistema académico", "E", "A", False, "INSTITUCIONAL", "S4", "jefe.oti"),
-    "TER-007": ("Evalúa Perú S.A.C.", "20600000061", "PE", "Impresión y lectura óptica de exámenes de admisión", "E", "M", False, "INSTITUCIONAL", "M1", "dir.admision"),
-    "TER-008": ("Contacto Total S.A.C.", "20600000079", "PE", "Centro de contacto para postulantes", "E", "M", True, "INSTITUCIONAL", "M1", "dir.admision"),
-    "TER-009": ("Mensajes Andinos S.A.C.", "20600000087", "PE", "Envío de SMS y notificaciones a estudiantes", "E", "B", False, "INSTITUCIONAL", "S4", "jefe.oti"),
-    "TER-010": ("Seguros del Pacífico Sur S.A.", "20600000095", "PE", "Seguro de accidentes para estudiantes", "R", "M", False, "INSTITUCIONAL", "M2", "dir.bienestar"),
-    "TER-011": ("BiblioNube Internacional Inc.", None, "US", "Biblioteca digital y bases de datos académicas", "E", "B", False, "INSTITUCIONAL", "M1", "dir.academico"),
-    "TER-012": ("Planilla Fácil S.A.C.", "20600000108", "PE", "Procesamiento de planillas y boletas electrónicas", "E", "A", False, "INSTITUCIONAL", "S3", "jefe.rrhh"),
-    "TER-013": ("Courier Arequipa Express S.R.L.", "20600000116", "PE", "Envío de diplomas y documentos a filiales", "E", "B", False, "CAMANA", "S5", "coord.camana"),
-    "TER-014": ("Respaldo Seguro Latam S.A.", None, "CL", "Copias de respaldo en la nube", "E", "A", False, "INSTITUCIONAL", "S4", "jefe.oti"),
-    "TER-015": ("Certifica Perú S.A.C.", "20600000124", "PE", "Certificados y firma digital", "E", "M", False, "INSTITUCIONAL", "S5", "jefe.utdau"),
-    "TER-016": ("Mente Sana Online S.A.C.", "20600000132", "PE", "Teleorientación psicológica a estudiantes", "E", "A", False, "INSTITUCIONAL", "M2", "dir.bienestar"),
-    "TER-017": ("Carnetiza Perú S.A.C.", "20600000141", "PE", "Emisión de carnés universitarios", "E", "M", False, "INSTITUCIONAL", "M1", "dir.academico"),
-    "TER-018": ("EmpleaU S.A.C.", "20600000159", "PE", "Plataforma de bolsa de trabajo para egresados", "E", "M", False, "INSTITUCIONAL", "M1", "dir.academico"),
-    "TER-019": ("Asistentes Inteligentes S.A.C.", "20600000167", "PE", "Chatbot de orientación a postulantes con IA", "E", "M", True, "INSTITUCIONAL", "M1", "dir.admision"),
-    "TER-020": ("Transportes Costa Sur E.I.R.L.", "20600000175", "PE", "Transporte de estudiantes a prácticas (filial Mollendo)", "E", "B", False, "MOLLENDO", "M2", "coord.mollendo"),
-    "TER-021": ("Integra Plagio Check LLC", None, "SE", "Servicio de detección de similitud (antiplagio) de tesis", "E", "M", True, "INSTITUCIONAL", "M3", "dir.academico"),
-    "TER-022": ("Registro Nacional de Identificación y Estado Civil (RENIEC)", "20295613620", "PE", "Validación de identidad de postulantes (convenio)", "R", "M", False, "INSTITUCIONAL", "M1", "dir.admision"),
-    "TER-023": ("Superintendencia Nacional de Educación Superior Universitaria (SUNEDU)", "20600044975", "PE", "Registro de grados y títulos (convenio)", "R", "M", False, "INSTITUCIONAL", "M1", "dir.academico"),
-    "TER-024": ("Seguro Social de Salud (EsSalud)", "20131257750", "PE", "Atención de salud del personal (convenio)", "R", "A", False, "INSTITUCIONAL", "S3", "jefe.rrhh"),
-    "TER-025": ("Banco de la Nación", "20100030595", "PE", "Recaudación de tasas educativas", "E", "M", False, "INSTITUCIONAL", "S2", "jefe.abastecimiento"),
-    "TER-026": ("Ministerio de Educación (MINEDU)", "20131370998", "PE", "Becas y reporte de estudiantes (convenio)", "R", "M", False, "INSTITUCIONAL", "E5", "secretaria.general"),
+    "TER-001": ("Nubecampus Perú S.A.C.", "20600000011", "PE", "Alojamiento y soporte de la plataforma de aulas virtuales", "E", "A", False, "Institucional", "M1", "jefe.oti"),
+    "TER-002": ("Colabora Cloud Ltd.", None, "US", "Correo institucional y suite de colaboración en la nube", "E", "A", True, "Institucional", "S4", "jefe.oti"),
+    "TER-003": ("PagoSeguro Andino S.A.", "20600000029", "PE", "Pasarela de pagos en línea (PayUNSA)", "E", "A", False, "Institucional", "S2", "jefe.abastecimiento"),
+    "TER-004": ("Labsur Diagnóstico S.A.C.", "20600000037", "PE", "Análisis de laboratorio clínico para el Centro Médico", "E", "A", False, "Central", "M2", "dir.bienestar"),
+    "TER-005": ("Vigilancia Integral del Sur S.R.L.", "20600000045", "PE", "Videovigilancia y monitoreo de cámaras", "E", "M", False, "Institucional", "S1", "jefe.servicios"),
+    "TER-006": ("Andes Software Factory S.A.C.", "20600000053", "PE", "Mantenimiento y soporte del sistema académico", "E", "A", False, "Institucional", "S4", "jefe.oti"),
+    "TER-007": ("Evalúa Perú S.A.C.", "20600000061", "PE", "Impresión y lectura óptica de exámenes de admisión", "E", "M", False, "Institucional", "M1", "dir.admision"),
+    "TER-008": ("Contacto Total S.A.C.", "20600000079", "PE", "Centro de contacto para postulantes", "E", "M", True, "Institucional", "M1", "dir.admision"),
+    "TER-009": ("Mensajes Andinos S.A.C.", "20600000087", "PE", "Envío de SMS y notificaciones a estudiantes", "E", "B", False, "Institucional", "S4", "jefe.oti"),
+    "TER-010": ("Seguros del Pacífico Sur S.A.", "20600000095", "PE", "Seguro de accidentes para estudiantes", "R", "M", False, "Institucional", "M2", "dir.bienestar"),
+    "TER-011": ("BiblioNube Internacional Inc.", None, "US", "Biblioteca digital y bases de datos académicas", "E", "B", False, "Institucional", "M1", "dir.academico"),
+    "TER-012": ("Planilla Fácil S.A.C.", "20600000108", "PE", "Procesamiento de planillas y boletas electrónicas", "E", "A", False, "Institucional", "S3", "jefe.rrhh"),
+    "TER-013": ("Courier Arequipa Express S.R.L.", "20600000116", "PE", "Envío de diplomas y documentos a filiales", "E", "B", False, "Camaná", "S5", "coord.camana"),
+    "TER-014": ("Respaldo Seguro Latam S.A.", None, "CL", "Copias de respaldo en la nube", "E", "A", False, "Institucional", "S4", "jefe.oti"),
+    "TER-015": ("Certifica Perú S.A.C.", "20600000124", "PE", "Certificados y firma digital", "E", "M", False, "Institucional", "S5", "jefe.utdau"),
+    "TER-016": ("Mente Sana Online S.A.C.", "20600000132", "PE", "Teleorientación psicológica a estudiantes", "E", "A", False, "Institucional", "M2", "dir.bienestar"),
+    "TER-017": ("Carnetiza Perú S.A.C.", "20600000141", "PE", "Emisión de carnés universitarios", "E", "M", False, "Institucional", "M1", "dir.academico"),
+    "TER-018": ("EmpleaU S.A.C.", "20600000159", "PE", "Plataforma de bolsa de trabajo para egresados", "E", "M", False, "Institucional", "M1", "dir.academico"),
+    "TER-019": ("Asistentes Inteligentes S.A.C.", "20600000167", "PE", "Chatbot de orientación a postulantes con IA", "E", "M", True, "Institucional", "M1", "dir.admision"),
+    "TER-020": ("Transportes Costa Sur E.I.R.L.", "20600000175", "PE", "Transporte de estudiantes a prácticas (filial Mollendo)", "E", "B", False, "Mollendo", "M2", "coord.mollendo"),
+    "TER-021": ("Integra Plagio Check LLC", None, "SE", "Servicio de detección de similitud (antiplagio) de tesis", "E", "M", True, "Institucional", "M3", "dir.academico"),
+    "TER-022": ("Registro Nacional de Identificación y Estado Civil (RENIEC)", "20295613620", "PE", "Validación de identidad de postulantes (convenio)", "R", "M", False, "Institucional", "M1", "dir.admision"),
+    "TER-023": ("Superintendencia Nacional de Educación Superior Universitaria (SUNEDU)", "20600044975", "PE", "Registro de grados y títulos (convenio)", "R", "M", False, "Institucional", "M1", "dir.academico"),
+    "TER-024": ("Seguro Social de Salud (EsSalud)", "20131257750", "PE", "Atención de salud del personal (convenio)", "R", "A", False, "Institucional", "S3", "jefe.rrhh"),
+    "TER-025": ("Banco de la Nación", "20100030595", "PE", "Recaudación de tasas educativas", "E", "M", False, "Institucional", "S2", "jefe.abastecimiento"),
+    "TER-026": ("Ministerio de Educación (MINEDU)", "20131370998", "PE", "Becas y reporte de estudiantes (convenio)", "R", "M", False, "Institucional", "E5", "secretaria.general"),
 }
 
 # Contratos: código: (tercero, título, tipo, firma, inicio, fin, preaviso, renovación automática, transf. internacional,
@@ -380,3 +399,19 @@ CONTROLES = ["A.2.2.2", "A.2.2.3", "A.2.2.4", "A.2.2.5", "A.2.2.6", "A.2.2.7", "
              "A.2.4.4", "A.2.5.2", "A.2.5.3", "A.2.5.4", "A.2.5.5", "A.2.5.6", "A.2.5.7", "A.2.5.8", "A.2.5.9",
              "A.3.9", "A.3.10", "A.3.11", "A.3.12", "A.3.13", "A.3.15", "A.3.18", "A.3.24"]
 CRITICOS = {"A.2.2.2", "A.2.2.3", "A.2.4.3", "A.2.5.3", "A.2.5.7", "A.2.5.8", "A.2.5.9", "A.3.10", "A.3.12"}
+
+# Receptor del handoff G3 -> G5 (notificar_destinatarios, control A.1.3.8). El sobre de G3 solo trae los sistemas
+# donde encontró los datos del titular (source_systems); este mapa dice qué encargado trata cada sistema, para saber
+# a quién comunicar la rectificación, supresión u oposición. Los tres primeros son los sistemas que consulta el G3
+# (agents/Agente_derechos_dsar-Grupo3/config/politica-organizacion.json, systems_to_query).
+# source_system: [(tercero, nota)]
+MAPA_SISTEMAS = {
+    "crm-demo": [("TER-008", "Centro de contacto de admisión: atiende el CRM de postulantes"),
+                 ("TER-002", "Correo y colaboración: copias del CRM en buzones institucionales")],
+    "benefits-demo": [("TER-016", "Teleorientación psicológica: historial de bienestar"),
+                      ("TER-010", "Seguro de accidentes estudiantil: asegurados")],
+    "hris-demo": [("TER-012", "Procesamiento de planillas y boletas"), ("TER-024", "EsSalud: atención de salud del personal")],
+    "sistema-academico": [("TER-006", "Mantenimiento y soporte del sistema académico")],
+    "aula-virtual": [("TER-001", "Alojamiento de la plataforma de aulas virtuales")],
+    "payunsa": [("TER-003", "Pasarela de pagos en línea"), ("TER-025", "Recaudación de tasas educativas")],
+}

@@ -269,7 +269,7 @@ class G5(_HttpAdapter):
     # Gestión documental: one native route (POST pims/documental {accion, entrada}), read-only on Gestitel.
     DOCUMENTAL = {
         "vigencias": ("Documentos y contratos DPA vencidos / por vencer (60 días) / al día, por sede, proceso o responsable",
-                      {"sede": "CENTRAL|CAMANA|MOLLENDO|PEDREGAL?", "proceso": "E1..S6?", "responsable": "str?", "situacion": "str?"}),
+                      {"sede": "Central|Camaná|Mollendo|El Pedregal?", "proceso": "E1..S6?", "responsable": "str?", "situacion": "str?"}),
         "consultar": ("Ficha de un documento: metadatos, historial de versiones y texto vigente", {"codigo": "str"}),
         "comparar": ("Diferencias por sección entre dos versiones (por defecto el Alcance LIN.PS4-001)",
                      {"codigo": "str", "desde": "str?", "hasta": "str?"}),
@@ -278,6 +278,11 @@ class G5(_HttpAdapter):
         "lista_maestra": ("Lista maestra de documentos (columnas del Anexo II de la DIR.PE2-001)", {}),
         "cobertura": ("Requisitos de ISO/IEC 27701:2025 con documento vigente como evidencia", {}),
         "asistente": ("Pregunta en lenguaje natural sobre la base documental (el modelo elige la herramienta)", {"pregunta": "str"}),
+        # Receiver of the G3 -> G5 envelope (notificar_destinatarios, A.1.3.8): verifies the producer's SHA-256, stores it
+        # as pendiente_humano and proposes the communication to the processors. It never sends anything.
+        "recibir_handoff": ("Recibe el sobre notificar_destinatarios del G3: verifica su SHA-256, lo registra pendiente de "
+                            "revisión humana y lista los encargados y contratos DPA afectados", {"sobre": "obj"}),
+        "handoffs": ("Sobres recibidos del G3 y su estado", {"estado": "pendiente_humano|aprobado|rechazado?"}),
     }
     url_env, default_url, health_path = "AGENT_G5_URL", "http://agent-g5:5678", "/webhook/pims/estado"
 

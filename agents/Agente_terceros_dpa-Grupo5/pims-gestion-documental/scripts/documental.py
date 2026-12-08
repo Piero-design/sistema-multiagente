@@ -4,7 +4,8 @@
     python3 documental.py <accion> [<json en %-encoding>]
 
 Lo invoca el flujo n8n "PIMS · Gestión documental" (POST /webhook/pims/documental) con Execute Command.
-Lee PostgreSQL (Gestitel, esquema demo) con el rol de SOLO LECTURA del contenedor (G5_DB_*): no modifica la BD.
+Lee PostgreSQL (Gestitel, esquema demo) con el rol del contenedor (G5_DB_*). Solo recibir_handoff escribe, y solo
+en demo.g5_handoff_recibido (rol agente7; con agente_g5_lectura responde que el modo es de solo lectura).
 Imprime UN objeto JSON en stdout: {"ok": true, ...} o {"ok": false, "error": "..."}.
 
 Acciones
@@ -17,8 +18,16 @@ Acciones
   cobertura      cláusulas/controles ISO/IEC 27701:2025 que evidencia cada documento y los que no tienen evidencia
   asistente      pregunta en lenguaje natural: el modelo (gateway LLM) elige la herramienta; si el gateway no
                  devuelve tool calls (modo mock) un enrutador por palabras clave elige y lo declara en la respuesta
+  recibir_handoff  receptor del sobre G3 -> G5 (notificar_destinatarios, A.1.3.8): verifica su SHA-256, lo registra en
+                 demo.g5_handoff_recibido (pendiente_humano), cruza source_systems con los encargados y sus contratos
+                 DPA y propone la comunicación. NO envía nada: una persona decide. Es la única acción que escribe.
+  handoffs       sobres recibidos del G3 y su estado
+
+Sedes: etiquetas comunes del Grupo B (Central, Camaná, Mollendo, El Pedregal) + Institucional (aplica en todas). La
+entrada acepta también mayúsculas sin tilde y los códigos del G6 (CAMANA, camana, CAM, PEDREGAL, PED...).
 """
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -30,7 +39,26 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]          # carpeta del agente (contiene datos/)
 VENTANA = 60                                        # días de "por vencer" (00_definiciones.md §4)
-SEDES = ("INSTITUCIONAL", "CENTRAL", "CAMANA", "MOLLENDO", "PEDREGAL")
+SEDES = ("Institucional", "Central", "Camaná", "Mollendo", "El Pedregal")
+_SEDE_ALIAS = {"institucional": "Institucional", "todas": "Institucional", "central": "Central", "cen": "Central",
+               "arequipa": "Central", "sede central": "Central", "camana": "Camaná", "cam": "Camaná",
+               "filial camana": "Camaná", "mollendo": "Mollendo", "mol": "Mollendo", "filial mollendo": "Mollendo",
+               "el pedregal": "El Pedregal", "pedregal": "El Pedregal", "ped": "El Pedregal", "majes": "El Pedregal",
+               "filial el pedregal": "El Pedregal"}
+
+
+def _sin_tildes(t):
+    return t.lower().translate(str.maketrans("áéíóúü", "aeiouu")).strip()
+
+
+def norm_sede(valor):
+    """'CAMANA', 'camaná', 'CAM', 'Filial Camaná' -> 'Camaná'. None si viene vacío; ValueError si no es una sede."""
+    if not valor:
+        return None
+    s = _SEDE_ALIAS.get(_sin_tildes(str(valor)))
+    if not s:
+        raise ValueError(f"Sede no válida: {valor}. Use una de {', '.join(SEDES[1:])}")
+    return s
 
 # Cláusulas de ISO/IEC 27701:2025 que la información documentada del PIMS debe evidenciar (Anexo A y §4-§10)
 REQUISITOS_ISO = {
@@ -84,12 +112,12 @@ def hay_tabla(cx, nombre):
 
 # ------------------------------------------------------------------------------------------------ acciones
 def vigencias(cx, e):
-    sede, proceso, resp = (e.get("sede") or "").upper() or None, e.get("proceso"), e.get("responsable")
+    sede, proceso, resp = norm_sede(e.get("sede")), e.get("proceso"), e.get("responsable")
     cond, p = ["situacion <> 'obsoleto'"], []
-    if sede:
-        if sede not in SEDES:
-            raise ValueError(f"Sede no válida: {sede}. Use una de {', '.join(SEDES)}")
-        cond.append("sede IN (%s, 'INSTITUCIONAL')"); p.append(sede)      # lo institucional aplica en todas las sedes
+    if sede and sede != "Institucional":
+        cond.append("sede IN (%s, 'Institucional')"); p.append(sede)      # lo institucional aplica en todas las sedes
+    elif sede:
+        cond.append("sede = 'Institucional'")
     if proceso:
         cond.append("proceso_codigo = %s"); p.append(proceso.upper())
     if resp:
@@ -269,7 +297,7 @@ def oficio(r, hoy):
     asunto = {"no_hizo_nada": "CITACIÓN — Información documentada / contratos DPA vencidos sin actualización",
               "a_medias": "RECORDATORIO — Concluir la revisión iniciada", "por_vencer": "AVISO PREVENTIVO — Vencimientos próximos",
               "cumplio": "RECONOCIMIENTO — Cumplimiento del control de la información documentada"}[r["estado"]]
-    lin = [f"# {asunto}", "", f"**Fecha:** {hoy.isoformat()}  ", f"**Para:** {r['responsable']} — {r['cargo']} ({r['correo']})  ",
+    lin = [f"# {asunto}", "", f"**Fecha:** {hoy.isoformat()}  ", f"**Para:** {r['cargo'] or r['responsable']} ({r['correo']})  ",
            "**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  ",
            f"**Cita:** {r['cita']['fecha']} a las {r['cita']['hora']}, {r['cita']['modalidad']}  ",
            f"**Plazo:** {r['plazo'] or '—'}", "", r["accion"], ""]
@@ -321,7 +349,7 @@ def cobertura(cx, e):
 # ------------------------------------------------------------------------------------------------ asistente
 HERRAMIENTAS = {
     "vigencias": ("Documentos y contratos DPA vencidos, por vencer o al día; filtros opcionales sede "
-                  "(CENTRAL, CAMANA, MOLLENDO, PEDREGAL), proceso (E1..S6) y situacion", {"sede": "string", "proceso": "string", "situacion": "string"}),
+                  "(Central, Camaná, Mollendo, El Pedregal), proceso (E1..S6) y situacion", {"sede": "string", "proceso": "string", "situacion": "string"}),
     "consultar": ("Ficha, versiones y texto vigente de un documento por su código (p. ej. LIN.PS4-001)", {"codigo": "string"}),
     "comparar": ("Qué cambió entre dos versiones de un documento (por defecto el Alcance LIN.PS4-001, últimas dos)",
                  {"codigo": "string", "desde": "string", "hasta": "string"}),
@@ -335,7 +363,7 @@ def enrutar(p):
     t = p.lower()
     cod = re.search(r"\b([a-z]{2,3}\.p[a-z]\d-\d{3}(?:-f\d{2})?)\b", t)
     vers = re.findall(r"\bv?(\d\.\d{1,2})\b", t)
-    sede = next((s for s in SEDES[1:] if s.lower() in t.replace("á", "a").replace("pedregal", "pedregal")), None)
+    sede = next((s for s in SEDES[1:] if _sin_tildes(s) in _sin_tildes(t)), None) or ("El Pedregal" if "pedregal" in t else None)
     if any(w in t for w in ("compar", "cambi", "diferencia", "evolu")):
         a = {"codigo": cod.group(1).upper() if cod else "LIN.PS4-001"}
         if len(vers) >= 2:
@@ -424,8 +452,103 @@ def asistente(cx, e):
     return {"pregunta": p, "herramienta": h, "argumentos": args, "motor": motor, "nota": nota, "respuesta": texto, "datos": r}
 
 
+# ------------------------------------------------------------------------------------------------ receptor G3 -> G5
+def hash_sobre(sobre):
+    """Misma regla que el productor (G3, src/dsar/storage/handoffs.py, envelope()): SHA-256 del JSON del cuerpo sin
+    'sha256', con claves ordenadas y ensure_ascii=False (separadores por defecto)."""
+    cuerpo = {k: v for k, v in sobre.items() if k != "sha256"}
+    return hashlib.sha256(json.dumps(cuerpo, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def validar_sobre(sobre):
+    if not isinstance(sobre, dict):
+        raise ValueError("Indique 'sobre': el JSON original que produjo el G3")
+    faltan = [k for k in ("from_agent", "to_agent", "case_ref", "action", "payload", "sha256") if k not in sobre]
+    if faltan:
+        raise ValueError(f"Sobre incompleto, faltan: {', '.join(faltan)}")
+    if sobre["to_agent"] != "terceros" or sobre["action"] != "notificar_destinatarios":
+        raise ValueError(f"Este receptor solo acepta notificar_destinatarios para 'terceros' (llegó {sobre['action']} "
+                         f"para '{sobre['to_agent']}')")
+    calculado = hash_sobre(sobre)
+    if calculado != sobre["sha256"]:
+        raise ValueError(f"SHA-256 no coincide: el sobre fue alterado en el camino (declarado {sobre['sha256'][:12]}…, "
+                         f"calculado {calculado[:12]}…). Se rechaza sin registrar.")
+    sistemas = (sobre.get("payload") or {}).get("source_systems") or []
+    if not isinstance(sistemas, list) or not all(isinstance(x, str) for x in sistemas):
+        raise ValueError("payload.source_systems debe ser una lista de nombres de sistema")
+    return sistemas
+
+
+def borrador_comunicacion(sobre, afectados):
+    pl = sobre.get("payload") or {}
+    derechos = ", ".join(pl.get("rights") or []) or "—"
+    campos = ", ".join(pl.get("fields") or []) or "—"
+    lin = [f"# Comunicación a encargados — caso {sobre['case_ref']}", "",
+           f"**Control:** {sobre.get('control_ref') or 'A.1.3.8'} (obligación de comunicar a terceros la rectificación, "
+           "supresión u oposición)  ", f"**Derechos ejercidos:** {derechos}  ", f"**Campos afectados:** {campos}  ",
+           "**Estado:** borrador pendiente de aprobación humana (Oficial de Datos Personales). No se ha enviado nada.", ""]
+    if afectados:
+        lin += ["| Sistema | Encargado | Contrato DPA | Sede | Situación del contrato | Responsable |", "|---|---|---|---|---|---|"]
+        lin += [f"| {a['source_system']} | {a['tercero'] or a['tercero_codigo']} | {a['contrato'] or 'sin contrato vigente'} | "
+                f"{a['sede'] or '—'} | {a['situacion'] or '—'} | {a['responsable'] or '—'} |" for a in afectados]
+        lin.append("")
+    lin += ["Se solicita a cada encargado aplicar el derecho ejercido en sus copias y sistemas, y remitir el acuse con la "
+            "fecha de ejecución dentro del plazo de su contrato de encargo (DPA).", "",
+            "_El sobre del G3 no contiene datos personales: solo derechos, sistemas, nombres de campos y hashes._"]
+    return "\n".join(lin) + "\n"
+
+
+def recibir_handoff(cx, e):
+    sobre = e.get("sobre") if "sobre" in e else e
+    sistemas = validar_sobre(sobre)
+    afectados, sin_tercero = [], []
+    if sistemas:
+        con_ext = hay_tabla(cx, "core_thirdparty") and hay_tabla(cx, "v_g5_vigencia_contratos")
+        sql = ("""SELECT m.source_system, m.tercero_codigo, m.nota, t.name AS tercero, c.codigo AS contrato, c.sede,
+                         c.situacion, c.end_date AS vence, c.responsable_cargo AS responsable
+                  FROM demo.g5_mapa_sistema_tercero m
+                  LEFT JOIN demo.core_thirdparty t ON t.code = m.tercero_codigo
+                  LEFT JOIN demo.v_g5_vigencia_contratos c ON c.tercero_codigo = m.tercero_codigo
+                  WHERE m.source_system = ANY(%s) ORDER BY m.source_system, m.tercero_codigo, c.end_date DESC""" if con_ext else
+               """SELECT source_system, tercero_codigo, nota, NULL AS tercero, NULL AS contrato, NULL AS sede,
+                         NULL AS situacion, NULL AS vence, NULL AS responsable
+                  FROM demo.g5_mapa_sistema_tercero WHERE source_system = ANY(%s) ORDER BY 1, 2""")
+        afectados = filas(cx, sql, (sistemas,))
+        con_mapa = {a["source_system"] for a in afectados}
+        sin_tercero = [s for s in sistemas if s not in con_mapa]
+    borrador = borrador_comunicacion(sobre, afectados)
+    try:
+        nuevo = filas(cx, """INSERT INTO demo.g5_handoff_recibido (sha256, from_agent, action, case_ref, control_ref, sobre,
+                                 terceros_afectados, sistemas_sin_tercero, borrador_md)
+                             VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s)
+                             ON CONFLICT (sha256) DO NOTHING RETURNING id, estado, recibido_at""",
+                      (sobre["sha256"], sobre["from_agent"], sobre["action"], sobre["case_ref"], sobre.get("control_ref"),
+                       json.dumps(sobre, ensure_ascii=False), json.dumps(afectados, ensure_ascii=False, default=str),
+                       sin_tercero, borrador))
+    except Exception as ex:
+        if "read-only" in str(ex) or "permission denied" in str(ex) or "solo lectura" in str(ex):
+            raise ValueError("El agente está en modo solo lectura (G5_DB_USER=agente_g5_lectura): el sobre es válido "
+                             "pero no se puede registrar. Use G5_BD_ESCRIBIR=true con el rol agente7.") from ex
+        raise
+    registro = nuevo[0] if nuevo else filas(cx, "SELECT id, estado, recibido_at FROM demo.g5_handoff_recibido WHERE sha256 = %s",
+                                            (sobre["sha256"],))[0]
+    return {"registro_id": registro["id"], "estado": registro["estado"], "duplicado": not nuevo, "hash_verificado": True,
+            "caso": sobre["case_ref"], "sistemas": sistemas, "terceros_afectados": afectados, "sistemas_sin_tercero": sin_tercero,
+            "borrador": borrador, "envio": "No se envía nada: el sobre exige revisión humana (requires_hitl)."}
+
+
+def handoffs(cx, e):
+    estado = e.get("estado")
+    cond, p = ("WHERE estado = %s", (estado,)) if estado else ("", ())
+    lista = filas(cx, f"""SELECT id, case_ref, action, control_ref, estado, recibido_at, sha256,
+                                jsonb_array_length(terceros_afectados) AS terceros, sistemas_sin_tercero
+                         FROM demo.g5_handoff_recibido {cond} ORDER BY recibido_at DESC LIMIT 50""", p)
+    return {"total": len(lista), "handoffs": lista}
+
+
 ACCIONES = {"vigencias": vigencias, "consultar": consultar, "comparar": comparar, "citaciones": citaciones,
-            "lista_maestra": lista_maestra, "cobertura": cobertura, "asistente": asistente}
+            "lista_maestra": lista_maestra, "cobertura": cobertura, "asistente": asistente,
+            "recibir_handoff": recibir_handoff, "handoffs": handoffs}
 
 
 def main(argv):

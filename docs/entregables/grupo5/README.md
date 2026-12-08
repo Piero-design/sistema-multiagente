@@ -1,8 +1,9 @@
-# Entregable G5 — Gestión Documental (con Alcance) y Terceros/DPA (issue #6)
+# Entregable G5 — Gestión Documental (con Alcance) y Terceros/DPA (issues #6 y #9)
 
 | Archivo | Qué es |
 |---|---|
 | [`00_definiciones.md`](00_definiciones.md) | Preguntas de la demo, base documental, codificación (Directiva 008-2026) y periodos de revisión. Se escribió antes de poblar la BD |
+| [`preguntas_demo.md`](preguntas_demo.md) | Preguntas de la demo con la acción, los parámetros y las cifras verificadas en la BD |
 | [`base_documental.md`](base_documental.md) | Documentos y registros del agente, dónde está cada uno en PostgreSQL y su plantilla |
 | `plantillas/` | Documentos **en blanco** adaptados a ISO/IEC 27701:2025 desde la plantilla del curso: Alcance del PIMS y Procedimiento de control de la información documentada |
 | `documentos/` | **Un ejemplar lleno** por tipo: `LIN.PS4-001` Alcance v3.10, `DIR.PS5-002` Control de la información documentada v2.00, `DIR.PS1-001-F01` Modelo de cláusulas DPA |
@@ -19,5 +20,6 @@ uv run --no-project --with python-docx --with openpyxl python docs/entregables/g
     --plantilla "<ruta>/Plantilla_en_blanco.docx"
 ```
 
-Datos sintéticos: personas, empresas privadas y números de resolución de la UNSA posteriores a los reales son ficticios;
+Datos sintéticos: los responsables se identifican solo por su cargo; empresas privadas y números de resolución de la
+UNSA posteriores a los reales son ficticios;
 los 16 documentos marcados con `fuente_real` existen y sus PDFs están en la carpeta de documentos del proyecto.

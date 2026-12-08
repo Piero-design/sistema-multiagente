@@ -34,8 +34,13 @@
 | `g5_document_control` | Lo que `core_document` no tiene: tipo (Directiva 008), proceso, unidad, sede, responsable (usuario), clasificación, resolución, periodo y **fecha de próxima revisión**, documento padre, cláusulas ISO, fuente real |
 | `g5_documentversion_detail` | Estado de cada versión (A aprobada / R en revisión), resolución y aprobador |
 | `g5_documentversion_section` | Texto por secciones de cada versión (para comparar) |
-| `g5_contract_control` | Responsable, sede y proceso de cada contrato DPA |
+| `g5_contract_control` | Responsable, sede y proceso de cada contrato DPA (en la extensión del Agente 7) |
+| `g5_mapa_sistema_tercero` | Qué tercero opera cada sistema que nombra el G3 (`crm-demo`, `payunsa`, …) |
+| `g5_handoff_recibido` | Sobres `notificar_destinatarios` recibidos del G3: hash verificado, terceros afectados, borrador y decisión humana |
 | `v_g5_vigencia_documentos`, `v_g5_vigencia_contratos`, `v_g5_versiones` | Situación calculada con `current_date` (vencido / por vencer / al día) |
 
-Terceros, contratos, evaluaciones, controles y aprobaciones usan la **extensión propia del Agente 7**
-(`agents/Agente_terceros_dpa-Grupo5/bd/agente7_terceros_dpa.sql`), activa con `G5_BD_EXTENSION=true`.
+Las tablas documentales y del receptor están en `database/migrations/007_g5_gestion_documental.sql`; los permisos, en
+`database/roles/05_g5_documental.sql` (los demás agentes leen las tablas `g5_`; solo `agente7` escribe, y únicamente
+en sus tablas y en `g5_handoff_recibido`). Terceros, contratos, evaluaciones, controles y aprobaciones usan la
+**extensión propia del Agente 7** (`agents/Agente_terceros_dpa-Grupo5/bd/agente7_terceros_dpa.sql`), activa por defecto
+(`G5_BD_EXTENSION=true`).

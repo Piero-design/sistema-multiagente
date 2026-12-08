@@ -1652,7 +1652,8 @@ return [{ json: { codigo: 200, respuesta: { ok: true, mensajes: conv ? conv.mens
     return f
 
 
-ACCIONES_DOCUMENTAL = ("vigencias", "consultar", "comparar", "citaciones", "lista_maestra", "cobertura", "asistente")
+ACCIONES_DOCUMENTAL = ("vigencias", "consultar", "comparar", "citaciones", "lista_maestra", "cobertura", "asistente",
+                       "recibir_handoff", "handoffs")
 
 
 def flujo_documental():
@@ -1660,7 +1661,8 @@ def flujo_documental():
     pims-gestion-documental/scripts/documental.py (lee Gestitel con el rol de solo lectura del contenedor)."""
     f = Flujo("documental", "PIMS · Gestión documental (vigencias, versiones, citaciones)",
               "POST /webhook/pims/documental {accion, entrada}. Acciones: " + ", ".join(ACCIONES_DOCUMENTAL) +
-              ". Ejecuta pims-gestion-documental/scripts/documental.py con Execute Command; no modifica la base de datos.")
+              ". Ejecuta pims-gestion-documental/scripts/documental.py con Execute Command. Solo recibir_handoff escribe "
+              "(registra el sobre del G3 en demo.g5_handoff_recibido); el resto lee.")
     f.webhook("Webhook documental", (0, 0), "POST", "pims/documental")
     f.code("Comando", (220, 0), r"""
 const ACCIONES = __ACCIONES__;

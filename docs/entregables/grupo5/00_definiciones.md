@@ -2,7 +2,7 @@
 
 > Grupo 5 — **Gestión Documental (con Alcance/Scope) + Terceros y DPA** · Issue #9 · Datos UNSA sintéticos.
 > Este documento se escribió **antes** de poblar la BD (decisión 2 del Ing. Zárate): primero las preguntas, luego los
-> datos que las hacen respondibles. Todo lo que aquí se define está implementado en
+> datos que las hacen respondibles. Las respuestas verificadas están en [`preguntas_demo.md`](preguntas_demo.md). Todo lo que aquí se define está implementado en
 > `database/seeds/g5/datos_unsa.py` (fuente única de datos) y en `pims-gestion-documental/scripts/documental.py`.
 
 ## 1. Preguntas de la demo
@@ -14,8 +14,8 @@ Cada pregunta indica **qué la hace imposible para un LLM genérico** (depende d
 | # | Pregunta (lenguaje natural) | Acción del agente | Por qué necesita nuestro PostgreSQL |
 |---|---|---|---|
 | 1.1 | **«¿Qué cambió en el Alcance del PIMS entre la versión 2.00 (2022) y la 3.10 (2026)?»** | `comparar` sobre `LIN.PS4-001` | El texto de cada versión está por secciones en `g5_documentversion_section`; el agente hace el *diff* sección por sección y lo cruza con el control de cambios (`core_documentversion.change_summary`) y la resolución que aprobó cada versión. |
-| 1.2 | «¿Qué documentos y contratos DPA están vencidos o por vencer en la **filial Camaná**?» | `vigencias` con `sede=CAMANA` | La vigencia no existe en Gestitel: se calcula con `g5_document_control.fecha_proxima_revision` (regla §4) y `core_dpacontract.end_date − notice_days`. Lo institucional se incluye en cada sede. |
-| 1.3 | «¿Cómo evolucionó el cumplimiento de los proveedores entre 2024 y 2026?» | consulta en `core_dpaassessment` (pestañas del agente 7) | Puntaje medio 2024 → 2026 (67 → 76 → 85) calculado con la fórmula de `criterios_semaforo.md`; se explica por la DIR.PS1-001 v2.00 (2025), que exigió cláusulas DPA mínimas. |
+| 1.2 | «¿Qué documentos y contratos DPA están vencidos o por vencer en la **filial Camaná**?» | `vigencias` con `sede=Camaná` | La vigencia no existe en Gestitel: se calcula con `g5_document_control.fecha_proxima_revision` (regla §4) y `core_dpacontract.end_date − notice_days`. Lo institucional se incluye en cada sede. |
+| 1.3 | «¿Cómo evolucionó el cumplimiento de los proveedores entre 2024 y 2026?» | consulta en `core_dpaassessment` (pestañas del agente 7) | Puntaje medio 2024 → 2026 (67,1 → 75,5 → 84,5) calculado con la fórmula de `criterios_semaforo.md`; se explica por la DIR.PS1-001 v2.00 (2025), que exigió cláusulas DPA mínimas. |
 | 1.4 | «¿Qué requisitos de ISO/IEC 27701:2025 no tienen un documento **vigente** que los evidencie?» | `cobertura` | Cruza `g5_document_control.referencias_iso` con la situación de cada documento. |
 | 1.5 | «Muéstrame la lista maestra con su resolución de aprobación y la última modificación» | `lista_maestra` | Columnas del Anexo II de la Directiva 008-2026 armadas desde el historial de versiones. |
 
@@ -90,9 +90,12 @@ deriva el estado de los consentimientos.
 
 - **Periodo**: documentos 2016–2026 (los reales tienen su fecha real); terceros, contratos y evaluaciones **2022–2026**,
   con evaluaciones 2024, 2025 y 2026 para mostrar evolución.
-- **Sedes**: sede central (Arequipa) y filiales Camaná, Mollendo y El Pedregal; `INSTITUCIONAL` = aplica en todas.
-- **Personas**: 21 responsables con cargos reales de la UNSA y nombres ficticios; correos `@unsa.example` (dominio
-  reservado, no llega a nadie). Se cargan con `g5_00_usuarios_provisional.sql` hasta que exista el seed común (#5).
+- **Sedes**: etiquetas comunes del Grupo B (`Central`, `Camaná`, `Mollendo`, `El Pedregal`, como G2, G4 y G6);
+  `Institucional` = aplica en todas. El agente acepta alias (`CAMANA`, `CAM`, `Majes` → El Pedregal).
+- **Personas**: 21 responsables identificados **solo por su cargo** (sin nombres de personas): usuario `g5.<clave>`,
+  inactivo y sin contraseña utilizable; correos `@unsa.example` (dominio reservado, no llega a nadie). Se cargan con
+  `g5_00_usuarios_provisional.sql` hasta que exista el seed común (#5).
+- **Fechas fijas**: ningún seed usa `now()`; la situación se calcula con `current_date` en las vistas.
 - **Terceros**: 21 empresas ficticias (RUC de prueba `206000000xx`) y 5 entidades públicas reales con las que la UNSA
   tiene convenios (RENIEC, SUNEDU, EsSalud, Banco de la Nación, MINEDU).
 - **Reproducible**: `python database/seeds/g5/generar_seeds.py` regenera los tres `.sql`; la matriz de 26 controles sale

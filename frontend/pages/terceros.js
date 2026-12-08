@@ -472,10 +472,11 @@ const diffNodes = (t) => t.split(/(\[-.*?-\]|\{\+.*?\+\})/).filter(Boolean).map(
 
 async function tabDocumental(box) {
   const vista = h('div');
-  const sede = h('select', {}, ...[['', 'Todas las sedes'], ['CENTRAL', 'Sede central'], ['CAMANA', 'Filial Camaná'],
-    ['MOLLENDO', 'Filial Mollendo'], ['PEDREGAL', 'Filial El Pedregal']].map(([v, t]) => h('option', { value: v }, t)));
+  // Common Grupo B labels (same as G2, G4 and G6): Central | Camaná | Mollendo | El Pedregal
+  const sede = h('select', {}, ...[['', 'Todas las sedes'], ['Central', 'Sede central'], ['Camaná', 'Filial Camaná'],
+    ['Mollendo', 'Filial Mollendo'], ['El Pedregal', 'Filial El Pedregal']].map(([v, t]) => h('option', { value: v }, t)));
   const sub = [['Vigencias', vVigencias], ['Comparar versiones', vComparar], ['Citaciones', vCitaciones],
-    ['Lista maestra', vLista], ['Cobertura ISO', vCobertura], ['Preguntar', vPreguntar]];
+    ['Lista maestra', vLista], ['Cobertura ISO', vCobertura], ['Sobres del G3', vHandoffs], ['Preguntar', vPreguntar]];
   let actual = sub[0][0];
   const botones = h('div', { class: 'exp-tabs row' });
   const pintar = () => {
@@ -578,6 +579,28 @@ async function vPreguntar(box) {
   q.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
   box.replaceChildren(card(h('div', { class: 'row' }, q, h('button', { onclick: go }, 'Preguntar')),
     h('p', { class: 'small mute' }, 'Ejemplos: «¿Qué cambió en el alcance entre la versión 2.00 y la 3.10?», «¿A quién hay que citar mañana?», «¿Qué requisitos de la ISO no tienen evidencia vigente?»'), out));
+}
+
+// G3 -> G5 receiver (notificar_destinatarios, A.1.3.8): received envelopes and, while the orchestrator does not forward
+// them yet, a manual load of the original JSON. The agent verifies the SHA-256 and never sends anything.
+async function vHandoffs(box) {
+  const o = await doc('handoffs');
+  const txt = h('textarea', { rows: 6, style: 'width:100%; font-family:monospace', placeholder: '{"from_agent": "dsar", "to_agent": "terceros", "action": "notificar_destinatarios", ..., "sha256": "..."}' });
+  const out = h('div');
+  const recibir = async () => {
+    busy(out, 'Verificando el hash y cruzando con los contratos…');
+    try {
+      const r = await doc('recibir_handoff', { sobre: JSON.parse(txt.value) });
+      out.replaceChildren(alertBox('info', `Sobre ${r.duplicado ? 'ya registrado' : 'registrado'} (#${r.registro_id}, ${r.estado}); hash verificado. Encargados afectados: ${r.terceros_afectados.length}${r.sistemas_sin_tercero.length ? ` · sistemas sin encargado conocido: ${r.sistemas_sin_tercero.join(', ')}` : ''}.`),
+        table(['Sistema', 'Encargado', 'Contrato DPA', 'Sede', 'Situación'], r.terceros_afectados.map((a) => [a.source_system, a.tercero || a.tercero_codigo, a.contrato || 'sin contrato vigente', a.sede || '—', a.situacion ? sitTag(a.situacion) : '—'])),
+        h('button', { class: 'ghost', onclick: () => dlMD(`comunicacion_${r.caso}.md`, r.borrador) }, 'Borrador de comunicación (.md)'));
+    } catch (err) { fail(out, err); }
+  };
+  box.replaceChildren(card(h('h3', {}, `Sobres recibidos del G3 (${o.total})`),
+    o.total ? table(['#', 'Caso', 'Control', 'Estado', 'Encargados', 'Recibido'], o.handoffs.map((x) => [x.id, x.case_ref, x.control_ref || '—', x.estado, x.terceros, String(x.recibido_at).slice(0, 16).replace('T', ' ')]))
+      : h('p', { class: 'mute' }, 'Aún no llegó ningún sobre.'),
+    h('details', {}, h('summary', {}, 'Cargar un sobre a mano (JSON original del G3)'), txt, h('button', { onclick: recibir }, 'Verificar y registrar'), out),
+    h('p', { class: 'small mute' }, 'El sobre del G3 no trae datos personales: derechos, sistemas, campos y hashes. El G5 verifica el SHA-256, lo deja pendiente de revisión humana y propone la comunicación a los encargados; no envía nada.')));
 }
 
 async function tabChat(box, orgs) {

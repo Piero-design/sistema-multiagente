@@ -33,14 +33,14 @@ import datos_unsa as D  # noqa: E402
 import generar_seeds as G  # noqa: E402
 
 ORG = "Universidad Nacional de San Agustín de Arequipa (UNSA)"
-NOTA = "Ejemplar con datos sintéticos de demostración (personas y números de resolución ficticios)."
+NOTA = "Ejemplar con datos sintéticos de demostración (responsables como cargos, sin nombres de personas; números de resolución ficticios)."
 
 
 # ================================================================================================ DOCX
 class Doc:
     """Plantilla en blanco del curso: conserva portada, tabla de control e historial; reemplaza el cuerpo."""
 
-    def __init__(self, plantilla, titulo, clasificacion, codigo, version, fecha, autor, historial):
+    def __init__(self, plantilla, titulo, clasificacion, codigo, version, fecha, autor, historial, aprobado="[cargo / resolución]"):
         self.d = Document(plantilla)
         hdr = self.d.sections[0].header.tables[0]
         hdr.cell(0, 0).paragraphs[0].text = " " + ORG
@@ -55,8 +55,10 @@ class Doc:
                     r.text = ""
                 p.runs[0].text = titulo.upper()
         t0, t1 = self.d.tables[0], self.d.tables[1]
-        for i, v in enumerate((codigo, version, fecha, autor)):
-            t0.cell(i, 1).text = v
+        # Tabla de control de la plantilla: Código, Versión, Fecha, Creado por, Aprobado por, Nivel de confidencialidad
+        for i, v in enumerate((codigo, version, fecha, autor, aprobado, clasificacion)):
+            if i < len(t0.rows):
+                t0.cell(i, 1).text = v
         while len(t1.rows) - 1 < len(historial):
             t1._tbl.append(copy.deepcopy(t1.rows[-1]._tr))
         for i, fila in enumerate(historial, start=1):
@@ -128,7 +130,7 @@ class Doc:
         for c in criterios:
             self.vineta(c)
         self.d.add_paragraph()
-        for t in (cargo, nombre, "_________________________", "[firma]"):
+        for t in (cargo, *([nombre] if nombre != cargo else []), "_________________________", "[firma]"):
             par = self.d.add_paragraph(t)
             par.alignment = WD_ALIGN_PARAGRAPH.RIGHT
 
@@ -150,13 +152,21 @@ def doc_por_codigo(c):
 
 def historial(codigo):
     d = doc_por_codigo(codigo)
-    nom = {u: f"{v[0]} {v[1]}" for u, v in D.USUARIOS.items()}[d["responsable"]]
+    nom = D.cargo(d["responsable"])
     return [(f, v, nom, f"{r} ({doc})" if doc else f"{r} (en revisión)") for v, f, doc, r, _ in d["versiones"]]
 
 
 def nombre(u):
-    n, a, cargo, *_ = D.USUARIOS[u]
-    return f"{n} {a}", cargo
+    """(quién firma, cargo). Solo cargos: los documentos nunca llevan nombres de personas."""
+    return D.cargo(u), D.cargo(u)
+
+
+def aprobado_por(codigo, version):
+    """Quién aprobó la versión, según el documento de aprobación (RCU = Consejo Universitario, RR = Rectorado)."""
+    v = next(x for x in doc_por_codigo(codigo)["versiones"] if x[0] == version)
+    res = v[2] or "en revisión"
+    quien = "Consejo Universitario" if res.startswith("RCU") else "Rector" if res.startswith("RR") else "Secretaría General"
+    return f"{quien} ({res})"
 
 
 # ------------------------------------------------------------------------------------------- Alcance
@@ -164,8 +174,9 @@ def alcance(plantilla, lleno):
     cod, ver, fecha = "LIN.PS4-001", "3.10", "2026-05-18"
     nom, cargo = nombre("oficial.datos")
     d = Doc(plantilla, "Alcance del Sistema de Gestión de Privacidad de la Información (PIMS)", "PÚBLICO" if lleno else "[nivel de confidencialidad]",
-            cod if lleno else "LIN.P<proceso>-NNN", ver if lleno else "[x.yy]", fecha if lleno else "[fecha]", nom if lleno else "[cargo / nombre]",
-            historial(cod) if lleno else [("[fecha]", "[x.yy]", "[cargo]", "[resumen del cambio y resolución de aprobación]")])
+            cod if lleno else "LIN.P<proceso>-NNN", ver if lleno else "[x.yy]", fecha if lleno else "[fecha]", nom if lleno else "[cargo]",
+            historial(cod) if lleno else [("[fecha]", "[x.yy]", "[cargo]", "[resumen del cambio y resolución de aprobación]")],
+            aprobado_por(cod, ver) if lleno else "[órgano que aprueba (resolución)]")
     S = {n: (t, c) for n, t, c in D.SECCIONES[(cod, ver)]}
     d.h1("1. Objetivo, alcance y usuarios")
     if lleno:
@@ -198,7 +209,7 @@ def alcance(plantilla, lleno):
         d.p(S[n][1]) if lleno else d.guia(guia)
     d.h2("3.7 Exclusiones del alcance")
     if lleno:
-        d.p(S["9"][1] + " Justificación: los proyectos de investigación solo usan datos anonimizados conforme a la GT.PS4-001; si alguno requiere PII identificable se incorporará en la siguiente revisión.")
+        d.p(S["9"][1] + " Justificación: en esos proyectos la finalidad y los medios del tratamiento los fija la entidad financiadora; la UNSA evalúa la corresponsabilidad en cada convenio y, si trata datos por su cuenta, el proyecto entra al alcance como encargo (controles A.2). La investigación con fondos institucionales sí está incluida (M3).")
     else:
         d.guia("Elementos excluidos y su justificación; la exclusión no puede afectar la capacidad de cumplir los requisitos de privacidad")
     d.h2("3.8 Interfaces y dependencias")
@@ -214,7 +225,7 @@ def alcance(plantilla, lleno):
               ["Cantidad de tratamientos de datos personales detectados fuera del alcance definido (inventario de G6 vs. alcance)",
                "Hallazgos de auditoría interna relacionados con límites del alcance poco claros",
                "Cambios en el Mapa de Procesos, sedes o sistemas no reflejados en el alcance dentro de 60 días"],
-              nom if lleno else "[nombre]")
+              nom if lleno else "[cargo]")
     if lleno:
         d.p(NOTA, italic=True)
     d.pie(cod if lleno else "LIN.P<proceso>-NNN", ver if lleno else "x.yy", "Público" if lleno else "[clasificación]")
@@ -226,8 +237,9 @@ def procedimiento(plantilla, lleno):
     cod, ver, fecha = "DIR.PS5-002", "2.00", "2026-11-30"
     nom, cargo = nombre("jefe.um")
     d = Doc(plantilla, "Procedimiento de control de la información documentada del PIMS", "INTERNO" if lleno else "[nivel de confidencialidad]",
-            cod if lleno else "DIR.P<proceso>-NNN", ver if lleno else "[x.yy]", fecha if lleno else "[fecha]", nom if lleno else "[cargo / nombre]",
-            historial(cod) if lleno else [("[fecha]", "[x.yy]", "[cargo]", "[resumen del cambio]")])
+            cod if lleno else "DIR.P<proceso>-NNN", ver if lleno else "[x.yy]", fecha if lleno else "[fecha]", nom if lleno else "[cargo]",
+            historial(cod) if lleno else [("[fecha]", "[x.yy]", "[cargo]", "[resumen del cambio]")],
+            aprobado_por(cod, ver) if lleno else "[órgano que aprueba (resolución)]")
     X = (lambda t, g: d.p(t) if lleno else d.guia(g))
     d.h1("1. Objetivo, alcance y usuarios")
     X("Establecer cómo se crea, aprueba, codifica, distribuye, revisa, conserva y da de baja la información documentada del PIMS de la UNSA, incluidos los registros y los contratos de encargo de tratamiento (DPA).",
@@ -264,7 +276,7 @@ def procedimiento(plantilla, lleno):
                 [("[nombre]", "[ubicación]", "[cargo]", "[controles]", "[retención]")])
     d.validez("30/11/2028" if lleno else "[fecha]", cargo if lleno else "[cargo]",
               ["Porcentaje de documentos vencidos sobre el total de la lista maestra", "Tiempo medio de aprobación de una nueva versión",
-               "Número de no conformidades de auditoría sobre información documentada"], nom if lleno else "[nombre]", meses=24)
+               "Número de no conformidades de auditoría sobre información documentada"], nom if lleno else "[cargo]", meses=24)
     if lleno:
         d.p(NOTA, italic=True)
     d.pie(cod if lleno else "DIR.P<proceso>-NNN", ver if lleno else "x.yy", "Interno" if lleno else "[clasificación]")
@@ -289,7 +301,8 @@ CLAUSULAS = [
 def modelo_dpa(plantilla):
     cod, ver, fecha = "DIR.PS1-001-F01", "1.00", "2025-09-22"
     nom, cargo = nombre("jefe.abastecimiento")
-    d = Doc(plantilla, "Modelo de cláusulas de encargo de tratamiento de datos personales (DPA)", "INTERNO", cod, ver, fecha, nom, historial(cod))
+    d = Doc(plantilla, "Modelo de cláusulas de encargo de tratamiento de datos personales (DPA)", "INTERNO", cod, ver, fecha, nom, historial(cod),
+            aprobado_por(cod, ver))
     d.h1("1. Objetivo, alcance y usuarios")
     d.p("Cláusulas mínimas que debe incluir todo contrato u orden de servicio en que un proveedor trate datos personales por cuenta de la UNSA (DIR.PS1-001 v2.00). El agente G5 audita cada contrato contra estas cláusulas y los 26 controles de ISO/IEC 27701:2025; el DPO y la Oficina de Asesoría Jurídica aprueban en ese orden.")
     d.h1("2. Documentos de referencia")
@@ -351,7 +364,7 @@ def r01():
         apr = [v for v in d["versiones"] if v[4] == "A"]
         ult = d["versiones"][-1]
         prox = mas_meses(apr[-1][1], d["revision"])
-        filas.append((D.TIPOS[d["tipo"]], c, apr[-1][0], D.USUARIOS[d["responsable"]][3], apr[0][2], apr[0][1],
+        filas.append((D.TIPOS[d["tipo"]], c, apr[-1][0], D.USUARIOS[d["responsable"]][1], apr[0][2], apr[0][1],
                       apr[-1][2] if len(apr) > 1 else "", apr[-1][1] if len(apr) > 1 else "", "", "",
                       d["nombre"], d["proceso"], D.SEDE_NOMBRE[d["sede"]], d["clasificacion"].capitalize(), prox,
                       "En revisión (v" + ult[0] + ")" if ult[4] == "R" else "Vigente", " ".join(nombre(d["responsable"])[0:1])))
@@ -367,7 +380,8 @@ def r02():
     cambios = [("3. Procesos", "Se agregan grados y títulos, videovigilancia y atención de derechos ARCO", "3.00", "2025-10-27"),
                ("7. Rol frente a los datos", "La UNSA también actúa como encargada (MINEDU, SUNEDU): aplica controles A.2", "3.00", "2025-10-27"),
                ("3. Procesos / 5. Ubicaciones", "Procesos según Mapa de Procesos 2026; se incluye la filial El Pedregal", "3.10", "2026-05-18"),
-               ("9. Exclusiones", "Se retira la exclusión de la filial El Pedregal", "3.10", "2026-05-18")]
+               ("3. Procesos / 4. Unidades", "Se incluyen la Escuela de Posgrado y M3 Gestión de la Investigación (fondos institucionales)", "3.10", "2026-05-18"),
+               ("9. Exclusiones", "Se retiran El Pedregal y la Escuela de Posgrado; queda solo la investigación con financiamiento externo", "3.10", "2026-05-18")]
     resp = nombre("oficial.datos")[0]
     hoja(AQUI / "registros/R02_Control_de_cambios.xlsx", "Hoja de control de cambios — LIN.PS4-001 Alcance del PIMS", "DIR.PS5-002-F02",
          ["Sección", "Descripción del cambio", "Versión", "Fecha", "Responsable"], [c + (resp,) for c in cambios],
@@ -410,11 +424,11 @@ def r05():
     por_estado = {}
     for r in m["responsables"]:
         por_estado.setdefault(r["estado"], r)
-    filas = [(r["responsable"], r["cargo"], {"no_hizo_nada": "No hizo nada", "a_medias": "A medias", "por_vencer": "Por vencer", "cumplio": "Cumplió"}[r["estado"]],
+    filas = [(r["cargo"], r["correo"], {"no_hizo_nada": "No hizo nada", "a_medias": "A medias", "por_vencer": "Por vencer", "cumplio": "Cumplió"}[r["estado"]],
               ", ".join(p["codigo"] for p in r["pendientes"]) or "—", r["cita"]["fecha"], r["cita"]["hora"], r["cita"]["modalidad"], r["plazo"] or "—", r["accion"])
              for r in por_estado.values()]
     hoja(AQUI / "registros/R05_Citaciones.xlsx", f"Registro de citaciones por vencimiento — corte {m['fecha_corte']}", "DIR.PS5-002-F03",
-         ["Responsable", "Cargo", "Estado", "Pendientes", "Fecha", "Hora", "Modalidad", "Plazo", "Acción"], filas,
+         ["Responsable (cargo)", "Usuario", "Estado", "Pendientes", "Fecha", "Hora", "Modalidad", "Plazo", "Acción"], filas,
          [f"Un responsable por estado. Resumen del día: {m['resumen']}. Salida real de la acción «citaciones» del agente G5; no se envían correos."])
 
 

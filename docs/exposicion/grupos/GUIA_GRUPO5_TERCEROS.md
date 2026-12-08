@@ -10,14 +10,15 @@ Tiempo sugerido: **7–8 min**. Aclarar el nombre: en su código el agente se ll
 `docs/entregables/grupo5/00_definiciones.md`.
 
 **Cómo está hecho.** `POST /webhook/pims/documental {accion, entrada}` (flujo n8n nuevo, 16.º) → Execute Command →
-`pims-gestion-documental/scripts/documental.py` → PostgreSQL con el rol **de solo lectura** `agente_g5_lectura`.
+`pims-gestion-documental/scripts/documental.py` → PostgreSQL con el rol `agente7` (lee todo el PIMS; escribe solo sus
+tablas de terceros/DPA y los sobres del G3). Con `G5_BD_ESCRIBIR=false` usa el rol de solo lectura `agente_g5_lectura`.
 Tablas propias `g5_*` (1:1 con `core_document` / `core_documentversion` / `core_dpacontract`) porque Gestitel no tiene
-fecha de revisión ni sede; la situación (vencido / por vencer / al día) se **calcula** en vistas con `current_date`.
+fecha de revisión ni sede (migración `007_g5_gestion_documental.sql`); la situación (vencido / por vencer / al día) se **calcula** en vistas con `current_date`.
 Datos: `database/seeds/g5_0*.sql`, generados por `database/seeds/g5/generar_seeds.py` (35 documentos, 59 versiones,
 26 terceros, 32 contratos, 29 evaluaciones con 26 controles cada una, aprobaciones DPO → Legal).
 
 **Demo 1 (consulta compleja).** Pestaña «Gestión documental» → «Comparar versiones» `LIN.PS4-001` 2.00 → 3.10: 9 secciones
-cambiadas, palabra por palabra, con la resolución de cada versión. También «Vigencias» filtrando *Filial Camaná*.
+cambiadas, palabra por palabra, con la resolución de cada versión. También «Vigencias» filtrando *Camaná* (PT.PM1-002 y C-2025-015 vencidos). Cifras: `docs/entregables/grupo5/preguntas_demo.md`.
 
 **Demo 2 (acción operativa, tool calling).** «Preguntar»: *«¿A quién hay que citar mañana?»* → el agente elige la
 herramienta `citaciones` → 5 citaciones presenciales 08:00 (no hicieron nada), 5 recordatorios 10:00 (a medias),
@@ -60,7 +61,10 @@ Por configuración del propio agente: `datos/config_modelo.json` con proveedor `
 Trae un patrón ejemplar: `agente7_terceros_dpa.sql` (6 tablas, 5 vistas, funciones) y `roles_agente7.sql` (rol que lee todo el PIMS y escribe solo en sus tablas). Sirvió de modelo para los roles de los demás agentes. **En la plataforma está activa:** al auditar, el expediente se guarda en Gestitel (evaluación, 26 controles, contrato y tercero) además de los archivos del agente; verificado con una auditoría real. Las consultas, renovaciones y el chat todavía leen de archivos, como indica el propio grupo.
 
 ## 12. Otros agentes
-G3 le enviaría `notificar_destinatarios`, pero **este agente aún no recibe handoffs**. `pims/organizaciones` entrega terceros sin DPA evaluado (útil para G6). Cada expediente guarda el hash del contrato (útil para G4).
+G3 le envía `notificar_destinatarios` (A.1.3.8): la acción `recibir_handoff` verifica el SHA-256 del sobre, cruza los
+sistemas con sus terceros y contratos DPA vigentes, y lo deja en `g5_handoff_recibido` como `pendiente_humano` con un
+borrador de comunicación (subpestaña «Sobres del G3»). Falta que el orquestador entregue el sobre a
+`pims/documental` (`accion: recibir_handoff`); mientras tanto se carga a mano desde la página. `pims/organizaciones` entrega terceros sin DPA evaluado (útil para G6). Cada expediente guarda el hash del contrato (útil para G4).
 
 ## 13. Problemas y soluciones
 - Rutas absolutas dentro de los flujos → se regeneran con su `instalar_flujos.py --importar` dentro del contenedor.

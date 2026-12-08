@@ -22,7 +22,8 @@ spec.loader.exec_module(doc)
 @pytest.mark.parametrize("pregunta,herramienta,arg", [
     ("¿Qué cambió en el alcance entre la versión 2.00 y la 3.10?", "comparar", {"codigo": "LIN.PS4-001", "desde": "2.00", "hasta": "3.10"}),
     ("¿A quién hay que citar mañana?", "citaciones", {}),
-    ("¿Qué documentos de la filial Camaná están vencidos?", "vigencias", {"sede": "CAMANA", "situacion": "vencido"}),
+    ("¿Qué documentos de la filial Camaná están vencidos?", "vigencias", {"sede": "Camaná", "situacion": "vencido"}),
+    ("¿Qué vence en El Pedregal?", "vigencias", {"sede": "El Pedregal"}),
     ("Muéstrame la ficha de DIR.PS5-002", "consultar", {"codigo": "DIR.PS5-002"}),
     ("¿Qué requisitos de la ISO no tienen evidencia?", "cobertura", {}),
     ("Dame la lista maestra", "lista_maestra", {}),
@@ -138,3 +139,82 @@ def test_n8n_flow_whitelists_the_same_actions():
     f = F.flujo_documental()
     assert any(n["type"] == "n8n-nodes-base.webhook" and n["parameters"]["path"] == "pims/documental" for n in f.nodos)
     assert F.IDS["documental"] in __import__("instalar_flujos").IDS
+
+
+# ------------------------------------------------------------------ common Grupo B labels and identities
+@pytest.mark.parametrize("entrada,sede", [("CAMANA", "Camaná"), ("camaná", "Camaná"), ("CAM", "Camaná"), ("Filial Camaná", "Camaná"),
+                                         ("PEDREGAL", "El Pedregal"), ("Majes", "El Pedregal"), ("central", "Central"),
+                                         ("Institucional", "Institucional"), (None, None), ("", None)])
+def test_sede_accepts_old_codes_and_g6_codes(entrada, sede):
+    assert doc.norm_sede(entrada) == sede
+
+
+def test_unknown_sede_is_rejected():
+    with pytest.raises(ValueError):
+        doc.norm_sede("Lima")
+
+
+def test_data_uses_common_sede_labels_and_g5_users_without_person_names():
+    assert set(D.SEDES) == {"Institucional", "Central", "Camaná", "Mollendo", "El Pedregal"}
+    assert all(d["sede"] in D.SEDES for d in D.DOCUMENTOS) and all(t[7] in D.SEDES for t in D.TERCEROS.values())
+    sql = G.seed_usuarios()
+    usernames = __import__("re").findall(r"SELECT '!', false, '([^']+)'", sql)
+    assert usernames and all(u.startswith("g5.") for u in usernames)
+    assert "is_staff, is_active" in sql and ", false, false, '2019-10-01" in sql          # inactive, fixed date
+    assert all(len(v) == 3 for v in D.USUARIOS.values())                                # (cargo, unidad, sede)
+
+
+def test_seeds_carry_only_data_and_never_now():
+    for fn in (G.seed_usuarios, G.seed_documentos, G.seed_terceros):
+        sql = fn()
+        assert "CREATE TABLE" not in sql and "CREATE OR REPLACE VIEW" not in sql and "GRANT" not in sql, fn.__name__
+        assert "now()" not in sql.replace("(nunca now())", ""), fn.__name__
+    mig = (RAIZ / "database/migrations/007_g5_gestion_documental.sql").read_text(encoding="utf-8")
+    for t in ("g5_document_control", "g5_documentversion_detail", "g5_documentversion_section", "g5_handoff_recibido",
+              "g5_mapa_sistema_tercero", "v_g5_vigencia_documentos", "v_g5_versiones"):
+        assert t in mig
+    assert "ALTER TABLE demo.core_" not in mig                                         # professor's tables untouched
+    ext = (RAIZ / "agents/Agente_terceros_dpa-Grupo5/bd/agente7_terceros_dpa.sql").read_text(encoding="utf-8")
+    assert "g5_contract_control" in ext and "v_g5_vigencia_contratos" in ext
+
+
+# ------------------------------------------------------------------ receiver G3 -> G5 (A.1.3.8)
+def _g3_envelope():
+    """An envelope built by the G3 producer itself (agents/Agente_derechos_dsar-Grupo3/src/dsar/storage/handoffs.py)."""
+    spec_g3 = importlib.util.spec_from_file_location(
+        "g3_handoffs", RAIZ / "agents/Agente_derechos_dsar-Grupo3/src/dsar/storage/handoffs.py")
+    g3 = importlib.util.module_from_spec(spec_g3)
+    spec_g3.loader.exec_module(g3)
+    return g3.envelope({"case_id": "DSAR-2026-0042"}, "terceros", "A.1.3.8", "notificar_destinatarios",
+                       {"rights": ["erasure"], "source_systems": ["crm-demo", "hris-demo", "sistema-x"],
+                        "fields": ["correo", "telefono"], "note": "Identificar destinatarios"},
+                       requires_hitl=True, created_at="2026-12-08T10:00:00-05:00")
+
+
+def test_receiver_hash_matches_the_g3_producer():
+    sobre = _g3_envelope()
+    assert doc.hash_sobre(sobre) == sobre["sha256"]
+    assert doc.validar_sobre(sobre) == ["crm-demo", "hris-demo", "sistema-x"]
+
+
+def test_receiver_rejects_tampered_or_foreign_envelopes():
+    sobre = _g3_envelope()
+    alterado = dict(sobre, payload=dict(sobre["payload"], source_systems=["crm-demo"]))
+    with pytest.raises(ValueError, match="SHA-256"):
+        doc.validar_sobre(alterado)
+    with pytest.raises(ValueError, match="solo acepta"):
+        doc.validar_sobre(dict(sobre, to_agent="evidencia"))
+    with pytest.raises(ValueError, match="incompleto"):
+        doc.validar_sobre({"from_agent": "dsar"})
+
+
+def test_receiver_draft_never_sends_and_lists_processors():
+    sobre = _g3_envelope()
+    md = doc.borrador_comunicacion(sobre, [{"source_system": "crm-demo", "tercero_codigo": "TER-008", "tercero": "Contacto Total S.A.C.",
+                                           "contrato": None, "sede": None, "situacion": None, "responsable": None}])
+    assert "DSAR-2026-0042" in md and "Contacto Total" in md and "sin contrato vigente" in md and "No se ha enviado nada" in md
+
+
+def test_every_mapped_system_points_to_a_known_processor():
+    assert {"crm-demo", "benefits-demo", "hris-demo"} <= set(D.MAPA_SISTEMAS)          # what G3 queries
+    assert all(t in D.TERCEROS for filas in D.MAPA_SISTEMAS.values() for t, _ in filas)
