@@ -2,6 +2,13 @@
 // Human decisions (G3 verify/decide, G5 DPO/Legal approval, G8 action approval) are intentionally NOT offered here.
 const list = (t) => String(t || '').split(',').map((x) => x.trim()).filter(Boolean);
 const ORG = { name: 'organizacion', label: 'Organización (datos de demostración)', type: 'text', demo: 'UNSA-DEMO' };
+const ROPA = [ORG,
+  {name:'desde', label:'Año inicial',type:'text',demo:'2024'},
+  {name:'hasta', label:'Año final',type:'text',demo:'2026'},
+  {name:'sede', label:'Sede (vacío incluye las cuatro)',type:'select',options:['','Central','Camaná','Mollendo','El Pedregal']},
+  {name:'corte',label:'Fecha de corte',type:'date',demo:'2026-12-06'},
+  {name:'estado',label:'Estado de revisión',type:'select',options:['todos','atrasado','a_medias','al_dia','en_plazo'],demo:'todos'}];
+const ropaInput = v => ({...v,desde:Number(v.desde),hasta:Number(v.hasta)});
 const SRC = [ORG,
   { name: 'sistema', label: 'Sistema', type: 'text', demo: 'Matrícula' },
   { name: 'contenido', label: 'Esquema de la fuente (CSV con cabecera; use datos ficticios)', type: 'textarea', demo: 'nombre_completo,dni,correo_institucional,fecha_nacimiento\nPersona de prueba,00000000,ejemplo@example.invalid,2000-01-01' },
@@ -111,9 +118,11 @@ export const AGENTS = {
     ],
   },
   inventario: {
-    route: '/agentes/inventario', title: 'Inventario de datos', group: 6,
+    route: '/agentes/inventario', title: 'PII Process · Inventario y ROPA', group: 6,
     about: 'Registra activos de datos personales, clasifica campos y prepara el mapa de tratamientos. Motor de reglas locales, sin modelo: no guarda los valores de los datos, solo nombres de campos, ubicaciones y hashes. Todo queda pendiente de validación humana.',
     actions: [
+      { id:'historico_ropa',label:'Histórico ROPA',fields:ROPA,build:ropaInput },
+      { id:'redactar_recordatorios',label:'Redactar recordatorios',fields:ROPA,build:ropaInput },
       { id: 'analizar', label: 'Analizar sin guardar', fields: SRC, build: (v) => srcReq(v) },
       { id: 'registrar_activos', label: 'Registrar activos', fields: SRC, build: (v) => srcReq(v) },
       { id: 'consultar_inventario', label: 'Inventario guardado', fields: [ORG], build: (v) => ({ organizacion: v.organizacion }) },

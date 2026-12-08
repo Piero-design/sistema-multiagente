@@ -1,71 +1,160 @@
-"""Persistencia aislada del Grupo 6; no crea ni presupone tablas comunes."""
-from __future__ import annotations
+"""Inventario y revisiones de metadatos en el PostgreSQL compartido."""
 
-import json
-import sqlite3
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
+from collections import Counter
+import os
+import psycopg
+from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
-from .domain import normalizar
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS inv6_assets (
-    id TEXT PRIMARY KEY, organizacion TEXT NOT NULL, sistema_normalizado TEXT NOT NULL,
-    revision_sha256 TEXT NOT NULL, documento TEXT NOT NULL, actualizado_en TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS inv6_org ON inv6_assets(organizacion, sistema_normalizado);
-CREATE TABLE IF NOT EXISTS inv6_revisions (
-    activo_id TEXT NOT NULL, revision_sha256 TEXT NOT NULL, documento TEXT NOT NULL,
-    creado_en TEXT NOT NULL, PRIMARY KEY(activo_id, revision_sha256)
-);
-"""
+from .domain import analizar_fuentes, normalizar
+from .models import Fuente
 
 
 class Repository:
-    def __init__(self, path: Path | str):
-        self.path = Path(path)
+    def __init__(self, dsn=None):
+        self.dsn = dsn
 
-    def guardar(self, assets: list[dict[str, Any]]) -> dict[str, int]:
-        if not assets:
-            return {"creados": 0, "actualizados": 0, "sin_cambios": 0}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+    def connect(self):
+        # libpq reads PGHOST, PGPORT, PGDATABASE, PGUSER and PGPASSWORD.
+        return psycopg.connect(self.dsn or "", connect_timeout=5, row_factory=dict_row)
+
+    def guardar(self, assets):
         stats = {"creados": 0, "actualizados": 0, "sin_cambios": 0}
-        connection = sqlite3.connect(self.path, timeout=5)
-        try:
-            connection.executescript(SCHEMA)
-            with connection:
-                connection.execute("BEGIN IMMEDIATE")
-                for asset in assets:
-                    old = connection.execute("SELECT revision_sha256 FROM inv6_assets WHERE id = ?", (asset["id"],)).fetchone()
-                    if old and old[0] == asset["revision_sha256"]:
-                        stats["sin_cambios"] += 1
-                        continue
-                    now = datetime.now(timezone.utc).isoformat()
-                    document = json.dumps(asset, ensure_ascii=False, sort_keys=True)
-                    connection.execute("""INSERT INTO inv6_assets VALUES (?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(id) DO UPDATE SET sistema_normalizado=excluded.sistema_normalizado,
-                        revision_sha256=excluded.revision_sha256, documento=excluded.documento,
-                        actualizado_en=excluded.actualizado_en""",
-                        (asset["id"], asset["organizacion"], normalizar(asset["sistema"]), asset["revision_sha256"], document, now))
-                    connection.execute("INSERT OR IGNORE INTO inv6_revisions VALUES (?, ?, ?, ?)",
-                                       (asset["id"], asset["revision_sha256"], document, now))
-                    stats["actualizados" if old else "creados"] += 1
-            return stats
-        finally:
-            connection.close()
+        with self.connect() as db:
+            for asset in sorted(assets, key=lambda item: item["id"]):
+                key = asset["id"]
+                db.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended(%s,0))", (key,)
+                )
+                old = db.execute(
+                    "SELECT asset_id,documento FROM demo.g6_inventory WHERE asset_key=%s",
+                    (key,),
+                ).fetchone()
+                if (
+                    old
+                    and old["documento"]["revision_sha256"] == asset["revision_sha256"]
+                ):
+                    stats["sin_cambios"] += 1
+                    continue
+                context = asset["contexto"]
+                categories = Jsonb(
+                    sorted({field["categoria"] for field in asset["campos"]})
+                )
+                name = asset["fuente"]["nombre"][:150]
+                owner = str(context["responsable"]["valor"])[:150]
+                purpose = context["finalidad"]["valor"]
+                if old:
+                    asset_id = old["asset_id"]
+                    db.execute(
+                        """UPDATE demo.core_asset SET updated_at=now(),name=%s,owner=%s,purpose=%s,
+                                  data_categories=%s WHERE id=%s""",
+                        (name, owner, purpose, categories, asset_id),
+                    )
+                else:
+                    row = db.execute(
+                        """INSERT INTO demo.core_asset(created_at,updated_at,is_deleted,code,name,owner,purpose,
+                        is_data_asset,weight_confidentiality,weight_integrity,weight_availability,data_categories,pii_controls,
+                        third_party_transfer,national_transfers,cross_border_flow,international_flows,cid_method,created_by_id)
+                        VALUES(now(),now(),false,%s,%s,%s,%s,true,0,0,0,%s,'[]',false,'[]',false,'[]','M',
+                        (SELECT id FROM demo.g6_author)) RETURNING id""",
+                        (key, name, owner, purpose, categories),
+                    ).fetchone()
+                    asset_id = row["id"]
+                db.execute(
+                    """INSERT INTO demo.g6_inventory(asset_key,asset_id,organizacion,sistema,documento)
+                    VALUES(%s,%s,%s,%s,%s) ON CONFLICT(asset_key) DO UPDATE SET documento=excluded.documento""",
+                    (
+                        key,
+                        asset_id,
+                        asset["organizacion"],
+                        normalizar(asset["sistema"]),
+                        Jsonb(asset),
+                    ),
+                )
+                db.execute(
+                    "INSERT INTO demo.g6_revision(asset_key,sha256,documento) VALUES(%s,%s,%s) ON CONFLICT DO NOTHING",
+                    (key, asset["revision_sha256"], Jsonb(asset)),
+                )
+                stats["actualizados" if old else "creados"] += 1
+        return stats
 
-    def consultar(self, organizacion: str, sistema: str | None = None) -> list[dict[str, Any]]:
-        if not self.path.exists():
-            return []
-        # read-only: una consulta no crea tablas ni modifica una base de terceros.
-        connection = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
-        try:
-            query, params = "SELECT documento FROM inv6_assets WHERE organizacion = ?", [organizacion]
-            if sistema:
-                query += " AND sistema_normalizado = ?"
-                params.append(normalizar(sistema))
-            rows = connection.execute(query + " ORDER BY id", params).fetchall()
-            return [json.loads(row[0]) for row in rows]
-        finally:
-            connection.close()
+    def consultar(self, organizacion, sistema=None):
+        with self.connect() as db:
+            docs = [
+                r["documento"]
+                for r in db.execute(
+                    """SELECT documento FROM demo.g6_inventory
+                 WHERE organizacion=%s AND (%s='' OR sistema=%s) ORDER BY asset_key""",
+                    (
+                        organizacion,
+                        normalizar(sistema or ""),
+                        normalizar(sistema or ""),
+                    ),
+                )
+            ]
+            if organizacion == "UNSA-DEMO":
+                for r in db.execute(
+                    "SELECT * FROM demo.g6_catalogo ORDER BY activo_codigo"
+                ):
+                    if sistema and normalizar(r["proceso"]) != normalizar(sistema):
+                        continue
+                    source = Fuente(
+                        id=r["activo_codigo"],
+                        nombre=r["activo"],
+                        sistema=r["proceso"],
+                        formato="campos",
+                        campos=r["campos"],
+                        contexto={
+                            "finalidad": r["finalidad"],
+                            "responsable": r["responsable"],
+                        },
+                    )
+                    asset = analizar_fuentes(organizacion, [source])["activos"][0]
+                    docs.append(
+                        {
+                            **asset,
+                            "gestitel": {
+                                "activo_id": r["activo_id"],
+                                "activo_codigo": r["activo_codigo"],
+                                "proceso_id": r["proceso_id"],
+                                "proceso_codigo": r["proceso_codigo"],
+                                "sede": r["sede"],
+                            },
+                        }
+                    )
+        return docs
+
+    def historico(self, req):
+        with self.connect() as db:
+            rows = db.execute(
+                """SELECT c.proceso_id,c.proceso_codigo,c.activo_id,c.activo_codigo,c.proceso,
+                r.sede,r.anio,r.operation_id,o.description AS registro,o.responsible AS responsable,r.correo,
+                CASE WHEN r.entrega_completa<=%(corte)s THEN 'al_dia'
+                     WHEN r.entrega_parcial<=%(corte)s THEN 'a_medias'
+                     WHEN r.vence<%(corte)s THEN 'atrasado' ELSE 'en_plazo' END AS estado
+                FROM demo.g6_review r JOIN demo.core_personaldataoperation o ON o.id=r.operation_id
+                JOIN demo.core_personaldataimpactassessment i ON i.id=o.assessment_id
+                JOIN demo.g6_catalogo c ON c.activo_id=i.asset_id
+                WHERE %(org)s='UNSA-DEMO' AND r.anio BETWEEN %(desde)s AND %(hasta)s
+                 AND o.occurred_at < ((%(corte)s::date+1)::timestamp AT TIME ZONE 'America/Lima')
+                 AND (%(sede)s='' OR c.sede=%(sede)s) ORDER BY r.anio,c.activo_codigo""",
+                {
+                    "org": req.organizacion,
+                    "desde": req.desde,
+                    "hasta": req.hasta,
+                    "sede": req.sede,
+                    "corte": req.corte,
+                },
+            ).fetchall()
+        rows = [r for r in rows if req.estado == "todos" or r["estado"] == req.estado]
+        years = {}
+        for r in rows:
+            years.setdefault(r["anio"], Counter())[r["estado"]] += 1
+        return {
+            "fuente": "Gestitel · demo.core_personaldataoperation",
+            "sintetico": True,
+            "total": len(rows),
+            "por_anio": years,
+            "registros": rows,
+            "corte": req.corte.isoformat(),
+        }

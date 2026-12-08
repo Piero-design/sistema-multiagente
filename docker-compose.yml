@@ -50,6 +50,7 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
     environment:
+      G6_DB_PASSWORD: ${G6_DB_PASSWORD:-}
       POSTGRES_USER: ${POSTGRES_USER:-gestitel}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gestitel_dev_pw}
       POSTGRES_DB: ${POSTGRES_DB:-gestitel}
@@ -245,8 +246,12 @@ services:
       dockerfile: ../../docker/agents/g6.Dockerfile
     restart: unless-stopped
     environment:
-      INVENTARIO_DB_PATH: /data/inventario.sqlite3     # its own SQLite, in a volume; rule-based engine, no model
-    volumes: [g6data:/data]
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-gestitel}
+      PGUSER: agente_g6
+      PGPASSWORD: ${G6_DB_PASSWORD:-}
+    depends_on:
+      db-init: {condition: service_completed_successfully}
     networks: [internal]
 
   agent-g7:

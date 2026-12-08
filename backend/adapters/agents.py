@@ -381,7 +381,7 @@ class G6(_HttpAdapter):
     responsibility = "Activos de datos, clasificación y registro de tratamientos (motor de reglas, sin modelo)"
     url_env, default_url, health_path = "AGENT_G6_URL", "http://agent-g6:8006", "/api/status"
     ACTIONS = ("analizar", "registrar_activos", "clasificar_datos", "consultar_inventario", "mapear_tratamientos",
-               "confirmar_cobertura", "exportar_evidencia")
+               "confirmar_cobertura", "exportar_evidencia", "historico_ropa", "redactar_recordatorios")
 
     def get_capabilities(self):
         caps = [{"action": a, "description": f"POST /api/ejecutar accion={a}", "input": "contrato del Grupo 6 (organizacion + campos de la accion)"}
@@ -395,7 +395,7 @@ class G6(_HttpAdapter):
         if a == "recibir_handoff":
             r = await _post(f"{self.base}/api/handoffs", params={"organizacion": i["organizacion"]}, json=i["handoff"], timeout=30)
         else:
-            r = await _post(f"{self.base}/api/ejecutar", json={"accion": a, **i}, timeout=60)
+            r = await _post(f"{self.base}/api/ejecutar", json={**i, "accion": a}, timeout=60)
         out = r.json()
         # The agent reports business errors inside its envelope (status: error): surface them as failures.
         if r.status_code >= 400 or out.get("status") == "error":

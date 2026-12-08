@@ -24,6 +24,13 @@ for f in /database/extensions/*.sql; do
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -f "$f"
 done
 
+psql -v ON_ERROR_STOP=1 -q -f /database/roles/06_g6_inventory.sql
+if [ -n "${G6_DB_PASSWORD:-}" ]; then
+  psql -v ON_ERROR_STOP=1 -q -v pw="$G6_DB_PASSWORD" <<'G6SQL'
+SELECT format('ALTER ROLE agente_g6 LOGIN PASSWORD %L', :'pw') \gexec
+G6SQL
+fi
+
 echo "[db-init] roles"
 psql -v ON_ERROR_STOP=1 -q -v schema=demo -f /database/roles/00_agent_roles.sql
 psql -v ON_ERROR_STOP=1 -q -v pw="$ORCHESTRATOR_DB_PASSWORD" <<'SQL'
