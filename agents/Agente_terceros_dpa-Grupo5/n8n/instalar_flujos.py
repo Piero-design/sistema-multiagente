@@ -29,7 +29,7 @@ AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
 IDS = ["PimsLeerArchivos", "PimsGuardarArchi", "PimsModeloIA0000", "PimsClaudeCode00", "PimsCrearCarpeta",
        "PimsBaseDatos000", "PimsAuditar00000", "PimsPerfilar0000", "PimsAprobaciones", "PimsRenovaciones", "PimsConsultas000",
-       "PimsAdministrar0", "PimsPaginaWeb000", "PimsChat00000000", "PimsEliminar0000"]
+       "PimsAdministrar0", "PimsPaginaWeb000", "PimsChat00000000", "PimsEliminar0000", "PimsDocumental00"]
 
 
 def main():

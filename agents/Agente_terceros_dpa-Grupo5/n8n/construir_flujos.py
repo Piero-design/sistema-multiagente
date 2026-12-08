@@ -28,6 +28,7 @@ IDS = {
     "perfilar": "PimsPerfilar0000", "aprobar": "PimsAprobaciones", "renovar": "PimsRenovaciones",
     "consultas": "PimsConsultas000", "admin": "PimsAdministrar0", "pagina": "PimsPaginaWeb000",
     "chat": "PimsChat00000000", "bd": "PimsBaseDatos000", "eliminar": "PimsEliminar0000",
+    "documental": "PimsDocumental00",
 }
 # Credencial Postgres de n8n (rol agente7). La crea n8n/configurar_bd.py con este id fijo.
 CREDENCIAL_BD = {"id": "PimsPostgresBD01", "name": "PIMS Postgres"}
@@ -1651,12 +1652,51 @@ return [{ json: { codigo: 200, respuesta: { ok: true, mensajes: conv ? conv.mens
     return f
 
 
+ACCIONES_DOCUMENTAL = ("vigencias", "consultar", "comparar", "citaciones", "lista_maestra", "cobertura", "asistente",
+                       "recibir_handoff", "handoffs")
+
+
+def flujo_documental():
+    """Gestión Documental del PIMS (ISO/IEC 27701:2025 §7.5): una sola ruta que delega en
+    pims-gestion-documental/scripts/documental.py (lee Gestitel con el rol de solo lectura del contenedor)."""
+    f = Flujo("documental", "PIMS · Gestión documental (vigencias, versiones, citaciones)",
+              "POST /webhook/pims/documental {accion, entrada}. Acciones: " + ", ".join(ACCIONES_DOCUMENTAL) +
+              ". Ejecuta pims-gestion-documental/scripts/documental.py con Execute Command. Solo recibir_handoff escribe "
+              "(registra el sobre del G3 en demo.g5_handoff_recibido); el resto lee.")
+    f.webhook("Webhook documental", (0, 0), "POST", "pims/documental")
+    f.code("Comando", (220, 0), r"""
+const ACCIONES = __ACCIONES__;
+const b = $input.first().json.body || {};
+const accion = String(b.accion || '');
+if (!ACCIONES.includes(accion)) return [{ json: { invalido: true, codigo: 400,
+  respuesta: { ok: false, error: `Acción no válida: '${accion}'. Use: ${ACCIONES.join(', ')}` } } }];
+// %-encoding sin comillas ni '!': el argumento no puede romper la línea de comando
+const arg = encodeURIComponent(JSON.stringify(b.entrada || {})).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+return [{ json: { comando: `python3 "${R('pims-gestion-documental', 'scripts', 'documental.py')}" ${accion} "${arg}"` } }];
+""".replace("__ACCIONES__", json.dumps(list(ACCIONES_DOCUMENTAL))))
+    f.si("¿Válida?", (440, 0), "={{ !$json.invalido }}")
+    f.nodo("Ejecutar documental", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ $json.comando }}"},
+           (660, -100), onError="continueRegularOutput")
+    f.code("Resultado", (880, -100), r"""
+const j = $input.first().json;
+let r = { ok: false, error: j.error ? String(j.error.message || j.error) : (j.stderr || 'sin salida') };
+try { if (j.stdout) r = JSON.parse(j.stdout); } catch (e) { r = { ok: false, error: 'Salida no válida: ' + String(j.stdout).slice(0, 300) }; }
+return [{ json: { codigo: r.ok ? 200 : 422, respuesta: r } }];
+""")
+    f.responder("Responder", (1100, 0))
+    f.cadena("Webhook documental", "Comando", "¿Válida?")
+    f.unir("¿Válida?", "Ejecutar documental", 0)
+    f.unir("¿Válida?", "Responder", 1)
+    f.cadena("Ejecutar documental", "Resultado", "Responder")
+    return f
+
+
 FLUJOS = [flujo_leer, flujo_guardar, flujo_claude, flujo_carpetas, flujo_modelo, flujo_bd, flujo_auditar,
           flujo_perfilar, flujo_aprobar, flujo_renovar, flujo_consultas, flujo_admin, flujo_pagina, flujo_chat,
-          flujo_eliminar]
+          flujo_eliminar, flujo_documental]
 ORDEN_ARCHIVO = {"leer": "01", "guardar": "02", "claude": "03", "carpetas": "04", "modelo": "05", "bd": "06", "auditar": "10",
                  "perfilar": "11", "aprobar": "12", "renovar": "13", "consultas": "20", "admin": "21", "pagina": "30", "chat": "14",
-                 "eliminar": "22"}
+                 "eliminar": "22", "documental": "15"}
 
 
 def main():
