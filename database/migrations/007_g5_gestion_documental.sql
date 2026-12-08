@@ -15,6 +15,26 @@
 
 BEGIN;
 
+-- Bases cargadas con la versión previa del G5 (seeds que creaban estas tablas con las sedes en mayúsculas: CAMANA,
+-- PEDREGAL...): sus CHECK rechazarían los seeds actuales y db-init fallaría. Solo contienen datos de los seeds, así que
+-- se recrean (la extensión vuelve a crear g5_contract_control y los seeds los rellenan). En una base nueva no hace nada.
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['g5_document_control', 'g5_contract_control'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_constraint
+                WHERE conrelid = to_regclass('demo.' || t) AND contype = 'c'
+                  AND pg_get_constraintdef(oid) LIKE '%CAMANA%') THEN
+      RAISE NOTICE 'g5: recreando demo.% (sedes de la versión anterior)', t;
+      EXECUTE format('DROP TABLE demo.%I CASCADE', t);
+      IF t = 'g5_document_control' THEN
+        DROP TABLE IF EXISTS demo.g5_documentversion_detail CASCADE;
+        DROP TABLE IF EXISTS demo.g5_documentversion_section CASCADE;
+      END IF;
+    END IF;
+  END LOOP;
+END $$;
+
 CREATE TABLE IF NOT EXISTS demo.g5_document_control (
     document_id            bigint PRIMARY KEY REFERENCES demo.core_document(id) ON DELETE CASCADE,
     tipo_normativo         varchar(5)   NOT NULL,                 -- DIR GT INS LIN MN PT RG POL PLN FOR

@@ -190,15 +190,26 @@ def _psql(sql):
     return r.stdout.strip()
 
 
-def test_g5_does_not_change_the_professors_database_and_keeps_audits_in_files():
-    # By default G5 creates no tables (its extension is opt-in: G5_BD_EXTENSION=true) and stores audits as files.
-    assert _psql("select count(*) from information_schema.tables where table_schema='demo' "
-                 "and (table_name like 'core_dpa%' or table_name='core_thirdparty')") == "0"
+def test_g5_writes_only_its_own_tables_and_keeps_audits_in_files():
+    # Issue #9: G5's terceros/DPA extension is on by default (G5_BD_EXTENSION=true) and the agent writes as agente7.
+    # It adds its own tables (core_thirdparty, core_dpa*, g5_*) without altering the professor's tables.
+    assert int(_psql("select count(*) from information_schema.tables where table_schema='demo' "
+                     "and (table_name like 'core_dpa%' or table_name='core_thirdparty')")) >= 6
+    before = int(_psql("select count(*) from demo.core_dpaassessment"))
     o = out(run("terceros", "auditar", {"organizacion": "unsa", "contrato_texto": DEMO_CONTRACT}, wait=420))
-    assert o["estado"] == "terminado" and o.get("bd") is None          # nothing written to the database
-    det = o["expediente"]                                              # the file-based expediente, ready to download
+    assert o["estado"] == "terminado" and o.get("bd") == "guardado"   # the audit is persisted in Gestitel ...
+    assert int(_psql("select count(*) from demo.core_dpaassessment")) == before + 1
+    det = o["expediente"]                                              # ... and still kept as a downloadable file
     assert len(det["resultado"]["controles"]) == 26 and det["informe"]
     assert det["resultado"]["aprobacion"]["estado"] == "Pendiente DPO"
+    # agente7 cannot touch the documents (core_document is loaded only by the seed)
+    probe = ("import os, psycopg2\n"
+             "cx = psycopg2.connect(host=os.environ['G5_DB_HOST'], dbname=os.environ['G5_DB_NAME'],\n"
+             "                      user=os.environ['G5_DB_USER'], password=os.environ['G5_DB_PASSWORD'])\n"
+             "cx.cursor().execute('delete from demo.core_document')\n")
+    r = subprocess.run(["docker", "compose", "exec", "-T", "agent-g5", "python3", "-c", probe],
+                       capture_output=True, text=True, timeout=60)
+    assert "permission denied" in (r.stderr + r.stdout).lower()
 
 
 def test_g5_can_use_the_professors_database_as_read_only_context():
