@@ -1,26 +1,43 @@
 """Análisis puro (sin BD) de solicitudes ARCO y consentimientos: plazos, revocaciones y alertas.
 
-Los plazos se cuentan en días hábiles (lunes a viernes); sin feriados por ser histórico.
+Los plazos se cuentan en días hábiles: lunes a viernes sin los feriados nacionales del perfil PE-LEY29733, la
+misma fuente que usan el motor (dsar.core) y el generador de datos (bd/generar_datos_g3.py). Un año sin feriados
+en el perfil se cuenta solo sin fines de semana: el histórico nunca deja de responder por falta de calendario.
 """
 
 from __future__ import annotations
 
+import json
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from typing import Any
 
 from dsar.bd.codes import ABIERTOS, CANAL, DERECHO, ESTADO_ARCO, ESTADO_CONSENT
+from dsar.paths import PROFILES_PATH
+
+PERFIL_PLAZOS = "PE-LEY29733"
 
 
 def _d(v: Any) -> date | None:
     return v.date() if isinstance(v, datetime) else v
 
 
+@lru_cache(maxsize=1)
+def feriados() -> frozenset[str]:
+    perfil = json.loads(PROFILES_PATH.read_text(encoding="utf-8")).get(PERFIL_PLAZOS, {})
+    return frozenset(dia for dias in (perfil.get("holidays") or {}).values() for dia in dias)
+
+
+def es_habil(d: date) -> bool:
+    return d.weekday() < 5 and d.isoformat() not in feriados()
+
+
 def sumar_dias_habiles(inicio: date, n: int) -> date:
     d = inicio
     while n > 0:
         d += timedelta(days=1)
-        if d.weekday() < 5:
+        if es_habil(d):
             n -= 1
     return d
 
@@ -29,7 +46,7 @@ def dias_habiles_entre(desde: date, hasta: date) -> int:
     """Días hábiles transcurridos después de `desde` hasta `hasta` (negativo si hasta < desde)."""
     if hasta < desde:
         return -dias_habiles_entre(hasta, desde)
-    return sum(1 for i in range(1, (hasta - desde).days + 1) if (desde + timedelta(days=i)).weekday() < 5)
+    return sum(1 for i in range(1, (hasta - desde).days + 1) if es_habil(desde + timedelta(days=i)))
 
 
 def _en_rango(f: date | None, desde: date | None, hasta: date | None) -> bool:
