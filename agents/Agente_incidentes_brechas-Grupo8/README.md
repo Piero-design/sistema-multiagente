@@ -96,6 +96,10 @@ Ver [demo/unsa-base/README.md](demo/unsa-base/README.md).
 También puedes invocar un skill por separado, por ejemplo: *"¿Esto es una brecha? Se nos perdió una USB con planillas"* o *"Redacta la notificación a la ANPD del incidente INC-20261011-ransomware-sra"*.
 Los resultados quedan en `salidas/<ID-del-incidente>/`.
 
+### Formato del ingeniero (.md y .docx)
+Cada documento sigue la plantilla en blanco del ingeniero (`docs/plantillas-ingeniero/`): carátula con código, versión y aprobación, historial de modificaciones, secciones 1 a 5 (objetivo, referencias, contenido, gestión de registros, validez) y encabezado y pie con la organización y la confidencialidad. Los códigos (`G8-INC-FIC`, `-SEV`, `-ANPD`, `-TIT`, `-CNSD`, `-CIE`, `-INF` + ID del incidente) y los registros están en `knowledge/codigos-documentos.md`.
+Al terminar el análisis, `web/docx-export.js` convierte cada `salidas/<ID>/NN-*.md` en `NN-*.docx` copiando `config/plantillas/Plantilla_en_blanco.docx` (dependencia: `jszip`). La vista del expediente tiene «Descargar .docx» por documento y «Expediente .zip»; por línea de comandos: `node web/docx-export.js salidas/<ID>`. Los expedientes anteriores, sin la estructura, se envuelven con la plantilla del skill al exportar.
+
 ## Estructura del repositorio
 
 ```
