@@ -57,8 +57,8 @@ services:
       AGENTE_G1_DB_PASSWORD: ${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}   # G1: login of agente_g1 (schema formacion_g1)
       AGENTE7_DB_PASSWORD: ${AGENTE7_DB_PASSWORD:-agente7_dev_pw}
       AGENTE7_RO_PASSWORD: ${AGENTE7_RO_PASSWORD:-agente7ro_dev_pw}
-      # G5: by default only a read-only role (no tables). true = also apply the group's own extension (6 tables).
-      G5_BD_EXTENSION: ${G5_BD_EXTENSION:-false}
+      # G5: terceros/DPA extension + write role agente7 (default). false = only migration 007 + read-only role.
+      G5_BD_EXTENSION: ${G5_BD_EXTENSION:-true}
       AGENTE_G5_RO_PASSWORD: ${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}
       # G3: read-only role + synthetic data 2024-2026 (G3_SEED_DATA=false skips the data)
       G3_SEED_DATA: ${G3_SEED_DATA:-true}
@@ -292,19 +292,23 @@ services:
       GATEWAY_V1_URL: http://llm-gateway:8080/g5/v1
       LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       N8N_USER_FOLDER: /n8n-home
-      # Gestitel. Audits are stored in files (datos/registro/); the database is only READ for the organization
-      # context (option "contexto: bd | ambos"), with the read-only role agente_g5_lectura (n8n credential "PIMS Postgres").
-      # G5_BD_EXTENSION=true restores the group's write mode (extension tables + role agente7).
+      # Gestitel (issue #9: everything in PostgreSQL). n8n uses the group's role agente7 (credential "PIMS Postgres"): reads
+      # demo, writes only the terceros/DPA tables and the G3 envelopes; audits go to core_dpaassessment with the author
+      # G5_AUTHOR_USERNAME (looked up by name, never a fixed id). Read-only mode, without the extension:
+      # G5_BD_ESCRIBIR=false G5_DB_USER=agente_g5_lectura G5_DB_PASSWORD=$AGENTE_G5_RO_PASSWORD (audits back to files).
       G5_DB_HOST: postgres
       G5_DB_NAME: ${POSTGRES_DB:-gestitel}
-      G5_BD_ESCRIBIR: ${G5_BD_EXTENSION:-false}
-      G5_DB_USER: ${G5_DB_USER:-agente_g5_lectura}
-      G5_DB_PASSWORD: ${G5_DB_PASSWORD:-${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}}
+      G5_BD_ESCRIBIR: ${G5_BD_ESCRIBIR:-true}
+      G5_DB_USER: ${G5_DB_USER:-agente7}
+      G5_DB_PASSWORD: ${G5_DB_PASSWORD:-${AGENTE7_DB_PASSWORD:-agente7_dev_pw}}
+      G5_AUTHOR_USERNAME: ${G5_AUTHOR_USERNAME:-agente7}
     volumes:
       - g5n8n:/n8n-home
       - g5datos:/app/g5/datos
       - g5orgs:/app/g5/organizaciones
-    depends_on: {llm-gateway: {condition: service_healthy}}
+    depends_on:
+      llm-gateway: {condition: service_healthy}
+      db-init: {condition: service_completed_successfully}   # tables, roles and the author user exist before n8n starts
     networks: [internal]
 
   qdrant:

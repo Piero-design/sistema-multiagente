@@ -476,6 +476,37 @@ BEGIN
     RETURN v_estado;
 END $$;
 
+-- -----------------------------------------------------------------------------
+-- 9. Gestión documental de los contratos (Grupo 5, issue #9): quién gestiona la
+--    renovación, en qué sede y proceso; y la vigencia calculada con current_date.
+--    Sedes: etiquetas comunes del Grupo B (Central | Camaná | Mollendo | El Pedregal).
+-- -----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS g5_contract_control (
+    contract_id    bigint PRIMARY KEY REFERENCES core_dpacontract(id) ON DELETE CASCADE,
+    responsable_id integer NOT NULL REFERENCES auth_user(id),           -- área usuaria que gestiona la renovación
+    sede           varchar(15) NOT NULL
+                   CHECK (sede IN ('Institucional', 'Central', 'Camaná', 'Mollendo', 'El Pedregal')),
+    proceso_codigo varchar(5)  NOT NULL                                   -- Mapa de Procesos (RCU 0103-2026)
+);
+
+-- Contratos vigentes con su situación; renovacion_en_tramite = hay un contrato en borrador (B) del mismo tercero.
+CREATE OR REPLACE VIEW v_g5_vigencia_contratos AS
+SELECT c.contract_code AS codigo, c.title AS nombre, t.code AS tercero_codigo, t.name AS tercero, g.sede, g.proceso_codigo,
+       c.start_date, c.end_date, c.notice_days, c.status, c.end_date - current_date AS dias_para_vencer,
+       u.username AS responsable_usuario, trim(u.first_name || ' ' || u.last_name) AS responsable, u.email AS responsable_correo,
+       p.position AS responsable_cargo, p.area AS unidad_organizacion,
+       EXISTS (SELECT 1 FROM core_dpacontract r WHERE r.third_party_id = c.third_party_id AND r.status = 'B'
+               AND r.id <> c.id AND NOT r.is_deleted) AS renovacion_en_tramite,
+       CASE WHEN c.end_date < current_date THEN 'vencido'
+            WHEN c.end_date - coalesce(c.notice_days, 0) <= current_date + 60 THEN 'por_vencer'
+            ELSE 'al_dia' END AS situacion
+FROM core_dpacontract c
+JOIN core_thirdparty t ON t.id = c.third_party_id
+JOIN g5_contract_control g ON g.contract_id = c.id
+JOIN auth_user u ON u.id = g.responsable_id
+LEFT JOIN core_userprofile p ON p.user_id = u.id
+WHERE NOT c.is_deleted AND c.status = 'V';
+
 COMMIT;
 
 \echo 'Extensión del Agente 7 instalada en el esquema' :schema

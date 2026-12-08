@@ -99,7 +99,7 @@ export const AGENTS = {
     ],
   },
   terceros: {
-    route: '/agentes/terceros', title: 'Terceros y DPA', group: 5,
+    route: '/agentes/terceros', title: 'Gestión Documental y Terceros (DPA)', group: 5,
     about: 'Audita contratos de encargo de tratamiento (DPA). El número lo calcula el código, no el modelo. Las aprobaciones DPO y Legal son humanas y se hacen en «Revisión humana». Página propia: frontend/pages/terceros.js.',
     actions: [
       { id: 'auditar', label: 'Auditar contrato', long: true, fields: [
@@ -168,7 +168,7 @@ export const AGENTS = {
 
 export const ORDER = [
   ['/', 'Panel general'], ['/agentes/formacion', 'G1 · Formación'], ['/agentes/riesgos', 'G2 · Riesgos'],
-  ['/agentes/dsar', 'G3 · DSAR'], ['/agentes/auditoria', 'G4 · Auditoría'], ['/agentes/terceros', 'G5 · Terceros'],
+  ['/agentes/dsar', 'G3 · DSAR'], ['/agentes/auditoria', 'G4 · Auditoría'], ['/agentes/terceros', 'G5 · Documental y Terceros'],
   ['/agentes/inventario', 'G6 · Inventario'], ['/agentes/controles', 'G7 · Controles'], ['/agentes/incidentes', 'G8 · Incidentes'],
   ['/revision', 'Revisión humana'], ['/actividad', 'Actividad'], ['/configuracion', 'Configuración'],
 ];
