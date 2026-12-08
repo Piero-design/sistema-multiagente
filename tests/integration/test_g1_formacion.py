@@ -80,9 +80,11 @@ def before_counts():
 
 
 # ================================================================ T0 — database, roles, RAG
-def test_db01_schema_has_exactly_17_tables(before_counts):
+def test_db01_schema_has_the_17_agent_tables_plus_demo_link(before_counts):
+    # 17 tablas del agente + demo_vinculo (migración 005: ids de texto del agente <-> ids de demo)
     assert int(q1("SELECT count(*) FROM information_schema.tables WHERE table_schema='formacion_g1' "
-                  "AND table_type='BASE TABLE'")) == 17
+                  "AND table_type='BASE TABLE'")) == 18
+    assert q1("SELECT to_regclass('formacion_g1.demo_vinculo') IS NOT NULL") == "t"
     assert q1("SELECT tableowner FROM pg_tables WHERE schemaname='formacion_g1' AND tablename='usuarios'") == "agente_g1"
 
 
@@ -94,7 +96,11 @@ def test_db01_professor_dump_untouched():
 
 
 @pytest.mark.parametrize("sql,allowed", [
-    ("SELECT count(*) FROM demo.auth_user", False),
+    ("SELECT password FROM demo.auth_user LIMIT 1", False),            # nunca la contraseña
+    ("SELECT email, first_name FROM demo.auth_user LIMIT 1", True),     # nombre y correo para citar (Demo 2)
+    ("INSERT INTO demo.core_training (id) VALUES (5)", False),          # demo solo vía funciones de publicación
+    ("SELECT formacion_g1.g1_pub_usuario('admin')", False),             # funciones internas: no invocables
+    ("SELECT formacion_g1.g1_publicar_en_demo()", True),                # backfill idempotente: sí
     ("DELETE FROM demo.core_asset WHERE false", False),
     ("INSERT INTO orchestrator.execution (id, agent_id, action, status) VALUES (gen_random_uuid(),'x','x','queued')", False),
     ("SELECT count(*) FROM orchestrator.execution", False),
@@ -374,3 +380,68 @@ def test_orq05_g1_down_is_isolated():
         assert httpx.get(f"{G1}/health", timeout=30).status_code == 502
     finally:
         subprocess.run(["docker", "compose", "start", "agent-g1"], cwd=ROOT, check=True, capture_output=True)
+
+
+# ---- Training & Awareness en el PostgreSQL compartido (issue #10, migración 005) ----
+G1_RANGE_USERS = "id BETWEEN 1001 AND 1999"
+G1_RANGE_BIG = "id BETWEEN 1000001 AND 1999999"
+
+
+def test_demo01_training_history_is_in_the_shared_schema():
+    assert q1(f"SELECT count(*) FROM demo.auth_user WHERE {G1_RANGE_USERS}") == q1("SELECT count(*) FROM formacion_g1.usuarios")
+    assert q1(f"SELECT count(*) FROM demo.core_userprofile WHERE {G1_RANGE_USERS}") == q1("SELECT count(*) FROM formacion_g1.usuarios")
+    assert q1("SELECT string_agg(DISTINCT split_part(training_code, '-', 3), ',' ORDER BY split_part(training_code, '-', 3)) "
+              "FROM demo.core_training WHERE training_code LIKE 'G1-%'") == "2024,2025,2026"
+    assert int(q1(f"SELECT count(*) FROM demo.core_trainingassignment WHERE {G1_RANGE_BIG} AND is_mandatory")) ==         int(q1("SELECT count(*) FROM formacion_g1.formacion_usuario"))
+    assert int(q1(f"SELECT count(*) FROM demo.core_trainingexamattempt WHERE {G1_RANGE_BIG}")) > 200
+    # nada del Grupo 1 fuera de su rango
+    assert q1("SELECT count(*) FROM demo.auth_user WHERE username LIKE 'g1.%' AND NOT (id BETWEEN 1001 AND 1999)") == "0"
+
+
+def test_demo02_pre_post_and_docentes_vs_cas_answerable_from_demo_alone():
+    """La pregunta de la Demo 1, respondida SOLO con tablas de demo (sin el agente)."""
+    rows = q1("""
+        SELECT string_agg(format('%s:%s:%s', anio, grupo, round(avg_post - avg_pre, 1)), ' ' ORDER BY anio, grupo) FROM (
+          SELECT split_part(t.training_code, '-', 3) AS anio,
+                 CASE WHEN p.position ILIKE 'Docente%' THEN 'docente' ELSE 'adm_cas' END AS grupo,
+                 avg(x.score) FILTER (WHERE x.answers->>'fase' = 'post') AS avg_post,
+                 avg(x.score) FILTER (WHERE x.answers->>'fase' = 'pre') AS avg_pre
+            FROM demo.core_trainingexamattempt x
+            JOIN demo.core_trainingassignment a ON a.id = x.assignment_id
+            JOIN demo.core_training t ON t.id = a.training_id
+            JOIN demo.core_userprofile p ON p.user_id = a.user_id
+           WHERE t.training_code LIKE 'G1-%'
+           GROUP BY 1, 2) s
+         WHERE avg_post IS NOT NULL AND avg_pre IS NOT NULL""")
+    assert rows and all(float(r.split(":")[2]) > 0 for r in rows.split()), rows   # la capacitación mejora la nota
+
+
+def test_demo03_views_reproduce_the_agent_tables_row_for_row():
+    for tabla, cols in {
+        "usuarios": "id, nombre, email, rol, facultad, sede, modalidad_contrato, activo",
+        "formacion_usuario": "id, user_id, formacion_id, estado, periodo_anio, fecha_vencimiento",
+        "respuestas_formulario": "id, user_id, form_id, puntaje_obtenido, aprobado, periodo_anio, hash_sha256",
+    }.items():
+        diff = q1(f"SELECT count(*) FROM ((SELECT {cols} FROM formacion_g1.{tabla} EXCEPT SELECT {cols} FROM formacion_g1.v_demo_{tabla}) "
+                  f"UNION ALL (SELECT {cols} FROM formacion_g1.v_demo_{tabla} EXCEPT SELECT {cols} FROM formacion_g1.{tabla})) d")
+        assert diff == "0", tabla
+
+
+def test_demo04_backfill_is_idempotent():
+    before = q1("SELECT count(*) FROM demo.core_trainingassignment")
+    as_g1("SELECT formacion_g1.g1_publicar_en_demo()")
+    as_g1("SELECT formacion_g1.g1_publicar_en_demo()")
+    assert q1("SELECT count(*) FROM demo.core_trainingassignment") == before
+
+
+def test_demo05_agent_reads_demo_for_both_demos():
+    code = ("import json, mcp_server as m; f=lambda t: getattr(t,'fn',t); "
+            "a=f(m.consultar_comparativa_pims)(anio=2026); b=f(m.segmentar_responsables_estatus)(anio=2026); "
+            "print(json.dumps([a['fuente_bd'], b['fuente_bd'], [e['anio'] for e in a['evolucion_2024_2026']], b['conteos']]))")
+    r = subprocess.run(["docker", "compose", "exec", "-T", "-w", "/app/backend", "agent-g1", "python", "-c", code],
+                       cwd=ROOT, capture_output=True, text=True, timeout=180)
+    assert r.returncode == 0, r.stderr
+    fa, fb, anios, conteos = __import__("json").loads(r.stdout.strip().splitlines()[-1])
+    assert fa == fb == "postgresql_compartido_demo.core_training"
+    assert anios == [2024, 2025, 2026]
+    assert set(conteos) == {"desaprobados_inasistentes", "en_progreso", "al_dia"} and all(v > 0 for v in conteos.values())
