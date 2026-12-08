@@ -152,7 +152,7 @@ Plazos: 20 días hábiles para acceso y portabilidad, 10 para rectificación, ca
 **Alertas automáticas al DPO:** el worker del agente (`python -m dsar.worker`) revisa los plazos en PostgreSQL cada `DSAR_ALERT_INTERVAL` segundos. Si hay casos atrasados o por vencer, deja una alerta en la pestaña **Alertas** de Gestión DPO (una por día y situación, sin repetirse) y prepara los borradores de recordatorio. Nada se envía solo: aprobar y enviar sigue siendo humano. El DPO también puede pulsar «Revisar plazos ahora».
 
 **Almacenamiento en PostgreSQL:** `src/dsar/storage/postgres.py` (`PgRepository`) implementa la misma interfaz que SQLite y reutiliza sus consultas, traduciendo el dialecto; así ambos almacenes se comportan igual. El rol `agente_g3` es dueño del esquema `dsar_g3` y, sobre las tablas del PIMS (`demo`), solo tiene `SELECT`; `auth_user` está vedada. `docker compose run --rm db-init` crea el rol y el esquema, y el agente crea sus tablas al arrancar.
-Para pasar los datos de un SQLite existente: `python bd/migrar_sqlite_a_postgres.py /data/dsar.sqlite3` (idempotente, no borra el SQLite). `G3_STORAGE=sqlite` vuelve al archivo.
+Para pasar los datos de un SQLite existente: `python bd/migrar_sqlite_a_postgres.py /data/dsar.sqlite3` (no borra el SQLite). Se hace sobre `dsar_g3` vacío: si ya tiene datos se detiene sin copiar nada, porque los ids chocarían y esas filas se perderían (`--force` lo permite). `G3_STORAGE=sqlite` vuelve al archivo.
 Pruebas contra PostgreSQL real: `DSAR_TEST_PG_DSN=postgresql://... pytest -q` (crea y borra un esquema temporal por prueba).
 
 Efecto en otros agentes: el agente 7 lee `core_arcorequest` para su evidencia, así que verá estas solicitudes.
