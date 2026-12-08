@@ -20,7 +20,7 @@ const row = (...c) => h('div', { class: 'row', style: 'justify-content:space-bet
 
 function actionBox(label, run, fields = []) {
   const out = h('span', { class: 'small' });
-  const inputs = fields.map((x) => h('input', { placeholder: x.ph, name: x.name, style: 'max-width:200px' }));
+  const inputs = fields.map((x) => h('input', { placeholder: x.ph, 'aria-label': x.ph, name: x.name, type: x.type || 'text', value: x.value || '', style: 'max-width:200px' }));
   const btn = h('button', { class: 'ghost', onclick: async (ev) => {
     ev.target.disabled = true; out.textContent = '…';
     try { const r = await run(Object.fromEntries(inputs.map((i) => [i.name, i.value]))); out.textContent = '✔ ' + (r?.status || r?.estado || 'registrado'); }
@@ -58,15 +58,40 @@ export async function revision(root, rerender) {
       : h('p', { class: 'mute' }, 'No hay perfiles en borrador.'),
     h('p', { class: 'small mute' }, 'El agente genera el perfil a partir de los documentos institucionales y lo deja en Borrador; mientras no lo valide el DPO, cada auditoría lo advierte.')));
 
-  // G3: identity then decision (DPO)
-  box.append(h('div', { class: 'card', style: 'margin-top:14px' }, h('h2', {}, 'G3 · Solicitudes de derechos (verificar identidad y decidir)'),
-    d.dsar.length ? d.dsar.map((x) => row(h('span', {}, h('strong', {}, x.case_id), h('br'), h('span', { class: 'small mute' }, x.status)),
-      h('span', { class: 'row' },
-        actionBox('Verificar identidad', (v) => authed('/api/human/dsar/verificar', { case_id: x.case_id, method: v.m || 'DNI presencial', reference: v.r || '' }), [{ name: 'm', ph: 'Método (DNI presencial)' }]),
-        actionBox('Aprobar', (v) => authed('/api/human/dsar/decidir', { case_id: x.case_id, decision: 'APPROVED', note: v.n || 'Aprobado' }), [{ name: 'n', ph: 'Justificación' }]),
-        actionBox('Rechazar', (v) => authed('/api/human/dsar/decidir', { case_id: x.case_id, decision: 'REJECTED', note: v.n || 'Rechazado' }), [{ name: 'n', ph: 'Justificación' }]))))
-      : h('p', { class: 'mute' }, 'No hay solicitudes pendientes.'),
-    h('p', { class: 'small mute' }, 'Sin identidad verificada el agente no busca registros ni permite decidir. Al aprobar se generan los handoffs hacia otros agentes (ver «Flujos entre agentes» en el Panel).')));
+  // G3: identity, decision (DPO; erasure and objection also Legal), fulfillment and closure (DPO)
+  const today = new Date().toISOString().slice(0, 10);
+  const DSAR_STATUS = { IDENTITY_PENDING: 'Identidad por verificar', REVIEW: 'Por decidir', APPROVAL_REQUIRED: 'Por aprobar',
+    ON_HOLD: 'Suspendido (se gestiona en Gestión DPO)', APPROVED: 'Aprobado: falta registrar la atención', REJECTED: 'Rechazado: falta cerrar',
+    FULFILLED: 'Atendido: falta cerrar', PARTIALLY_FULFILLED: 'Atendido en parte: falta cerrar' };
+  const dual = (x) => (x.request_types || []).some((r) => r === 'erasure' || r === 'objection');
+  const decide = (x) => [
+    actionBox('Aprobar', (v) => authed('/api/human/dsar/decidir', { case_id: x.case_id, decision: 'APPROVED', note: v.n || 'Aprobado' })
+      .then((r) => (r.pending_approval ? { status: 'primera aprobación registrada; falta la del otro rol' } : r)), [{ name: 'n', ph: 'Justificación' }]),
+    actionBox('Rechazar', (v) => authed('/api/human/dsar/decidir', { case_id: x.case_id, decision: 'REJECTED', note: v.n || 'Rechazado' }), [{ name: 'n', ph: 'Justificación' }])];
+  const actions = (x) => {
+    const legal = me.role === 'Legal';
+    if (['REVIEW', 'APPROVAL_REQUIRED'].includes(x.status)) return legal && !dual(x) ? [] : decide(x);
+    if (legal) return [];
+    if (x.status === 'IDENTITY_PENDING')
+      return [actionBox('Verificar identidad', (v) => authed('/api/human/dsar/verificar', { case_id: x.case_id, method: v.m || 'DNI presencial', reference: v.r || '' }), [{ name: 'm', ph: 'Método (DNI presencial)' }])];
+    if (x.status === 'APPROVED') {
+      const fields = [{ name: 'e', ph: 'Evidencia (n.º de constancia o envío)' }, { name: 'f', ph: 'Fecha de respuesta', type: 'date', value: today }];
+      const fulfill = (outcome) => (v) => authed('/api/human/dsar/atender', { case_id: x.case_id, outcome, evidence: v.e, responded_on: v.f, note: v.n || '' });
+      return [actionBox('Registrar atención completa', fulfill('FULFILLED'), fields),
+        actionBox('Registrar atención parcial', fulfill('PARTIALLY_FULFILLED'), [...fields, { name: 'n', ph: 'Qué parte no se atendió y por qué' }])];
+    }
+    if (['FULFILLED', 'PARTIALLY_FULFILLED', 'REJECTED'].includes(x.status))
+      return [actionBox('Cerrar expediente', (v) => authed('/api/human/dsar/cerrar', { case_id: x.case_id, note: v.n || 'Expediente completo', evidence: v.e || null }),
+        [{ name: 'n', ph: 'Nota de cierre' }, ...(x.status === 'REJECTED' ? [{ name: 'e', ph: 'Cómo se comunicó la denegación' }] : [])])];
+    return [];
+  };
+  const dsarRows = d.dsar.filter((x) => actions(x).length);
+  box.append(h('div', { class: 'card', style: 'margin-top:14px' }, h('h2', {}, 'G3 · Solicitudes de derechos (verificar, decidir, atender y cerrar)'),
+    dsarRows.length ? dsarRows.map((x) => row(h('span', {}, h('strong', {}, x.case_id), h('br'),
+      h('span', { class: 'small mute' }, `${DSAR_STATUS[x.status] || x.status}${dual(x) && ['REVIEW', 'APPROVAL_REQUIRED'].includes(x.status) ? ' · requiere DPO y Asesoría Legal' : ''}`)),
+      h('span', { class: 'row' }, ...actions(x))))
+      : h('p', { class: 'mute' }, me.role === 'Legal' ? 'No hay supresiones ni oposiciones por aprobar.' : 'No hay solicitudes pendientes.'),
+    h('p', { class: 'small mute' }, 'Sin identidad verificada el agente no busca registros ni permite decidir. Supresión y oposición se aprueban con dos personas: el DPO y Asesoría Legal, en cualquier orden. Al aprobar se generan los handoffs hacia otros agentes; al cerrar, un sobre de evidencia con el estado final para Auditoría (G4).')));
 
   // G8: proposed actions
   box.append(h('div', { class: 'card', style: 'margin-top:14px' }, h('h2', {}, 'G8 · Acciones propuestas por el agente de incidentes'),

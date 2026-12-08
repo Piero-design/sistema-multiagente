@@ -94,7 +94,8 @@ function showCase(view, p, reload) {
 }
 
 // Status as text plus color, never color alone.
-const STATE_BADGE = { APPROVED: 'b-operativo', REJECTED: 'b-caido', CANCELLED: 'b-off', IDENTITY_PENDING: 'b-degradado', ON_HOLD: 'b-degradado',
+const STATE_BADGE = { APPROVED: 'b-operativo', FULFILLED: 'b-operativo', PARTIALLY_FULFILLED: 'b-operativo', CLOSED: 'b-off',
+  REJECTED: 'b-caido', CANCELLED: 'b-off', IDENTITY_PENDING: 'b-degradado', ON_HOLD: 'b-degradado',
   APPROVAL_REQUIRED: 'b-degradado', REVIEW: 'b-degradado' };
 const ITEM_BADGE = { nueva: 'b-degradado', leida: 'b-off', borrador: 'b-off', aprobado: 'b-operativo', enviado: 'b-operativo', descartado: 'b-off' };
 const ITEM_TEXT = { nueva: 'Nueva', leida: 'Leída', borrador: 'Borrador', aprobado: 'Aprobado', enviado: 'Enviado', descartado: 'Descartado' };
@@ -262,12 +263,14 @@ async function recordatorios(box) {
 const LABELS = {
   IDENTITY_PENDING: 'Identidad pendiente', APPROVAL_REQUIRED: 'Requiere aprobación', REVIEW: 'En revisión', ON_HOLD: 'Suspendido',
   APPROVED: 'Aprobado', REJECTED: 'Rechazado', CANCELLED: 'Cancelado', TRIAGED: 'Clasificado',
+  FULFILLED: 'Atendido', PARTIALLY_FULFILLED: 'Atendido en parte', CLOSED: 'Cerrado',
   information: 'Información', access: 'Acceso', portability: 'Portabilidad', rectification: 'Rectificación', erasure: 'Supresión', objection: 'Oposición',
   API: 'Formulario / API', MCP: 'Plataforma (MCP)', EMAIL: 'Correo', correo: 'Lectura de correos', chat: 'Asistente',
   recibido: 'Recibido', en_analisis: 'En análisis', registrado: 'Registrado', triaje: 'En triaje (revisión humana)',
   descartado: 'Descartado', asociado: 'Asociado a un caso',
 };
-const STATE_COLOR = { APPROVED: 'var(--ok)', REJECTED: 'var(--bad)', CANCELLED: 'var(--off)', IDENTITY_PENDING: 'var(--warn)', ON_HOLD: 'var(--warn)' };
+const STATE_COLOR = { APPROVED: 'var(--ok)', FULFILLED: 'var(--ok)', PARTIALLY_FULFILLED: 'var(--ok)', REJECTED: 'var(--bad)', CANCELLED: 'var(--off)',
+  CLOSED: 'var(--off)', IDENTITY_PENDING: 'var(--warn)', ON_HOLD: 'var(--warn)' };
 const label = (k) => LABELS[k] || k;
 const pct = (v) => (v == null ? '—' : `${Math.round(v)} %`);
 const num = (v, unit = '') => (v == null ? '—' : `${Math.round(v * 10) / 10}${unit}`);
