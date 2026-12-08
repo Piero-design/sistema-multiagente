@@ -23,21 +23,27 @@ y calcular plazos en días hábiles. El agente solo devuelve agregados; nunca no
 
 **Orden al agente:** «Avisa a los responsables según cómo van sus solicitudes de derechos».
 
-1. `dsar_alertas_plazos` lee PostgreSQL y clasifica a los responsables:
-   12 casos abiertos → **5 atrasados**, **3 por vencer**, **4 al día**.
+1. `dsar_alertas_plazos` lee PostgreSQL y **filtra a los responsables por estatus** (atrasados / a medias / al día):
+   - **Atrasado:** tiene al menos un caso con el plazo vencido.
+   - **A medias:** no tiene vencidos, pero sí casos que vencen en 5 días hábiles o menos.
+   - **Al día:** todos sus casos tienen margen.
 
-   | Responsable | Atrasado | Por vencer | Al día |
-   |---|---|---|---|
-   | Oficial de Datos - Sede Central | 2 | 1 | 0 |
-   | Responsable Sede Mollendo | 2 | 0 | 1 |
-   | Soporte TI | 1 | 0 | 0 |
-   | Responsable Sede Camaná | 0 | 1 | 1 |
-   | Mesa de Partes | 0 | 1 | 0 |
-   | Responsable Sede El Pedregal | 0 | 0 | 1 |
-   | Asesoría Legal | 0 | 0 | 1 |
+   12 casos abiertos (5 vencidos, 3 por vencer, 4 con margen) → **3 responsables atrasados, 2 a medias, 2 al día**.
+   Con el parámetro `estatus` (`atrasado`, `a_medias`, `al_dia`) la herramienta devuelve solo esos responsables.
 
-2. `dsar_preparar_recordatorios` redacta **correos diferenciados**: «URGENTE» con escalación al DPO para atrasados,
-   aviso preventivo para por vencer y seguimiento informativo para al día. Un correo por responsable y situación.
+   | Responsable | Estatus | Casos vencidos | Por vencer | Con margen |
+   |---|---|---|---|---|
+   | Oficial de Datos - Sede Central | Atrasado | 2 | 1 | 0 |
+   | Responsable Sede Mollendo | Atrasado | 2 | 0 | 1 |
+   | Soporte TI | Atrasado | 1 | 0 | 0 |
+   | Responsable Sede Camaná | A medias | 0 | 1 | 1 |
+   | Mesa de Partes | A medias | 0 | 1 | 0 |
+   | Responsable Sede El Pedregal | Al día | 0 | 0 | 1 |
+   | Asesoría Legal | Al día | 0 | 0 | 1 |
+
+2. `dsar_preparar_recordatorios` redacta **correos diferenciados**: «URGENTE» con escalación al DPO para casos vencidos,
+   aviso preventivo para los que están por vencer y seguimiento informativo para los que tienen margen. Un correo por
+   responsable y situación; con `estatus` se prepara solo para un grupo (por ejemplo, `estatus=atrasado` → 3 responsables).
 3. Gestión DPO → **Recordatorios**: la persona revisa, edita el destinatario, **aprueba** y **envía**.
 4. Garantías: el agente nunca envía solo; el envío real está desactivado por defecto y solo llega a la lista blanca;
    los correos contienen códigos de caso, derecho, sede y fecha, nunca datos del titular.
