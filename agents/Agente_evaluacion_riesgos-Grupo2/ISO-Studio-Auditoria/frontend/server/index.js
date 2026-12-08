@@ -11,6 +11,7 @@ import {createXlsx} from './lib/spreadsheets.js';
 import {suggestedTitle,safeBaseName} from './lib/markdown.js';
 import { fileURLToPath } from 'node:url';
 import {createScopeGate,scopeStatus,classifyScope,reviewAnswer,scopeSystemMessage,scopedWebQuery} from './lib/scope.js';
+import {createRiesgosDb,createPgQuery,intencionDatos,contextoDatos} from './lib/riesgosdb.js';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(dirname, '..');
@@ -138,8 +139,33 @@ function errorMessage(error) {
   return 'No fue posible comunicarse con el agente. Revisa que el workflow esté publicado y la Chat URL sea correcta.';
 }
 
+// Registro de riesgos (Gestitel demo + riesgos_g2). Sin PG_HOST el módulo queda desactivado (modo autónomo de ISO Studio).
+const riesgosDb = createRiesgosDb({query: createPgQuery()});
+const bridgeToken = (process.env.G2_BRIDGE_TOKEN || '').trim();
+const needDb = (res) => { if (riesgosDb) return false; res.status(503).json({error:'El registro de riesgos no está configurado (PG_HOST).'}); return true; };
+const bridgeOk = (req) => { const got=Buffer.from(String(req.get('x-bridge-token')||'')), want=Buffer.from(bridgeToken);
+  return Boolean(bridgeToken) && got.length===want.length && crypto.timingSafeEqual(got,want); };
+const dbError = (res, err) => { console.error('[riesgos]', err?.message || err); res.status(502).json({error:'No se pudo consultar el registro de riesgos.'}); };
+app.get('/api/riesgos/resumen', async (_req,res)=>{ if(needDb(res))return; try{res.json({anios:await riesgosDb.resumen()});}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/recurrentes', async (_req,res)=>{ if(needDb(res))return; try{res.json({recurrentes:await riesgosDb.recurrentes()});}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/costos', async (req,res)=>{ if(needDb(res))return; const anio=req.query.anio?Number(req.query.anio):undefined;
+  if(anio!==undefined&&!(Number.isInteger(anio)&&anio>=2024&&anio<=2026))return res.status(400).json({error:'Año inválido (2024-2026).'});
+  try{res.json(await riesgosDb.costos(anio));}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/owners', async (_req,res)=>{ if(needDb(res))return; try{res.json({owners:await riesgosDb.owners()});}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/avisos', async (req,res)=>{ if(needDb(res))return; try{res.json({avisos:await riesgosDb.listarAvisos({estado:req.query.estado})});}catch(e){dbError(res,e);} });
+// Preparar borradores y decidir sobre ellos son acciones de la plataforma (que autentica al usuario), no del público.
+app.post('/api/riesgos/avisos/preparar', async (req,res)=>{ if(needDb(res))return;
+  if(!bridgeOk(req))return res.status(403).json({error:'Solo la plataforma puede preparar avisos.'});
+  const s=req.body?.situaciones; if(s!==undefined&&!(Array.isArray(s)&&s.length<=3&&s.every(x=>typeof x==='string')))return res.status(400).json({error:'Situaciones inválidas.'});
+  try{res.json(await riesgosDb.prepararAvisos(s?{situaciones:s}:{}));}catch(e){ if(/situaci/.test(e.message))return res.status(400).json({error:e.message}); dbError(res,e);} });
+app.post('/api/riesgos/avisos/:id/decidir', async (req,res)=>{ if(needDb(res))return;
+  if(!bridgeOk(req))return res.status(403).json({error:'Solo la plataforma puede registrar decisiones humanas.'});
+  try{ const r=await riesgosDb.decidirAviso(Number(req.params.id),req.body||{});
+    if(!r)return res.status(409).json({error:'El aviso no existe o ya fue decidido.'}); res.json(r);
+  }catch(e){ if(/inválid|decisión|decide/.test(e.message))return res.status(400).json({error:e.message}); dbError(res,e);} });
+
 app.get('/api/status', (_req, res) => {
-  res.json({ configured: Boolean(webhookUrl), service: 'ISO Studio 7.2 — Gestión de Riesgos', connected: false, scope:scopeStatus(root), webSearch: {available: Boolean(tavilyKey), provider: 'Tavily'}, artifacts: ['pdf','docx','xlsx'], diagrams: 'mermaid', uploads: ['pdf','docx','xlsx','txt','md','csv','png','jpg','jpeg','webp'], vision:{ocr:true,aiConfigured:Boolean(geminiVisionKey),model:geminiVisionModel,maxPerHour:visionMaxPerHour}, uploadMaxBytes: MAX_FILE_BYTES });
+  res.json({ configured: Boolean(webhookUrl), riskRegister: Boolean(riesgosDb), service: 'ISO Studio 7.2 — Gestión de Riesgos', connected: false, scope:scopeStatus(root), webSearch: {available: Boolean(tavilyKey), provider: 'Tavily'}, artifacts: ['pdf','docx','xlsx'], diagrams: 'mermaid', uploads: ['pdf','docx','xlsx','txt','md','csv','png','jpg','jpeg','webp'], vision:{ocr:true,aiConfigured:Boolean(geminiVisionKey),model:geminiVisionModel,maxPerHour:visionMaxPerHour}, uploadMaxBytes: MAX_FILE_BYTES });
 });
 
 app.post('/api/chat', async (req, res) => {
@@ -197,7 +223,9 @@ app.post('/api/chat', async (req, res) => {
 ${fileContext}
 Si citas un adjunto, indica archivo y página/sección si está disponible. No lo atribuyas automáticamente a ISO 27701.`);
     if (webResult) parts.push(webContext(webResult.sources,webResult.query));
-    parts.push(`Responde a la consulta original. Si hay datos web, referencia con enlaces solo esas fuentes; si hay datos de archivos, atribúyelos a su nombre; los requisitos ISO necesitan verificación en RAG. No inventes citas ni afirmes haber consultado sitios que no aparecen en los resultados.`);
+    const intencion=riesgosDb?intencionDatos(message):null;
+    if (intencion) { try { const ctx=await contextoDatos(riesgosDb,intencion,Math.min(4500,7400-parts.join('').length)); if(ctx)parts.push(ctx); } catch(err) { console.error('[riesgos] contexto', err?.message||err); } }
+    parts.push(`Responde a la consulta original. Si hay DATOS DEL REGISTRO DE RIESGOS, úsalos para las cifras y no inventes otras. Si hay datos web, referencia con enlaces solo esas fuentes; si hay datos de archivos, atribúyelos a su nombre; los requisitos ISO necesitan verificación en RAG. No inventes citas ni afirmes haber consultado sitios que no aparecen en los resultados.`);
     const effectiveInput = parts.join('\n\n---\n\n');
     const upstream = await fetch(target, {
       method: 'POST',

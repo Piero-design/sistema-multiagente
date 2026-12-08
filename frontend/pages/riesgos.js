@@ -8,7 +8,7 @@
 // The chat goes through the orchestrator (action "chat"), so every question is recorded in the execution history.
 // Exports use /api/g2/* (backend/api/riesgos_ui.py). Markdown/Mermaid libraries are served locally from /vendor/.
 import { h, badge, fmtTime, alertBox, spinner } from '../components/ui.js';
-import { api } from '../services/api.js';
+import { api, session } from '../services/api.js';
 import { AGENTS } from '../services/agents-config.js';
 import { table } from './dashboard.js';
 
@@ -36,6 +36,25 @@ const METHOD = [
   ['Proponer tratamiento', 'Evaluar opciones de tratamiento y controles apropiados.'],
   ['Documentar aplicabilidad', 'Justificar los controles e identificar aprobaciones pendientes.'],
 ];
+
+// ---------------------------------------------------------------- risk register 2024-2026 + reminder drafts
+const SOLES = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', maximumFractionDigits: 0 });
+const SEV = { L: 'Bajo', M: 'Medio', H: 'Alto', C: 'Crítico' };
+const SEV_CLS = { L: 'b-ok', M: 'b-parcial', H: 'b-degradado', C: 'b-bad' };
+const EST = { O: 'Abierto', T: 'En tratamiento', C: 'Cerrado' };
+const SIT = { atrasado: ['Atrasado', 'b-bad'], a_medias: ['A medias', 'b-parcial'], al_dia: ['Al día', 'b-ok'] };
+const sevBadge = (l) => h('span', { class: 'badge ' + (SEV_CLS[l] || 'b-off'), title: SEV[l] || '' }, l || '—');
+const sitBadge = (s) => h('span', { class: 'badge ' + (SIT[s]?.[1] || 'b-off') }, SIT[s]?.[0] || s);
+async function g2json(url, opts = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (opts.auth) headers.Authorization = 'Bearer ' + session.token;
+  const r = await fetch(url, { method: opts.body ? 'POST' : 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const text = await r.text();
+  let data; try { data = JSON.parse(text); } catch { data = { error: text.slice(0, 300) }; }
+  if (r.status === 401) { session.token = null; session.user = null; }
+  if (!r.ok) throw new Error(data.error || (typeof data.detail === 'string' ? data.detail : `HTTP ${r.status}`));
+  return data;
+}
 
 // ---------------------------------------------------------------- conversations (this tab only, like ISO Studio)
 const newSession = () => ({ id: crypto.randomUUID(), title: 'Nueva conversación', created: Date.now(), messages: [] });
@@ -153,7 +172,7 @@ export async function riesgosPage(root) {
   let sessions = readStore();
   let activeId = sessions[0].id;
   let busy = false;
-  const views = [['chat', 'Asistente'], ['tools', 'Herramientas'], ['method', 'Metodología y fuentes'], ['history', 'Historial']];
+  const views = [['chat', 'Asistente'], ['panel', 'Registro 2024-2026'], ['avisos', 'Avisos a Risk Owners'], ['tools', 'Herramientas'], ['method', 'Metodología y fuentes'], ['history', 'Historial']];
   let view = 'chat';
   const tabs = h('div', { class: 'tabs' });
   const body = h('div');
@@ -304,6 +323,95 @@ export async function riesgosPage(root) {
           h('p', { class: 'small mute' }, `Estado en la plataforma: ${detail.status}${detail.reason ? ` · ${detail.reason}` : ''}`))));
   };
 
+  const panelView = async () => {
+    const [res, rec, cos, own] = await Promise.all(['resumen', 'recurrentes', 'costos', 'owners'].map((v) => g2json('/api/g2/riesgos/' + v).catch((e) => ({ error: e.message }))));
+    if (res.error) return alertBox('bad', `Registro de riesgos no disponible: ${res.error}`);
+    const ask = (p) => h('button', { type: 'button', class: 'ghost', onclick: () => startPrompt(p) }, 'Analizar con el asistente');
+    return h('div', {},
+      alertBox('info', 'Datos SINTÉTICOS de UNSA-DEMO en el módulo Risks de Gestitel (esquema demo), enlazados a los procesos y activos del inventario (G6). Escala de la matriz activa 4x4: L 1-3, M 4-7, H 8-11, C 12-16.'),
+      h('div', { class: 'grid g4', style: 'margin-top:14px' }, ...res.anios.map((a) => h('div', { class: 'card' },
+        h('h2', { style: 'margin:0 0 6px' }, `Periodo ${a.anio}`),
+        h('p', { style: 'margin:0' }, h('strong', { style: 'font-size:26px' }, String(a.riesgos)), ` riesgos · ${a.recurrentes} recurrentes`),
+        h('p', { class: 'small mute' }, `${a.abiertos} abiertos · ${a.en_tratamiento} en tratamiento · ${a.cerrados} cerrados · reducción media ${a.reduccion_media ?? 0}%`),
+        h('p', { class: 'small' }, 'Residual: ', ...['C', 'H', 'M', 'L'].flatMap((l) => [sevBadge(l), ` ${a.residual[l]}  `])),
+        h('p', { class: 'small' }, `Costo de mitigación: ${SOLES.format(a.costos?.estimado || 0)} estimado · ${SOLES.format(a.costos?.real || 0)} ejecutado`)))),
+      h('div', { class: 'card', style: 'margin-top:14px' },
+        h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0' }, `Riesgos recurrentes (${rec.recurrentes?.length ?? 0})`),
+          ask('¿Qué riesgos son recurrentes en 2024-2026, por qué persisten y qué tratamiento recomiendas para cortar la recurrencia?')),
+        h('p', { class: 'small mute' }, 'El mismo escenario (amenaza y vulnerabilidad) en el mismo proceso y sede en más de un periodo, enlazado con carried_from.'),
+        rec.error ? alertBox('bad', rec.error) : h('div', { class: 'g2-table' }, table(['Códigos', 'Proceso · sede', 'Amenaza / vulnerabilidad', 'Inherente', 'Residual', 'Eficacia', 'Estado', 'Risk Owner'],
+          rec.recurrentes.map((x) => [x.codigos.join(' → '), `${x.proceso} · ${x.sede}`, `${x.amenaza} / ${x.vulnerabilidad}`,
+            h('span', {}, ...x.inherente.flatMap((l, i) => [i ? ' → ' : '', sevBadge(l)])), h('span', {}, ...x.residual.flatMap((l, i) => [i ? ' → ' : '', sevBadge(l)])),
+            x.eficacia.join(' → '), EST[x.estado_actual] || x.estado_actual, x.owner])))),
+      h('div', { class: 'card', style: 'margin-top:14px' },
+        h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0' }, 'Costos de mitigación (S/)'),
+          ask('Analiza los costos de mitigación de riesgos 2024-2026 por proceso: dónde se concentra la inversión, desviaciones entre lo estimado y lo ejecutado, y prioridades para 2027.')),
+        cos.error ? alertBox('bad', cos.error) : h('div', { class: 'grid g2' },
+          h('div', { class: 'g2-table' }, table(['Año', 'Proceso', 'Actividades', 'Estimado', 'Ejecutado', 'Desviación'],
+            cos.porProceso.map((x) => [String(x.anio), x.proceso, String(x.actividades), SOLES.format(x.estimado), SOLES.format(x.real || 0), x.desviacion_pct == null ? '—' : `${x.desviacion_pct}%`]))),
+          h('div', { class: 'g2-table' }, h('h3', {}, 'Actividades más costosas'), table(['Riesgo', 'Control', 'Actividad', 'Estimado', 'Estado'],
+            cos.mayores.map((x) => [`${x.risk_code} · ${x.proceso} (${x.sede})`, x.control || '—', x.actividad, SOLES.format(x.estimado), x.estado]))))),
+      h('div', { class: 'card', style: 'margin-top:14px' },
+        h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0' }, 'Risk Owners con actividades abiertas'),
+          ask('¿Qué Risk Owners están atrasados en sus actividades de tratamiento de riesgos y qué acciones de seguimiento recomiendas según su situación?')),
+        h('p', { class: 'small mute' }, 'Atrasado: alguna actividad pasó su fecha de fin sin completarse. A medias: en plazo con avance parcial. Al día: en plazo sin avance aún. Las actividades de un riesgo que pasó al periodo siguiente cuentan como reprogramadas.'),
+        own.error ? alertBox('bad', own.error) : h('div', { class: 'g2-table' }, table(['Risk Owner', 'Sede', 'Situación', 'Atrasadas', 'A medias', 'Al día', 'Máx. días de atraso'],
+          own.owners.map((o) => [o.owner, o.sede, sitBadge(o.situacion), String(o.atrasadas), String(o.a_medias), String(o.al_dia), String(o.max_dias_atraso)])))));
+  };
+
+  const avisosBox = h('div');
+  let avisosFiltro = 'pendiente';
+  async function avisosView() {
+    if (!session.token) {
+      avisosBox.replaceChildren(alertBox('info', 'Preparar y decidir avisos es una tarea del DPO. Inicia sesión en «Revisión humana» y vuelve a esta pestaña.'));
+      return;
+    }
+    avisosBox.replaceChildren(h('div', { class: 'card' }, spinner('Cargando avisos…')));
+    const msg = h('div');
+    const checks = Object.entries(SIT).map(([k, [label]]) => h('label', { class: 'small', style: 'margin-right:12px' },
+      h('input', { type: 'checkbox', value: k, checked: k !== 'al_dia' }), ' ' + label));
+    const preparar = async (ev) => {
+      ev.target.disabled = true;
+      try {
+        const situaciones = checks.map((c) => c.querySelector('input')).filter((i) => i.checked).map((i) => i.value);
+        const r = await g2json('/api/g2/avisos/preparar', { auth: true, body: { situaciones } });
+        avisosFiltro = 'pendiente';
+        await avisosView();
+        avisosBox.prepend(alertBox('info', `${r.creados.length} borrador(es) nuevo(s); ${r.omitidos.length} ya tenían un borrador pendiente idéntico. ${r.nota}`));
+      } catch (e) { msg.replaceChildren(alertBox('bad', e.message)); ev.target.disabled = false; }
+    };
+    let data;
+    try { data = await g2json('/api/g2/avisos?estado=' + avisosFiltro, { auth: true }); }
+    catch (e) { avisosBox.replaceChildren(alertBox('bad', e.message)); return; }
+    const filtro = h('div', { class: 'tabs' }, ...['pendiente', 'aprobado', 'rechazado'].map((f) =>
+      h('button', { class: f === avisosFiltro ? 'on' : '', onclick: () => { avisosFiltro = f; avisosView(); } }, f[0].toUpperCase() + f.slice(1) + 's')));
+    const card = (a) => {
+      const nota = h('input', { placeholder: 'Nota de la decisión (opcional)', style: 'flex:1' });
+      const out = h('div');
+      const decide = (decision) => async () => {
+        try { await g2json(`/api/g2/avisos/${a.id}/decidir`, { auth: true, body: { decision, nota: nota.value } }); await avisosView(); }
+        catch (e) { out.replaceChildren(alertBox('bad', e.message)); }
+      };
+      return h('div', { class: 'card', style: 'margin-top:12px' },
+        h('div', { class: 'row', style: 'justify-content:space-between' }, h('strong', {}, a.owner), sitBadge(a.situacion)),
+        h('p', { class: 'small mute' }, `Para: ${a.correo} · preparado ${fmtTime(a.creado)} · ${a.actividades.length} actividad(es)`),
+        h('p', {}, h('strong', {}, a.asunto)),
+        h('pre', { style: 'white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-radius:8px' }, a.cuerpo),
+        a.estado === 'pendiente'
+          ? h('div', { class: 'row' }, nota, h('button', { type: 'button', onclick: decide('aprobado') }, 'Aprobar'),
+            h('button', { type: 'button', class: 'ghost', onclick: decide('rechazado') }, 'Rechazar'))
+          : h('p', { class: 'small' }, `${a.estado === 'aprobado' ? 'Aprobado' : 'Rechazado'} por ${a.decidido_por} · ${fmtTime(a.decidido_en)}${a.nota ? ` · ${a.nota}` : ''}`),
+        out);
+    };
+    avisosBox.replaceChildren(
+      h('div', { class: 'card' }, h('h2', {}, 'Avisos a Risk Owners (Demo 2)'),
+        h('p', { class: 'small mute' }, 'El agente redacta un borrador por Risk Owner según la situación de sus actividades de tratamiento. ',
+          'Nada se envía: el DPO revisa, aprueba o rechaza, y la decisión queda registrada con su usuario.'),
+        h('div', { class: 'row' }, ...checks, h('button', { type: 'button', onclick: preparar }, 'Preparar borradores')), msg),
+      filtro,
+      data.avisos.length ? h('div', {}, ...data.avisos.map(card)) : h('p', { class: 'mute' }, `No hay avisos ${avisosFiltro}s.`));
+  }
+
   const histBox = h('div', { class: 'card' });
   async function history() {
     const rows = await api.executions(detail.id).catch(() => []);
@@ -314,6 +422,8 @@ export async function riesgosPage(root) {
   async function draw() {
     tabs.replaceChildren(...views.map(([id, label]) => h('button', { class: id === view ? 'on' : '', onclick: () => { view = id; draw(); } }, label)));
     if (view === 'chat') { body.replaceChildren(chatView); await drawMessages(); }
+    else if (view === 'panel') { body.replaceChildren(h('div', { class: 'card' }, spinner('Cargando registro…'))); body.replaceChildren(await panelView()); }
+    else if (view === 'avisos') { body.replaceChildren(avisosBox); await avisosView(); }
     else if (view === 'tools') body.replaceChildren(toolsView());
     else if (view === 'method') { body.replaceChildren(h('div', { class: 'card' }, spinner('Cargando…'))); body.replaceChildren(await methodView()); }
     else { body.replaceChildren(histBox); history(); }

@@ -64,10 +64,14 @@ services:
       G3_SEED_DATA: ${G3_SEED_DATA:-true}
       AGENTE_G3_RO_PASSWORD: ${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}
       AGENTE_G3_DB_PASSWORD: ${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}
+      # G2: role agente_g2 + schema riesgos_g2 + synthetic risks 2024-2026 (G2_SEED_DATA=false skips the data)
+      G2_SEED_DATA: ${G2_SEED_DATA:-true}
+      AGENTE_G2_DB_PASSWORD: ${AGENTE_G2_DB_PASSWORD:-agente_g2_dev_pw}
     volumes:
       - ./database:/database:ro
       - ./agents/Agente_terceros_dpa-Grupo5/bd:/g5bd:ro
       - ./agents/Agente_derechos_dsar-Grupo3/bd:/g3bd:ro
+      - ./agents/Agente_evaluacion_riesgos-Grupo2/bd:/g2bd:ro
       - ./docker/scripts/db-init.sh:/db-init.sh:ro
     entrypoint: ["sh", "/db-init.sh"]
     networks: [internal]
@@ -328,6 +332,13 @@ services:
       QDRANT_API_KEY: ${QDRANT_API_KEY:-qdrant_dev_key}
       # The group's own human review gate. Left false until someone reviews the workflows (see docs).
       SCOPE_N8N_REVIEWED: ${G2_SCOPE_N8N_REVIEWED:-false}
+      # Risk register 2024-2026: role agente_g2 reads demo and writes only riesgos_g2.avisos (reminder drafts).
+      PG_HOST: postgres
+      PG_DATABASE: ${POSTGRES_DB:-gestitel}
+      PG_USER: agente_g2
+      PG_PASSWORD: ${AGENTE_G2_DB_PASSWORD:-agente_g2_dev_pw}
+      # Preparing/deciding reminder drafts is accepted only from the platform (which authenticates the DPO).
+      G2_BRIDGE_TOKEN: ${HUMAN_BRIDGE_TOKEN:-bridge_dev_token}
       # Gemini Vision stays disabled: it would bypass the gateway.
       GEMINI_VISION_API_KEY: ""
     volumes:

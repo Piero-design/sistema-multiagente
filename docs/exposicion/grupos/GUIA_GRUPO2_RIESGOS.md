@@ -59,3 +59,10 @@ No usa Gestitel. Su conocimiento vive en **Qdrant** (colección `iso27701_2025`,
 
 ## 16. Conclusiones
 Es el agente más complejo de integrar: se automatizó su puesta en marcha y se redirigió al gateway sin editar su fuente, con límites documentados.
+
+## 17. Registro de riesgos 2024-2026 y avisos a Risk Owners (issue #11)
+
+- **Datos:** `agents/Agente_evaluacion_riesgos-Grupo2/bd/` carga 105 evaluaciones sintéticas 2024-2026 en el módulo Risks de Gestitel (`demo.core_riskevaluation`, tratamientos, actividades y controles), enlazadas a los activos del Grupo 6. Además usa el esquema privado `riesgos_g2` (proceso y sede, avance, costos en S/ y borradores de aviso). `db-init` lo ejecuta al final; `G2_SEED_DATA=false` omite los datos. Supuestos: `bd/CODIGOS_SUPUESTOS.md`.
+- **Consultas:** la pestaña «Registro 2024-2026» muestra los riesgos recurrentes, los costos de mitigación y los Risk Owners atrasados. El chat recibe esas cifras como datos cuando la pregunta trata del registro.
+- **Demo 2:** en la pestaña «Avisos a Risk Owners», el DPO (con sesión iniciada) prepara un borrador por Risk Owner según su situación (atrasado, a medias o al día) y lo aprueba o rechaza. No se envía ningún correo.
+- **Entregable:** `docs/entregables/grupo2/` (documentos D1-D6 y registros R1-R6).
