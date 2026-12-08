@@ -1,5 +1,5 @@
 {
-  "_descripcion": "Base de datos del PIMS Gestitel (PostgreSQL) para el Agente 7. 'activo' controla la ESCRITURA de auditorías en las tablas de la extensión (bd/agente7_terceros_dpa.sql); con false el agente solo escribe archivos, como en la v2.0. 'contexto_bd.activo' controla la LECTURA (solo SELECT) de las tablas del script del docente para usarlas como contexto de la organización (opción contexto: bd o ambos). La credencial vive cifrada en n8n como 'PIMS Postgres'; se crea con: python n8n/configurar_bd.py",
+  "_descripcion": "Base de datos del PIMS Gestitel (PostgreSQL) para el Agente 7. 'activo' controla la ESCRITURA de auditorías y aprobaciones en las tablas de la extensión (bd/agente7_terceros_dpa.sql) y la LECTURA de los expedientes (Expedientes, Renovaciones, Chat y Aprobaciones los leen de la base, con los archivos como respaldo); con false el agente solo usa archivos, como en la v2.0. 'contexto_bd.activo' controla la LECTURA (solo SELECT) de las tablas del script del docente para usarlas como contexto de la organización (opción contexto: bd o ambos). La credencial vive cifrada en n8n como 'PIMS Postgres'; se crea con: python n8n/configurar_bd.py",
   "activo": false,
   "esquema": "demo",
   "usuario_autor_id": 1,

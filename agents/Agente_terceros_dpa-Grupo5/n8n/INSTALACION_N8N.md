@@ -191,7 +191,7 @@ python n8n\pruebas\equivalencia_perfil.py     # validador de perfiles JS = Pytho
 python n8n\pruebas\probar_flujos.py --raiz <COPIA del proyecto>   # 30 pruebas de extremo a extremo
 ```
 
-`probar_flujos.py` crea registros y organizaciones de prueba: ejecútalo sobre una **copia** del proyecto, instalada con su propio `instalar_flujos.py`.
+`probar_flujos.py` crea registros y organizaciones de prueba: ejecútalo sobre una **copia** del proyecto, instalada con su propio `instalar_flujos.py`. En la plataforma (Docker) se corre dentro del contenedor `agent-g5`, en una pila de prueba aparte: ver `bd/LEEME.md` (29/29 sin Claude Code).
 
 ## 7. Solución de problemas
 

@@ -28,7 +28,7 @@ IDS = {
     "perfilar": "PimsPerfilar0000", "aprobar": "PimsAprobaciones", "renovar": "PimsRenovaciones",
     "consultas": "PimsConsultas000", "admin": "PimsAdministrar0", "pagina": "PimsPaginaWeb000",
     "chat": "PimsChat00000000", "bd": "PimsBaseDatos000", "eliminar": "PimsEliminar0000",
-    "documental": "PimsDocumental00",
+    "documental": "PimsDocumental00", "registros": "PimsRegistros000",
 }
 # Credencial Postgres de n8n (rol agente7). La crea n8n/configurar_bd.py con este id fijo.
 CREDENCIAL_BD = {"id": "PimsPostgresBD01", "name": "PIMS Postgres"}
@@ -351,6 +351,117 @@ def sql_contexto(esq):
 ) AS contexto"""
 
 
+def sql_registros(esq):
+    """Fase 6: los expedientes desde Gestitel, con la MISMA forma JSON que datos/registro/<id>.json.
+    - Auditorías del agente: result_json (la salida completa que guardó agente7_guardar_auditoria).
+    - Expedientes cargados por el seed (sin result_json): se reconstruyen desde las columnas y los 26 controles.
+    - En ambos casos la aprobación sale de core_dpaapproval / approval_status (inmutables, con disparadores): la base
+      manda sobre el archivo. Los borrados (is_deleted) no se devuelven."""
+    return f"""
+WITH ap AS (
+  SELECT p.assessment_id, jsonb_agg(jsonb_build_object(
+           'rol', CASE p.step WHEN 'D' THEN 'DPO' ELSE 'Legal' END, 'cargo', p.decider_position, 'usuario', p.decider_name,
+           'decision', CASE p.decision WHEN 'A' THEN 'aprobar' ELSE 'rechazar' END, 'comentario', p.comment,
+           'fecha', to_char(p.decided_at AT TIME ZONE 'America/Lima', 'YYYY-MM-DD"T"HH24:MI:SS') || '-05:00',
+           'estado_anterior', CASE p.step WHEN 'D' THEN 'Pendiente DPO' ELSE 'Pendiente Legal' END,
+           'estado_nuevo', CASE WHEN p.decision = 'R' THEN 'Rechazado' WHEN p.step = 'D' THEN 'Pendiente Legal' ELSE 'Aprobado' END)
+         ORDER BY p.decided_at) AS historial
+  FROM {esq}.core_dpaapproval p GROUP BY p.assessment_id),
+ct AS (
+  SELECT r.assessment_id,
+         jsonb_agg(jsonb_build_object('control', r.control_code,
+           'estado', CASE r.result_status WHEN 'C' THEN 'Cumple' WHEN 'P' THEN 'Parcial' WHEN 'S' THEN 'Sin evidencia'
+                                          WHEN 'N' THEN 'No cumple' ELSE 'No aplica' END,
+           'severidad', CASE r.severity WHEN 'B' THEN 'Baja' WHEN 'M' THEN 'Media' WHEN 'A' THEN 'Alta' WHEN 'C' THEN 'Crítica' ELSE 'Ninguna' END,
+           'critico', r.is_critical, 'peso', r.weight, 'clausula_dpa', r.clause_ref, 'evidencia', r.quote, 'observacion', r.finding)
+           ORDER BY r.id) AS controles,
+         jsonb_build_object('cumple', count(*) FILTER (WHERE r.result_status = 'C'), 'parcial', count(*) FILTER (WHERE r.result_status = 'P'),
+           'no_cumple', count(*) FILTER (WHERE r.result_status = 'N'), 'sin_evidencia', count(*) FILTER (WHERE r.result_status = 'S'),
+           'no_aplica', count(*) FILTER (WHERE r.result_status = 'X')) AS resumen
+  FROM {esq}.core_dpacontrolresult r GROUP BY r.assessment_id),
+base AS (
+  SELECT a.assessment_code AS id, a.created_at, a.report_md AS informe, a.approval_status, (a.result_json IS NULL) AS reconstruido,
+    coalesce(a.result_json, jsonb_build_object(
+      'fecha', to_char(a.created_at AT TIME ZONE 'America/Lima', 'YYYY-MM-DD'),
+      'organizacion', jsonb_build_object('id', 'unsa'),          -- los expedientes del seed son de la UNSA (datos sintéticos)
+      'tercero', jsonb_build_object('nombre', t.name, 'servicio', t.service_description,
+        'rol', CASE t.pims_role WHEN 'E' THEN 'Encargado' WHEN 'S' THEN 'Sub-encargado' WHEN 'R' THEN 'Responsable' ELSE 'No determinado' END),
+      'contrato', jsonb_build_object('id_contrato', c.contract_code, 'fecha_firma', c.signed_date, 'fecha_vigencia_inicio', c.start_date,
+        'fecha_vigencia_fin', c.end_date, 'preaviso_terminacion_dias', c.notice_days, 'renovacion_automatica', c.auto_renewal,
+        'paises_transferencia', c.transfer_countries),
+      'nivel_riesgo_pii', CASE a.pii_risk_level WHEN 'A' THEN 'Alto' WHEN 'B' THEN 'Bajo' ELSE 'Medio' END,
+      'puntaje_proveedor', jsonb_build_object('valor', a.score, 'base', a.score_base,
+        'banda', CASE a.band WHEN 'B' THEN 'Riesgo bajo' WHEN 'M' THEN 'Riesgo medio' ELSE 'Riesgo alto' END,
+        'por_dimension', (SELECT coalesce(jsonb_object_agg(CASE k WHEN 'A.2.2' THEN 'Condiciones de recolección y tratamiento'
+            WHEN 'A.2.3' THEN 'Obligaciones con los titulares' WHEN 'A.2.4' THEN 'Privacidad desde el diseño y por defecto'
+            WHEN 'A.2.5' THEN 'Compartición, transferencia y comunicación' WHEN 'A.3' THEN 'Consideraciones de seguridad' ELSE k END, v), '{{}}')
+          FROM jsonb_each(a.section_scores) AS s(k, v))),
+      'dictamen', CASE a.verdict WHEN 'R' THEN 'Recomendable' WHEN 'C' THEN 'Recomendable con condiciones' ELSE 'No recomendable sin enmiendas' END,
+      'controles', coalesce(ct.controles, '[]'), 'resumen', ct.resumen, 'alertas', a.alerts || a.renewal_alerts,
+      'remediacion', a.remediation_plan,
+      'trazabilidad', jsonb_build_object('version_skill', a.skill_version, 'evaluador', a.model_name),
+      '_registro', jsonb_build_object('id_registro', a.assessment_code, 'organizacion', 'unsa', 'modelo', a.model_name,
+        'proveedor', a.model_provider, 'creado', to_char(a.created_at AT TIME ZONE 'America/Lima', 'YYYY-MM-DD"T"HH24:MI:SS') || '-05:00')
+    )) AS r, ap.historial
+  FROM {esq}.core_dpaassessment a
+  JOIN {esq}.core_dpacontract c ON c.id = a.contract_id
+  JOIN {esq}.core_thirdparty t ON t.id = c.third_party_id
+  LEFT JOIN ct ON ct.assessment_id = a.id
+  LEFT JOIN ap ON ap.assessment_id = a.id
+  WHERE NOT a.is_deleted)
+SELECT id, informe, reconstruido,
+  -- el estado de la base se copia en aprobacion.estado y en contrato.estado_dpa (como hace el flujo de aprobaciones)
+  jsonb_set(jsonb_set(jsonb_set(r, '{{aprobacion}}', coalesce(r -> 'aprobacion', '{{}}') || jsonb_build_object(
+      'estado', estado, 'historial', coalesce(historial, '[]'))),
+    '{{contrato}}', coalesce(r -> 'contrato', '{{}}') || jsonb_build_object('estado_dpa', estado)),
+    '{{_registro,fuente}}', '"bd"') AS registro
+FROM (SELECT base.*, CASE approval_status WHEN 'D' THEN 'Pendiente DPO' WHEN 'L' THEN 'Pendiente Legal'
+                     WHEN 'A' THEN 'Aprobado' ELSE 'Rechazado' END AS estado FROM base) base
+ORDER BY created_at DESC"""
+
+
+def sql_cartera(esq):
+    """Fase 6, pestaña «Cartera de proveedores»: una sola fila con todo el panorama de terceros, armada con las vistas
+    de explotación de la extensión (bd/agente7_terceros_dpa.sql §7). Solo SELECT."""
+    return f"""
+WITH u AS (SELECT * FROM {esq}.v_dpa_ultima_auditoria)
+SELECT jsonb_build_object(
+  'resumen', jsonb_build_object(
+    'terceros_activos', (SELECT count(*) FROM {esq}.core_thirdparty WHERE NOT is_deleted AND status = 'A'),
+    'contratos_evaluados', (SELECT count(*) FROM u),
+    'puntaje_promedio', (SELECT round(avg(score), 1) FROM u),
+    'por_banda', (SELECT jsonb_build_object('Riesgo bajo', count(*) FILTER (WHERE band = 'B'), 'Riesgo medio', count(*) FILTER (WHERE band = 'M'),
+                                            'Riesgo alto', count(*) FILTER (WHERE band = 'A')) FROM u),
+    'por_dictamen', (SELECT jsonb_build_object('Recomendable', count(*) FILTER (WHERE verdict = 'R'),
+                                               'Recomendable con condiciones', count(*) FILTER (WHERE verdict = 'C'),
+                                               'No recomendable sin enmiendas', count(*) FILTER (WHERE verdict = 'N')) FROM u),
+    'por_aprobacion', (SELECT jsonb_build_object('Pendiente DPO', count(*) FILTER (WHERE approval_status = 'D'),
+                                                 'Pendiente Legal', count(*) FILTER (WHERE approval_status = 'L'),
+                                                 'Aprobado', count(*) FILTER (WHERE approval_status = 'A'),
+                                                 'Rechazado', count(*) FILTER (WHERE approval_status = 'R')) FROM u)),
+  'proveedores', (SELECT coalesce(jsonb_agg(jsonb_build_object(
+      'tercero', u.third_party, 'codigo_tercero', u.third_party_code, 'pais', u.country, 'contrato', u.contract_code,
+      'titulo', u.title, 'id_registro', a.assessment_code, 'puntaje', u.score,
+      'banda', CASE u.band WHEN 'B' THEN 'Riesgo bajo' WHEN 'M' THEN 'Riesgo medio' ELSE 'Riesgo alto' END,
+      'dictamen', CASE u.verdict WHEN 'R' THEN 'Recomendable' WHEN 'C' THEN 'Recomendable con condiciones' ELSE 'No recomendable sin enmiendas' END,
+      'aprobacion', CASE u.approval_status WHEN 'D' THEN 'Pendiente DPO' WHEN 'L' THEN 'Pendiente Legal' WHEN 'A' THEN 'Aprobado' ELSE 'Rechazado' END,
+      'fin_vigencia', u.end_date, 'evaluado', to_char(u.assessed_at AT TIME ZONE 'America/Lima', 'YYYY-MM-DD'),
+      'incumplimientos', (SELECT count(*) FROM {esq}.core_dpacontrolresult r WHERE r.assessment_id = u.assessment_id AND r.result_status = 'N'),
+      'criticos_sin_cumplir', (SELECT count(*) FROM {esq}.core_dpacontrolresult r WHERE r.assessment_id = u.assessment_id
+                               AND r.is_critical AND r.result_status IN ('N', 'S', 'P')))
+      ORDER BY u.score NULLS FIRST, u.third_party), '[]')
+    FROM u JOIN {esq}.core_dpaassessment a ON a.id = u.assessment_id),
+  'controles_mas_incumplidos', (SELECT coalesce(jsonb_agg(to_jsonb(c)), '[]') FROM (SELECT * FROM {esq}.v_dpa_controles_mas_incumplidos
+                                WHERE no_cumple + parcial_o_sin_evidencia > 0 LIMIT 10) c),
+  'vencimientos', (SELECT coalesce(jsonb_agg(to_jsonb(v)), '[]') FROM {esq}.v_dpa_vencimientos v WHERE v.situacion <> 'Vigente'),
+  'terceros_sin_auditoria', (SELECT coalesce(jsonb_agg(jsonb_build_object('codigo', s.code, 'tercero', s.name,
+      'rol', CASE s.pims_role WHEN 'E' THEN 'Encargado' WHEN 'S' THEN 'Sub-encargado' WHEN 'R' THEN 'Responsable' ELSE s.pims_role END,
+      'riesgo_pii', CASE s.pii_risk_level WHEN 'A' THEN 'Alto' WHEN 'M' THEN 'Medio' WHEN 'B' THEN 'Bajo' ELSE s.pii_risk_level END)
+      ORDER BY s.name), '[]') FROM {esq}.v_dpa_terceros_sin_auditoria s),
+  'fecha', to_char(now() AT TIME ZONE 'America/Lima', 'YYYY-MM-DD')
+) AS cartera"""
+
+
 def flujo_bd():
     f = Flujo("bd", "PIMS · Base de datos (Postgres del PIMS Gestitel)",
               "Escritura (opcional) con las funciones de bd/agente7_terceros_dpa.sql: {operacion: guardar_auditoria, "
@@ -387,8 +498,19 @@ if (p.operacion === 'guardar_auditoria' && p.registro)
 if (p.operacion === 'registrar_decision')
   return [{ json: { activo: true, consulta: `SELECT ${esq}.agente7_registrar_decision($1, $2, $3, $4, $5, $6, $7::timestamptz) AS estado`,
     parametros: [p.id, p.rol, p.decision, p.usuario, p.cargo ?? null, p.comentario ?? '', p.fecha ?? null] } }];
+// Fase 6: con la base activa, los expedientes se LEEN de Gestitel (subflujo «registros»).
+if (p.operacion === 'leer_registros')
+  return [{ json: { activo: true, consulta: __SQL_REGISTROS__.split('__ESQ__').join(esq), parametros: [] } }];
+// Pestaña «Cartera de proveedores»: panorama de todos los terceros (vistas de explotación), solo lectura.
+if (p.operacion === 'cartera')
+  return [{ json: { activo: true, consulta: __SQL_CARTERA__.split('__ESQ__').join(esq), parametros: [] } }];
+// Borrado de un expediente por el DPO: baja lógica (la fila y sus aprobaciones se conservan como evidencia).
+if (p.operacion === 'marcar_eliminado' && p.id)
+  return [{ json: { activo: true, consulta: `UPDATE ${esq}.core_dpaassessment SET is_deleted = true, deleted_at = now(), deleted_by_id = ${autor}, updated_at = now() WHERE assessment_code = $1 AND NOT is_deleted RETURNING assessment_code`,
+    parametros: [p.id] } }];
 return [{ json: { ok: true, activo: false, omitido: true } }];
-""".replace("__SQL_CONTEXTO__", json.dumps(sql_contexto("__ESQ__"))))
+""".replace("__SQL_CONTEXTO__", json.dumps(sql_contexto("__ESQ__"))).replace("__SQL_REGISTROS__", json.dumps(sql_registros("__ESQ__")))
+         .replace("__SQL_CARTERA__", json.dumps(sql_cartera("__ESQ__"))))
     f.si("¿Base activa?", (880, 0), "={{ $json.activo }}")
     f.nodo("Postgres", "n8n-nodes-base.postgres", 2.6, {
         "operation": "executeQuery", "query": "={{ $json.consulta }}",
@@ -403,6 +525,9 @@ if (j.error) {
   const partes = [j.message, e.message, e.description].filter((x, i, a) => x && a.indexOf(x) === i);
   return [{ json: { ok: false, error: (partes.join(' — ') || JSON.stringify(e)).slice(0, 500) } }];
 }
+// Lecturas de varias filas: todas (con 0 filas, alwaysOutputData deja un item vacío, que se descarta).
+if ($('Entrada').first().json.operacion === 'leer_registros')
+  return [{ json: { ok: true, filas: $input.all().map((x) => x.json).filter((r) => r && r.id) } }];
 return [{ json: { ok: true, resultado: j } }];
 """)
     f.code("Sin base", (1100, 100), r"""
@@ -413,6 +538,84 @@ return [{ json: { ok: j.ok !== false, omitido: true, error: j.error || null } }]
     f.unir("¿Base activa?", "Postgres", 0)
     f.unir("¿Base activa?", "Sin base", 1)
     f.unir("Postgres", "Resultado")
+    return f
+
+
+def flujo_registros():
+    """Fase 6: lector de expedientes con la misma interfaz que «leer» ({clave, ruta} → {clave, ruta, existe, archivos}).
+    Si la base está activa ('activo' en config_bd.json) las rutas datos/registro/*.json, <id>.json y <id>.md se
+    sirven desde Gestitel (sql_registros); el resto de rutas, y los expedientes que no estén en la base (p. ej. una
+    auditoría cuyo guardado en la base falló), salen de los archivos. Cada archivo indica su 'fuente' (bd | archivo)."""
+    f = Flujo("registros", "PIMS · Leer registros (Gestitel o archivos, subflujo)",
+              "Como «Leer archivos», pero los expedientes (datos/registro/) se leen de PostgreSQL cuando la base está activa. "
+              "Lo usan Expedientes, Renovaciones, Chat, Organizaciones y Aprobaciones.")
+    f.entrada()
+    f.code("Pedir a la base", (220, 0), r"""
+return [{ json: { operacion: 'leer_registros' } }];
+""")
+    f.llamar("Base de datos", (440, 0), "bd", onError="continueRegularOutput")
+    f.code("Pedidos", (660, 0), r"""
+return $('Entrada').all().map((x) => ({ json: { clave: x.json.clave, ruta: x.json.ruta } }));
+""")
+    f.llamar("Leer archivos", (880, 0), "leer")
+    f.code("Unir", (1100, 0), r"""
+const pedidos = $('Entrada').all().map((x) => x.json);
+const leidos = $input.all().map((x) => x.json);
+const bd = $('Base de datos').first().json || {};
+const activa = bd.ok === true && Array.isArray(bd.filas);
+const dirReg = R('datos', 'registro') + '/';
+const filas = new Map((activa ? bd.filas : []).map((f) => [f.id, f]));
+// jsonb no conserva el orden de las claves: se restaura el del expediente (y el de las secciones del Anexo A, que
+// usan el radar y el desglose).
+const ORDEN = ['fecha', 'norma_referencia', 'marco_legal', 'trazabilidad', 'id_evaluacion', 'tercero', 'contrato', 'nivel_riesgo_pii',
+  'certificaciones', 'uso_ia', 'controles', 'alertas', 'remediacion', 'supuestos', 'resumen', 'puntaje_proveedor', 'dictamen',
+  'aprobacion', 'organizacion', 'jurisdiccion', '_registro'];
+const SECCIONES = ['Condiciones de recolección y tratamiento', 'Obligaciones con los titulares', 'Privacidad desde el diseño y por defecto',
+  'Compartición, transferencia y comunicación', 'Consideraciones de seguridad'];
+const ordenar = (obj, orden) => {
+  const pos = (k) => { const i = orden.indexOf(k); return i < 0 ? orden.length : i; };
+  return Object.fromEntries(Object.entries(obj || {}).sort(([a], [b]) => pos(a) - pos(b)));
+};
+const comoArchivo = (f, ext) => {
+  const reg = ordenar(typeof f.registro === 'string' ? JSON.parse(f.registro) : f.registro, ORDEN);
+  if (reg.puntaje_proveedor) {
+    reg.puntaje_proveedor = ordenar(reg.puntaje_proveedor, ['valor', 'banda', 'base', 'penalizacion', 'por_dimension']);
+    reg.puntaje_proveedor.por_dimension = ordenar(reg.puntaje_proveedor.por_dimension, SECCIONES);
+  }
+  let texto;
+  if (ext === 'json') texto = JSON.stringify(reg, null, 2);
+  else {
+    // Informe: el guardado en la base; los expedientes del seed solo traen un resumen. Las decisiones DPO/Legal se
+    // insertan en la sección 10 con el mismo formato que usa el flujo de aprobaciones.
+    texto = f.informe && f.informe.length > 200 ? f.informe : [`# Expediente ${f.id} — ${(reg.tercero || {}).nombre || ''}`, '',
+      f.informe || '', '', `**Puntaje:** ${(reg.puntaje_proveedor || {}).valor} (${(reg.puntaje_proveedor || {}).banda}) · **Dictamen:** ${reg.dictamen}`,
+      '', '## 10. Aprobaciones', ''].join('\n');
+    for (const ev of ((reg.aprobacion || {}).historial || [])) {
+      const linea = `> **${String(ev.fecha).slice(0, 16).replace('T', ' ')} · ${ev.cargo} (${ev.usuario})**: ${ev.decision === 'aprobar' ? '✅ aprobó' : '❌ rechazó'}` +
+        ` — estado: ${ev.estado_anterior} → **${ev.estado_nuevo}**${ev.comentario ? `. Comentario: ${String(ev.comentario).replace(/\n/g, ' ')}` : ''}`;
+      if (!texto.includes(linea)) texto = PIMS_PROMPTS.insertarEnSeccion(texto, 10, linea);
+    }
+  }
+  return { ruta_real: `${dirReg}${f.id}.${ext}`, nombre: `${f.id}.${ext}`, extension: ext, fuente: 'bd', reconstruido: !!f.reconstruido, texto };
+};
+return pedidos.map((ped, i) => {
+  const leido = Object.assign({ clave: ped.clave, ruta: ped.ruta, existe: false, archivos: [] }, leidos[i] || {});
+  const ruta = String(ped.ruta || '').replace(/\\/g, '/');
+  if (!activa || !ruta.startsWith(dirReg)) return { json: leido };
+  const resto = ruta.slice(dirReg.length);
+  const archivosDeDisco = (leido.archivos || []).map((a) => Object.assign({ fuente: 'archivo' }, a));
+  if (resto === '*.json') {                       // todos: la base + los que solo estén en archivos
+    const enBase = [...filas.values()].map((f) => comoArchivo(f, 'json'));
+    const soloDisco = archivosDeDisco.filter((a) => a.nombre.endsWith('.json') && !filas.has(a.nombre.replace(/\.json$/, '')));
+    const archivos = enBase.concat(soloDisco);
+    return { json: Object.assign(leido, { existe: archivos.length > 0, archivos }) };
+  }
+  const m = /^([A-Za-z0-9_.-]+?)\.(json|md)$/.exec(resto);
+  if (m && filas.has(m[1])) return { json: Object.assign(leido, { existe: true, archivos: [comoArchivo(filas.get(m[1]), m[2])] }) };
+  return { json: Object.assign(leido, { archivos: archivosDeDisco }) };   // .contrato.txt, chats o expediente fuera de la base
+});
+""", "prompts")
+    f.cadena("Entrada", "Pedir a la base", "Base de datos", "Pedidos", "Leer archivos", "Unir")
     return f
 
 
@@ -448,11 +651,30 @@ let r = { ok: false, error: j.error ? `Execute Command no disponible: ${String(j
 try { if (j.stdout) r = JSON.parse(j.stdout); } catch (e) { /* se queda el error */ }
 return [{ json: { codigo: r.ok ? 200 : (r.codigo || 400), respuesta: r } }];
 """)
-    f.responder("Responder", (1100, 0))
+    # Con la base activa los expedientes se leen de Gestitel: el borrado también la marca (baja lógica), si no
+    # el expediente volvería a aparecer. Las filas y sus aprobaciones se conservan como evidencia.
+    f.code("BD: baja", (1100, -100), r"""
+const b = $('Webhook eliminar').first().json.body || {};
+const r = $input.first().json;
+if (b.tipo !== 'expediente') return [{ json: { operacion: 'ninguna' } }];
+return [{ json: { operacion: 'marcar_eliminado', id: String(b.id || ''), archivos_ok: !!(r.respuesta || {}).ok } }];
+""")
+    f.llamar("Base de datos", (1320, -100), "bd", onError="continueRegularOutput")
+    f.code("Respuesta eliminar", (1540, -100), r"""
+const r = $('Resultado').first().json;
+const b = $input.first().json || {};
+if ($('BD: baja').first().json.operacion !== 'marcar_eliminado' || b.omitido) return [{ json: r }];
+const fila = (b.resultado || {}).assessment_code;
+const respuesta = Object.assign({}, r.respuesta, { bd: b.ok === false ? { ok: false, error: b.error } : { ok: true, baja_logica: !!fila } });
+// Solo estaba en la base (p. ej. un expediente del seed): no había archivos que borrar, pero la baja sí se hizo.
+if (!r.respuesta.ok && fila) return [{ json: { codigo: 200, respuesta: Object.assign(respuesta, { ok: true }) } }];
+return [{ json: { codigo: r.codigo, respuesta } }];
+""")
+    f.responder("Responder", (1760, 0))
     f.cadena("Webhook eliminar", "Preparar eliminación", "¿Petición válida?")
     f.unir("¿Petición válida?", "Ejecutar", 0)
     f.unir("¿Petición válida?", "Responder", 1)
-    f.cadena("Ejecutar", "Resultado", "Responder")
+    f.cadena("Ejecutar", "Resultado", "BD: baja", "Base de datos", "Respuesta eliminar", "Responder")
     return f
 
 
@@ -1041,7 +1263,7 @@ const v = $('Validar decisión').first().json;
 return [{ json: { clave: 'json', ruta: R('datos', 'registro', `${v.id}.json`) } },
         { json: { clave: 'md', ruta: R('datos', 'registro', `${v.id}.md`) } }];
 """)
-    f.llamar("Leer registro", (880, -100), "leer")
+    f.llamar("Leer registro", (880, -100), "registros")     # el estado de aprobación sale de la base si está activa
     f.code("Aplicar decisión", (1100, -100), r"""
 const v = $('Validar decisión').first().json;
 const L = $input.all().map((x) => x.json);
@@ -1148,8 +1370,13 @@ RENOV_JS = r"""
 const L = $input.all().map((x) => x.json);
 const ref = hoy();
 const lista = [];
-for (const a of todosDe(L, 'registros')) {
-  let r; try { r = JSON.parse(a.texto); } catch (e) { continue; }
+// Un contrato reevaluado tiene varios expedientes: cuenta solo el más reciente (los sin id de contrato, todos).
+const regs = todosDe(L, 'registros').map((a) => { try { return { a, r: JSON.parse(a.texto) }; } catch (e) { return null; } }).filter(Boolean)
+  .sort((x, y) => String((y.r._registro || {}).creado || '').localeCompare(String((x.r._registro || {}).creado || '')));
+const vistos = new Set();
+for (const { a, r } of regs) {
+  const idc = (r.contrato || {}).id_contrato;
+  if (idc) { if (vistos.has(idc)) continue; vistos.add(idc); }
   const estado = (r.aprobacion || {}).estado || 'Pendiente DPO';
   if (estado === 'Rechazado') continue;
   const dias = ((r.trazabilidad || {}).parametros_aplicados || {}).dias_alerta_renovacion || 60;
@@ -1173,7 +1400,7 @@ def flujo_renovar():
     f.nodo("Cada lunes", "n8n-nodes-base.scheduleTrigger", 1.2, {"rule": {"interval": [
         {"field": "weeks", "weeksInterval": 1, "triggerAtDay": [1], "triggerAtHour": 7, "triggerAtMinute": 52}]}}, (0, 0))
     f.code("Pedir registros", (220, 0), pedir)
-    f.llamar("Leer registros", (440, 0), "leer")
+    f.llamar("Leer registros", (440, 0), "registros")
     f.code("Calcular alertas", (660, 0), RENOV_JS, "calcular")
     f.code("Archivo de alertas", (880, 0), r"""
 const j = $input.first().json;
@@ -1183,7 +1410,7 @@ return [{ json: { ruta: R('datos', 'alertas_renovacion.json'), texto: JSON.strin
     f.cadena("Cada lunes", "Pedir registros", "Leer registros", "Calcular alertas", "Archivo de alertas", "Guardar alertas")
     f.webhook("Webhook renovaciones", (0, 300), "GET", "pims/renovaciones")
     f.code("Pedir registros (web)", (220, 300), pedir)
-    f.llamar("Leer registros (web)", (440, 300), "leer")
+    f.llamar("Leer registros (web)", (440, 300), "registros")
     f.code("Calcular alertas (web)", (660, 300), RENOV_JS, "calcular")
     f.responder("Responder", (880, 300))
     f.cadena("Webhook renovaciones", "Pedir registros (web)", "Leer registros (web)", "Calcular alertas (web)", "Responder")
@@ -1193,7 +1420,7 @@ return [{ json: { ruta: R('datos', 'alertas_renovacion.json'), texto: JSON.strin
 # --------------------------------------------------------------------------- Consultas (GET)
 def flujo_consultas():
     f = Flujo("consultas", "PIMS · Consultas (API de lectura para la página)",
-              "GET /webhook/pims/{estado, organizaciones, registro, registro/detalle, trabajo, perfil, jurisdicciones}. "
+              "GET /webhook/pims/{estado, organizaciones, registro, registro/detalle, trabajo, perfil, jurisdicciones, documentos, cartera}. "
               "No guarda las ejecuciones exitosas (la página consulta el avance cada pocos segundos).",
               guardar_exitos=False)
     rutas = {
@@ -1318,10 +1545,26 @@ return [{ json: { respuesta: { ok: true, documentos: docs } } }];
 """)
     f.responder("Responder (documentos)", (880, -260))
     f.cadena("Webhook documentos", "Ruta documentos", "Listar documentos", "Respuesta (documentos)", "Responder (documentos)")
+    # Cartera de proveedores (fase 6): panorama de todos los terceros desde las vistas de Gestitel. Necesita la base.
+    f.webhook("Webhook cartera", (0, -480), "GET", "pims/cartera")
+    f.code("Pedir (cartera)", (220, -480), r"""
+return [{ json: { operacion: 'cartera' } }];
+""")
+    f.llamar("Base de datos (cartera)", (440, -480), "bd", onError="continueRegularOutput")
+    f.code("Respuesta (cartera)", (660, -480), r"""
+const b = $input.first().json || {};
+if (b.omitido) return [{ json: { codigo: 409, respuesta: { ok: false, error: 'La cartera de proveedores necesita la base de datos activa (datos/config_bd.json).' } } }];
+if (b.ok === false || !b.resultado) return [{ json: { codigo: 502, respuesta: { ok: false, error: `No se pudo leer la base: ${b.error || 'sin respuesta'}` } } }];
+let c = b.resultado.cartera; if (typeof c === 'string') c = JSON.parse(c);
+return [{ json: { respuesta: Object.assign({ ok: true, fuente: 'bd' }, c) } }];
+""")
+    f.responder("Responder (cartera)", (880, -480))
+    f.cadena("Webhook cartera", "Pedir (cartera)", "Base de datos (cartera)", "Respuesta (cartera)", "Responder (cartera)")
     for ruta, (pedir, responder) in rutas.items():
         wh = f.webhook(f"Webhook {ruta}", (0, y), "GET", f"pims/{ruta}")
         p = f.code(f"Pedir ({ruta})", (220, y), pedir)
-        l = f.llamar(f"Leer ({ruta})", (440, y), "leer")
+        # Expedientes desde Gestitel cuando la base está activa (fase 6); el resto, de archivos.
+        l = f.llamar(f"Leer ({ruta})", (440, y), "registros" if ruta in ("registro", "registro/detalle", "organizaciones") else "leer")
         c = f.code(f"Respuesta ({ruta})", (660, y), responder, "perfil")
         r = f.responder(f"Responder ({ruta})", (880, y))
         f.cadena(wh, p, l, c, r)
@@ -1554,7 +1797,7 @@ if (v.ambito === 'expediente') items.push(p('registro', 'datos', 'registro', `${
 else items.push(p('registros', 'datos', 'registro', '*.json'));
 return items;
 """)
-    f.llamar("Leer archivos", (1760, -100), "leer")
+    f.llamar("Leer archivos", (1760, -100), "registros")     # expedientes desde Gestitel si la base está activa
     f.code("Construir pregunta", (1980, -100), r"""
 const v = $('Validar petición').first().json;
 const L = $input.all().map((x) => x.json);
@@ -1658,7 +1901,7 @@ ACCIONES_DOCUMENTAL = ("vigencias", "consultar", "comparar", "citaciones", "list
 
 def flujo_documental():
     """Gestión Documental del PIMS (ISO/IEC 27701:2025 §7.5): una sola ruta que delega en
-    pims-gestion-documental/scripts/documental.py (lee Gestitel con el rol de solo lectura del contenedor)."""
+    pims-gestion-documental/scripts/documental.py (lee Gestitel con el rol del contenedor; solo escribe los sobres del G3)."""
     f = Flujo("documental", "PIMS · Gestión documental (vigencias, versiones, citaciones)",
               "POST /webhook/pims/documental {accion, entrada}. Acciones: " + ", ".join(ACCIONES_DOCUMENTAL) +
               ". Ejecuta pims-gestion-documental/scripts/documental.py con Execute Command. Solo recibir_handoff escribe "
@@ -1691,12 +1934,12 @@ return [{ json: { codigo: r.ok ? 200 : 422, respuesta: r } }];
     return f
 
 
-FLUJOS = [flujo_leer, flujo_guardar, flujo_claude, flujo_carpetas, flujo_modelo, flujo_bd, flujo_auditar,
+FLUJOS = [flujo_leer, flujo_guardar, flujo_claude, flujo_carpetas, flujo_modelo, flujo_bd, flujo_registros, flujo_auditar,
           flujo_perfilar, flujo_aprobar, flujo_renovar, flujo_consultas, flujo_admin, flujo_pagina, flujo_chat,
           flujo_eliminar, flujo_documental]
-ORDEN_ARCHIVO = {"leer": "01", "guardar": "02", "claude": "03", "carpetas": "04", "modelo": "05", "bd": "06", "auditar": "10",
-                 "perfilar": "11", "aprobar": "12", "renovar": "13", "consultas": "20", "admin": "21", "pagina": "30", "chat": "14",
-                 "eliminar": "22", "documental": "15"}
+ORDEN_ARCHIVO = {"leer": "01", "guardar": "02", "claude": "03", "carpetas": "04", "modelo": "05", "bd": "06", "registros": "07",
+                 "auditar": "10", "perfilar": "11", "aprobar": "12", "renovar": "13", "consultas": "20", "admin": "21", "pagina": "30",
+                 "chat": "14", "eliminar": "22", "documental": "15"}
 
 
 def main():

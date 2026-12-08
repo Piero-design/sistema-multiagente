@@ -1,10 +1,12 @@
 # bd/ · El Agente 7 sobre la base de datos del PIMS Gestitel
 
-Fases 2, 3, 4 y 7 del plan de migración v2.0 → v3.0, listas y probadas. Las fases 5 y 6 (conectar n8n y cambiar los flujos) todavía no están hechas.
+Fases 2 a 7 del plan de migración v2.0 → v3.0, listas y probadas. En la plataforma (Docker) todo esto se aplica solo con `db-init` (`G5_BD_EXTENSION=true`, por defecto)
+y n8n usa el rol `agente7`: **auditar** y **aprobar** escriben en Gestitel, y Expedientes, Renovaciones, Chat y
+Aprobaciones **leen** los expedientes de Gestitel (ver «Fase 6» al final de este documento).
 
 | Archivo | Qué es |
 |---|---|
-| `gestitel_base_de_datos.sql` | Script del profesor: base en blanco (15 tablas en `public`, 58 en `demo`, sin usuarios). |
+| `../../../database/gestitel_base_de_datos.sql` | Script del profesor (el único del repositorio): base en blanco (15 tablas en `public`, 58 en `demo`, sin usuarios). `instalar_bd.ps1` lo toma de ahí. |
 | `agente7_terceros_dpa.sql` | Extensión del grupo: 6 tablas, 5 vistas, 2 disparadores y **2 funciones de escritura**. Idempotente. |
 | `roles_agente7.sql` | Usuarios autores (`agente7`, `dpo`, `legal`) y los roles `agente7` (n8n) y `agente7_lectura` (chat). |
 | `migrar_registros.py` | Carga los expedientes ya calculados, sin llamar al modelo. Usa `psql` y no necesita librerías de Python. |
@@ -86,6 +88,39 @@ Sin base configurada (o con `"activo": false`) todo funciona como en la v2.0. Lo
 - Una auditoría de UNSA 01 quedó en la base con 50 puntos, 26 controles, el informe y `agente7` como autor.
 - La aprobación del DPO y el rechazo de Legal quedaron en `core_dpaapproval`, y el estado pasó a `R`.
 - Con la base caída, la auditoría termina igual, con la advertencia «No se guardó en la base de datos: Connection refused».
-- `n8n/pruebas/probar_flujos.py` dio 27/29 con la base activa. Las 2 fallas son anteriores a este cambio: la prueba supone que la UNSA no tiene perfil (ahora sí lo tiene), y necesita las organizaciones de prueba `altiplano_perfil` y `altiplano_docs`, que no están en el repositorio.
+- `n8n/pruebas/probar_flujos.py` da **29/29** con la base activa y los expedientes leídos de Gestitel (30/30 con el proveedor `claude_code` simulado). Ahora crea solas las organizaciones de prueba `altiplano_perfil` y `altiplano_docs` y ya no supone que la UNSA no tiene perfil. En Docker se corre dentro del contenedor (comparte `RAIZ = /app/g5` con n8n); usar una pila de prueba aparte, porque crea expedientes y organizaciones:
 
-**Pendiente del plan:** Renovaciones, Consultas y Chat todavía leen de los archivos (§6.5, §6.6 y §9), y falta la pestaña «Cartera de proveedores».
+  ```powershell
+  $env:LLM_MODE='mock'; docker compose -p g5test up -d --build agent-g5 backend frontend
+  docker compose -p g5test exec -d -w /app/g5 agent-g5 python3 n8n/pruebas/modelo_simulado.py --puerto 11435 --log /tmp/simulado.log
+  docker compose -p g5test exec -T -w /app/g5 agent-g5 python3 n8n/pruebas/probar_flujos.py --raiz /app/g5 --n8n http://localhost:5678 --simulado http://127.0.0.1:11435 --sin-claude --log /tmp/simulado.log
+  docker compose -p g5test down -v      # borra la pila de prueba (nunca -v sobre la pila principal)
+  ```
+
+### Fase 6: los expedientes se leen de Gestitel
+
+Con `"activo": true`, todo lo que lee expedientes pasa por el subflujo **«Leer registros»** (`07_registros.json`), que
+tiene la misma entrada y salida que «Leer archivos», así que los flujos que lo usan no cambiaron su lógica:
+
+1. Pide a «Base de datos» la operación `leer_registros` (consulta `sql_registros()` de `n8n/construir_flujos.py`, solo
+   `SELECT`, con el rol `agente7`).
+2. Las rutas `datos/registro/*.json`, `<id>.json` e `<id>.md` se responden con las filas de la base; el resto (copia del
+   contrato, chats) y los expedientes que no estén en la base salen de los archivos. Cada archivo lleva `fuente: bd | archivo`.
+3. Las auditorías del agente salen de `result_json` (la salida completa). Las 29 del seed no lo tienen: se reconstruyen
+   desde las columnas y los 26 controles (`reconstruido: true`).
+4. El estado de aprobación y el historial salen **siempre** de `core_dpaapproval` y `approval_status` (inmutables, con
+   disparadores): la base manda sobre el archivo.
+
+Lo usan Expedientes (`pims/registro`, `pims/registro/detalle`), Organizaciones, Renovaciones (cuenta solo la evaluación
+más reciente de cada contrato), Chat y Aprobaciones. Al eliminar un expediente, el DPO también lo da de baja en la base
+(`marcar_eliminado`: baja lógica con `is_deleted`; la fila y sus aprobaciones se conservan como evidencia).
+
+**Probado (Docker, `docker compose -p g5test`):** Expedientes lista los 29 del seed desde la base; el detalle trae 26
+controles y las decisiones en la sección 10 del informe; Renovaciones da 13 contratos con alertas, sin repetidos; el chat
+responde sobre un expediente que solo está en la base; aprobar uno que solo está en la base pasa `D → L`; Legal antes que
+el DPO se rechaza; eliminar marca `is_deleted` y el total baja; con `"activo": false` vuelve a leer solo los archivos.
+Pruebas unitarias: `tests/unit/test_g5_documental.py` (cableado de los flujos y consulta de solo lectura).
+
+**Cartera de proveedores.** `GET pims/cartera` (pestaña del mismo nombre en la plataforma) devuelve en una sola consulta (`sql_cartera()`, solo `SELECT`) el panorama de todos los terceros con las vistas de explotación de §7 de la extensión: resumen por banda, dictamen y aprobación; la última evaluación de cada contrato ordenada de mayor a menor riesgo; los 10 controles más incumplidos; los contratos vencidos o por vencer y los terceros activos sin auditar. Necesita la base activa (si no, responde 409).
+
+El plan de migración queda completo.

@@ -87,7 +87,8 @@ calc.cargar_jurisdiccion_dict = _cargar_dict
 def js_ejecutar(casos):
     lote = {"esquema": ESQUEMA, "casos": [
         {k: v for k, v in c.items() if k != "perfil"} | (
-            {"perfil": {"texto": Path(c["perfil"]["ruta_real"]).read_text(encoding="utf-8"), "ruta": c["perfil"]["ruta"]}}
+            {"perfil": {"texto": Path(c["perfil"]["ruta_real"]).read_bytes().decode("utf-8"), "ruta": c["perfil"]["ruta"]}}
+            # bytes → texto sin convertir los fines de línea: con CRLF (checkout de Windows) read_text daba otro hash
             if c.get("perfil") else {})
         for c in casos]}
     p = subprocess.run(["node", str(Path(__file__).parent / "ejecutar_js.js")], input=json.dumps(lote),

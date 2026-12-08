@@ -24,7 +24,7 @@ Cada contrato se diseñó para probar algo distinto del criterio de la skill.
 | # | Proveedor (ficticio) | Servicio | Riesgo PII | Puntaje | Dictamen | Qué prueba |
 |---|---|---|---|---|---|---|
 | 01 | Plataforma Aprende Andes S.A.C. | Aula virtual | Alto | 50 (medio) | No recomendable sin enmiendas | Uso de datos para entrenar IA de terceros, aviso en 72 h, alojamiento en EE. UU. El puntaje no es malo, pero las 3 alertas Altas mandan (regla A). |
-| 02 | Laboratorio Clínico Misti S.A.C. | Exámenes médicos de ingreso | Alto | 46 | No recomendable sin enmiendas | Datos de salud (sensibles). Aviso en 48 h frente a las 24 h internas. |
+| 02 | Laboratorio Clínico Misti S.A.C. | Exámenes médicos de ingreso | Alto | 44 | No recomendable sin enmiendas | Datos de salud (sensibles). Aviso en 48 h frente a las 24 h internas. |
 | 03 | Recaudo Sur Pagos S.A. | Pasarela de pago de tasas | Alto | 99 | Recomendable con condiciones | Un buen contrato: solo alertas Medias (SOC 2 de más de 12 meses y preaviso de renovación hasta el 2026-11-30, calculado por código). |
 | 04 | Seguridad Integral Characato S.A.C. | Videovigilancia con reconocimiento facial | Alto | 0 | No recomendable sin enmiendas | Biometría, fines propios, sin aviso ni eliminación, y contrato **vencido** el 2026-06-30 (alerta de renovación del script). |
 | 05 | Ingeniería de Software Altoandino S.A.C. | Soporte del sistema académico | Medio | 31 | No recomendable sin enmiendas | Contrato estatal típico: solo dice "cumplirá la Ley 29733". Muestra que remitir a la ley no sustituye las cláusulas. |

@@ -13,7 +13,8 @@ param(
     [string]$Servidor = "localhost",
     [int]$Puerto = 5432,
     [string]$Esquema = "demo",
-    [string]$ScriptProfesor = (Join-Path $PSScriptRoot "gestitel_base_de_datos.sql"),
+    # Único script del docente en el repositorio (issue #9: un solo esquema SQL)
+    [string]$ScriptProfesor = (Join-Path $PSScriptRoot "..\..\..\database\gestitel_base_de_datos.sql"),
     [switch]$SinMigrar
 )
 $ErrorActionPreference = "Stop"

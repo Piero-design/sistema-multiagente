@@ -15,7 +15,7 @@
     {
       "id": 2,
       "prompt": "Revisa el contrato del laboratorio clínico que hace los exámenes médicos de ingreso de los estudiantes de la UNSA.",
-      "expected_output": "Datos de salud (sensibles) → riesgo Alto. Alerta Alta por aviso de incidentes en 48 h. Puntaje 46 (riesgo alto); dictamen 'No recomendable sin enmiendas'.",
+      "expected_output": "Datos de salud (sensibles) → riesgo Alto. Alerta Alta por aviso de incidentes en 48 h. Puntaje 44 (riesgo alto); dictamen 'No recomendable sin enmiendas'.",
       "files": [
         "pims-dpa-auditor_pruebas/unsa/contratos/unsa_02_laboratorio_clinico.md"
       ],

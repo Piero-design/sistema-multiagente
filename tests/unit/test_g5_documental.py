@@ -141,6 +141,55 @@ def test_n8n_flow_whitelists_the_same_actions():
     assert F.IDS["documental"] in __import__("instalar_flujos").IDS
 
 
+# ------------------------------------------------------------------ phase 6: dossiers are read from PostgreSQL
+def _llamadas(flujo):
+    return {n["name"]: n["parameters"]["workflowId"]["value"] for n in flujo.nodos if n["type"] == "n8n-nodes-base.executeWorkflow"}
+
+
+def test_dossier_readers_use_the_database_subflow():
+    sys.path.insert(0, str(RAIZ / "agents/Agente_terceros_dpa-Grupo5/n8n"))
+    import construir_flujos as F
+    reg = F.IDS["registros"]
+    assert reg in __import__("instalar_flujos").IDS and F.flujo_registros in F.FLUJOS
+    # registros asks the database first and falls back to the files
+    assert set(_llamadas(F.flujo_registros()).values()) == {F.IDS["bd"], F.IDS["leer"]}
+    assert _llamadas(F.flujo_aprobar())["Leer registro"] == reg
+    assert {v for k, v in _llamadas(F.flujo_renovar()).items() if k.startswith("Leer registros")} == {reg}
+    assert _llamadas(F.flujo_chat())["Leer archivos"] == reg
+    c = _llamadas(F.flujo_consultas())
+    assert c["Leer (registro)"] == c["Leer (registro/detalle)"] == c["Leer (organizaciones)"] == reg
+    assert c["Leer (perfil)"] == F.IDS["leer"]           # what is not a dossier keeps reading files
+    # deleting a dossier also marks it in the database, otherwise it would come back from there
+    assert F.IDS["bd"] in _llamadas(F.flujo_eliminar()).values()
+
+
+def test_dossier_query_is_read_only_and_hides_deleted_rows():
+    sys.path.insert(0, str(RAIZ / "agents/Agente_terceros_dpa-Grupo5/n8n"))
+    import construir_flujos as F
+    sql = F.sql_registros("demo").upper()
+    assert "WHERE NOT A.IS_DELETED" in sql
+    assert not any(w in sql for w in ("INSERT ", "UPDATE ", "DELETE ", "DROP ", "ALTER "))
+    # the approval state always comes from the immutable approvals table / triggers, not from the stored JSON
+    assert "CORE_DPAAPPROVAL" in sql and "APPROVAL_STATUS" in sql
+    assert "'{CONTRATO}'" in sql and "'ESTADO_DPA'" in sql          # contrato.estado_dpa follows the database too
+
+
+def test_portfolio_tab_is_wired_end_to_end_and_read_only():
+    sys.path.insert(0, str(RAIZ / "agents/Agente_terceros_dpa-Grupo5/n8n"))
+    import construir_flujos as F
+    from backend.adapters import agents as ad
+    assert ad.G5.NATIVE["cartera"] == ("GET", "cartera", False)
+    assert "cartera" in {c["action"] for c in ad.G5().get_capabilities()}
+    f = F.flujo_consultas()
+    assert any(n["type"] == "n8n-nodes-base.webhook" and n["parameters"]["path"] == "pims/cartera" for n in f.nodos)
+    assert _llamadas(f)["Base de datos (cartera)"] == F.IDS["bd"]
+    sql = F.sql_cartera("demo").upper()
+    assert not any(w in sql for w in ("INSERT ", "UPDATE ", "DELETE ", "DROP ", "ALTER "))
+    for vista in ("V_DPA_ULTIMA_AUDITORIA", "V_DPA_CONTROLES_MAS_INCUMPLIDOS", "V_DPA_VENCIMIENTOS", "V_DPA_TERCEROS_SIN_AUDITORIA"):
+        assert f"DEMO.{vista}" in sql
+    assert "tabCartera" in (RAIZ / "frontend/pages/terceros.js").read_text(encoding="utf-8")
+
+
 # ------------------------------------------------------------------ common Grupo B labels and identities
 @pytest.mark.parametrize("entrada,sede", [("CAMANA", "Camaná"), ("camaná", "Camaná"), ("CAM", "Camaná"), ("Filial Camaná", "Camaná"),
                                          ("PEDREGAL", "El Pedregal"), ("Majes", "El Pedregal"), ("central", "Central"),
