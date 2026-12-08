@@ -38,9 +38,12 @@ def test_decision_endpoints_require_a_signed_in_human():
 
 def test_roles_are_enforced():
     legal = login("legal")
-    # Legal cannot decide a DSAR case (DPO only)
-    r = post("/api/human/dsar/decidir", {"case_id": "x", "decision": "APPROVED", "note": "n"}, legal)
+    # Legal only approves or rejects DSAR cases (second approval of erasure/objection); the rest of the cycle is DPO only
+    r = post("/api/human/dsar/decidir", {"case_id": "x", "decision": "CANCELLED", "note": "n"}, legal)
     assert r.status_code == 403
+    for path, body in (("/api/human/dsar/atender", {"case_id": "x", "outcome": "FULFILLED", "evidence": "e", "responded_on": "2026-11-03"}),
+                       ("/api/human/dsar/cerrar", {"case_id": "x", "note": "n"})):
+        assert post(path, body, legal).status_code == 403
 
 
 def test_models_still_cannot_decide():
@@ -60,7 +63,13 @@ def test_dsar_full_cycle_with_real_human_decision_then_handoffs():
     assert early.status_code == 422
     v = post("/api/human/dsar/verificar", {"case_id": case_id, "method": "DNI presencial", "reference": "REF-1"}, dpo)
     assert v.status_code == 200, v.text
-    d = post("/api/human/dsar/decidir", {"case_id": case_id, "decision": "APPROVED", "note": "Aprobado por el DPO"}, dpo)
+    # erasure needs two people: the DPO's approval alone leaves the case pending and produces no handoffs
+    first = post("/api/human/dsar/decidir", {"case_id": case_id, "decision": "APPROVED", "note": "Aprobado por el DPO"}, dpo)
+    assert first.status_code == 200, first.text
+    assert first.json()["status"] == "APPROVAL_REQUIRED" and first.json()["handoffs"] == []
+    again = post("/api/human/dsar/decidir", {"case_id": case_id, "decision": "APPROVED", "note": "otra vez"}, dpo)
+    assert again.status_code == 422
+    d = post("/api/human/dsar/decidir", {"case_id": case_id, "decision": "APPROVED", "note": "Sin impedimento legal"}, login("legal"))
     assert d.status_code == 200, d.text
     assert d.json()["status"] == "APPROVED" and {h["to"] for h in d.json()["handoffs"]} >= {"evidencia", "terceros"}
     # the decision is attributed to the person who made it
@@ -70,6 +79,13 @@ def test_dsar_full_cycle_with_real_human_decision_then_handoffs():
     assert f["status"] == "succeeded", f["error"]
     by = {h["to"]: h for h in f["result"]["handoffs"]}
     assert by["evidencia"]["delivery"] == "entregado" and by["terceros"]["delivery"] == "pendiente_humano"
+    # the person records the fulfillment and closes the case; closing leaves G4 one more evidence envelope
+    ff = post("/api/human/dsar/atender", {"case_id": case_id, "outcome": "FULFILLED", "evidence": "Constancia 0042",
+                                         "responded_on": "2026-11-05"}, dpo)
+    assert ff.status_code == 200 and ff.json()["status"] == "FULFILLED", ff.text
+    cl = post("/api/human/dsar/cerrar", {"case_id": case_id, "note": "Expediente completo"}, dpo)
+    assert cl.status_code == 200 and cl.json()["status"] == "CLOSED", cl.text
+    assert cl.json()["handoffs"] == [{"to": "evidencia", "action": "archivar_expediente"}]
 
 
 def test_g5_two_gate_approval_order_is_enforced_by_the_agent():

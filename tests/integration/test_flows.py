@@ -53,13 +53,18 @@ def test_g8_incident_lessons_reach_g1():
 
 
 def _human_decides(case_id):
-    """A signed-in DPO verifies identity and decides, through the platform's human endpoints (no model involved)."""
-    r = httpx.post(f"{BASE}/api/auth/login", json={"user": "dpo", "password": "demo-dpo"}, timeout=30)
-    h = {"Authorization": "Bearer " + r.json()["token"]}
+    """A signed-in DPO verifies identity and approves; erasure also needs Legal's approval (two different people).
+    Everything goes through the platform's human endpoints (no model involved)."""
+    def session(user, pw):
+        r = httpx.post(f"{BASE}/api/auth/login", json={"user": user, "password": pw}, timeout=30)
+        return {"Authorization": "Bearer " + r.json()["token"]}
+    h = session("dpo", "demo-dpo")
     v = httpx.post(f"{BASE}/api/human/dsar/verificar", json={"case_id": case_id, "method": "DNI presencial", "reference": "REF-1"}, headers=h, timeout=60)
     assert v.status_code == 200, v.text
-    d = httpx.post(f"{BASE}/api/human/dsar/decidir", json={"case_id": case_id, "decision": "APPROVED", "note": "Aprobado en prueba"}, headers=h, timeout=60)
-    assert d.status_code == 200, d.text
+    for headers in (h, session("legal", "demo-legal")):
+        d = httpx.post(f"{BASE}/api/human/dsar/decidir", json={"case_id": case_id, "decision": "APPROVED", "note": "Aprobado en prueba"}, headers=headers, timeout=60)
+        assert d.status_code == 200, d.text
+    assert d.json()["status"] == "APPROVED"
 
 
 def test_g3_handoffs_are_transported_after_human_decision():
