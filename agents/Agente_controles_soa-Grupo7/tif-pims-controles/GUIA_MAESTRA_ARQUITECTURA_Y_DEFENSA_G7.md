@@ -1,6 +1,6 @@
 # GUÍA MAESTRA DE ARQUITECTURA, FLUJO TÉCNICO Y DEFENSA DE AUDITORÍA PIMS
 ## Proyecto: Sistema Multiagente de Auditoría PIMS (ISO/IEC 27701:2025) · UNSA
-## Rol Asignado: GRUPO 7 — Agente de Controles y Declaración de Aplicabilidad (SoA)
+## Rol Asignado: GRUPO 7 — Indicadores / Dashboard del PIMS + Brecha normativa y SoA (desde el avance 3; ver sección 9)
 
 ---
 
@@ -227,3 +227,34 @@ Para el docente Mg. Edward Zárate, un agente no puede ser una caja negra gobern
 ### Pregunta 3: *«¿Cómo garantizan que la IA no tome decisiones legales por sí sola?»*
 > **Respuesta:**
 > *«Aplicamos el principio fundamental de **Supervisión y Gobernanza Humana (Human-in-the-Loop)** respaldado por la Cláusula 6.1.3 de ISO 27701. Nuestro sistema genera el dictamen técnico y la maqueta probatoria, pero la validez jurídica institucional definitiva exige la firma digital y ratificación del Oficial de Protección de Datos (DPO) y del Director de DUTIC, tal como se especifica en la cabecera y pie del documento oficial exportado.»*
+
+---
+
+## 9. Avance 3 (issue #14): Indicadores / Dashboard del PIMS + Brecha y SoA
+
+El docente prohibió presentar un agente "solo de SoA". El módulo obligatorio del G7 pasa a ser **Indicators**
+(ISO/IEC 27701:2025, cláusula 9.1: seguimiento, medición, análisis y evaluación). La SoA se mantiene como un módulo más.
+
+### 9.1 Qué se añadió
+- **Datos sintéticos 2024-2026** (sede central, Camaná, Mollendo y El Pedregal) en el PostgreSQL compartido:
+  20 KPIs propios en `core_dashboardtarget` (además de los 20 de Gestitel), 1400 cierres mensuales en
+  `core_dashboardsnapshot` y niveles de los 69 requisitos y 142 controles en `core_gaprequirement` y
+  `core_gapannexaassessment`. Seed: `bd/datos_g7_indicadores_2024_2026.sql`.
+- **Demo 1, consultas comparativas:** "¿Cómo evolucionó el cumplimiento entre 2024 y 2026?", "¿Qué sede está más
+  rezagada?", "¿Qué cláusula tiene mayor brecha?", "¿Qué KPIs están en rojo?".
+- **Demo 2, acción con herramientas:** clasifica a los responsables en sin avance / a medias / al día y redacta
+  una citación, un recordatorio o un reconocimiento. Son borradores .eml con copia a la OPD; no se envían.
+- **Catálogo ampliado:** el motor de reglas heredado pasó de 10 controles representativos a los 142.
+- **Pantalla:** pestañas 1 "Dashboard de Indicadores" y 2 "Brecha normativa y alertas" antes de las de la SoA.
+
+### 9.2 Pregunta probable: «¿Por qué la SoA dice madurez 0,2 y el dashboard 2,96?»
+> *«Son dos momentos distintos. La SoA del avance 2 es el **diagnóstico inicial** basado solo en las evidencias
+> verificadas (11 controles implementados por DUTIC). El dashboard muestra la **serie 2024-2026** del escenario
+> sintético de seguimiento: cómo habría evolucionado la madurez con el plan de remediación, mes a mes y por sede.
+> El dashboard responde a la cláusula 9.1 (medir la evolución) y la SoA a la 6.1.3 (qué controles aplican y por qué).»*
+
+### 9.3 Pregunta probable: «¿El agente escribe en la base de datos?»
+> *«Por defecto, no. El rol `agente_g7` es de solo lectura (`default_transaction_read_only`). Los datos del G7
+> se cargan una vez con el seed, y el agente solo lee. Para escribir evaluaciones de la SoA hay que activar
+> `G7_DB_WRITE=true` explícitamente. Así un error del agente no puede dañar los datos de los otros grupos.»*
+

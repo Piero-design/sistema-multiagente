@@ -1,4 +1,7 @@
-"""API Flask del Agente G7 — Controles y Declaración de Aplicabilidad (SoA).
+"""API Flask del Agente G7 — Indicadores del PIMS + Brecha normativa y SoA.
+
+Módulos: Indicators (dashboard de KPIs 2024-2026), brecha de cláusulas 4-10,
+brecha y aplicabilidad del Anexo A (SoA) y alertas diferenciadas a responsables.
 
 Contrato con el orquestador (no negociable):
 
@@ -324,10 +327,67 @@ def exportar_docx():
 
 
 # ---------------------------------------------------------------------------
+# Indicadores del PIMS + Brecha normativa (Continua 3)
+# Mismas operaciones que POST /api/controles/ejecutar con "operacion", expuestas
+# como rutas REST para el dashboard web. Nunca devuelven HTTP 500.
+# ---------------------------------------------------------------------------
+
+def _indicadores(operacion: str, entrada: Mapping[str, Any] | None = None):
+    try:
+        resultado = get_service().ejecutar_indicadores(operacion, dict(entrada or {}))
+    except Exception as exc:  # noqa: BLE001 - el dashboard nunca recibe un 500
+        app.logger.exception("G7: error en indicadores (%s)", operacion)
+        resultado = {"agente": AGENTE, "operacion": operacion, "estado": "degradado",
+                     "respuesta": f"Indicadores no disponibles: {type(exc).__name__}: {exc}", "datos": {}}
+    return _respuesta(resultado)
+
+
+@app.get("/api/indicadores/dashboard")
+def indicadores_dashboard():
+    return _indicadores("dashboard")
+
+
+@app.get("/api/indicadores/serie/<kpi>")
+def indicadores_serie(kpi: str):
+    return _indicadores("serie_kpi", {"kpi": kpi})
+
+
+@app.get("/api/indicadores/sedes")
+def indicadores_sedes():
+    return _indicadores("sedes")
+
+
+@app.get("/api/indicadores/brecha")
+def indicadores_brecha():
+    return _indicadores("brecha")
+
+
+@app.get("/api/indicadores/vencidos")
+def indicadores_vencidos():
+    return _indicadores("vencidos")
+
+
+@app.route("/api/indicadores/alertas", methods=["POST", "OPTIONS"])
+def indicadores_alertas():
+    if request.method == "OPTIONS":
+        return "", 204
+    entrada = request.get_json(silent=True)
+    return _indicadores("preparar_alertas", entrada if isinstance(entrada, Mapping) else {})
+
+
+@app.route("/api/indicadores/preguntar", methods=["POST", "OPTIONS"])
+def indicadores_preguntar():
+    if request.method == "OPTIONS":
+        return "", 204
+    entrada = request.get_json(silent=True)
+    return _indicadores("preguntar_indicadores", entrada if isinstance(entrada, Mapping) else {})
+
+
+# ---------------------------------------------------------------------------
 # Arranque
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     puerto = int(os.environ.get("PORT", 5007))
-    print(f"Servidor Agente de Controles (G7) iniciado en http://127.0.0.1:{puerto}")
+    print(f"Agente de Indicadores del PIMS + Brecha y SoA (G7) iniciado en http://127.0.0.1:{puerto}")
     app.run(host="0.0.0.0", port=puerto, debug=False)

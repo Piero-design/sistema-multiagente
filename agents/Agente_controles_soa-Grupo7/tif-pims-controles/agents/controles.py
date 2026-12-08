@@ -57,8 +57,11 @@ class AgenteControles:
     # ------------------------------------------------------------------
     @staticmethod
     def _aplica(control, rol):
-        ambito = control["id"][:3]  # "A.1", "A.2" o "A.3"
-        if ambito == "A.3":
+        # Catálogo ampliado (142 controles): rol_aplicable A = cualquier rol, C = responsable, P = encargado.
+        # Los controles 27001 (A.5 a A.8) y los A.3 de 27701 son comunes; A.1 = responsable; A.2 = encargado.
+        marca = control.get("rol_aplicable")
+        ambito = {"A": "A.3", "C": "A.1", "P": "A.2"}.get(marca) or control["id"][:3]
+        if ambito in ("A.3", "A.5", "A.6", "A.7", "A.8"):
             return True, "Control común de seguridad: aplica a cualquier rol."
         if ambito == "A.1":
             if rol in ("responsable", "ambos"):

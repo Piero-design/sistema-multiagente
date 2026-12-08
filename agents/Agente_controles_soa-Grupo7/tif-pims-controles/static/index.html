@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Auditoría de Privacidad (PIMS) - UNSA | ISO/IEC 27701:2025</title>
+  <title>Indicadores del PIMS + Brecha y SoA - UNSA | ISO/IEC 27701:2025</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="indicadores.css">
 </head>
 <body>
 
@@ -15,7 +16,7 @@
         <div class="brand-badge">UNSA · EPIS</div>
         <div class="brand-text">
           <h1>UNIVERSIDAD NACIONAL DE SAN AGUSTÍN DE AREQUIPA</h1>
-          <h2>Auditoría de Sistemas de Privacidad · Agente de Controles y Declaración SoA</h2>
+          <h2>Agente G7 · Indicadores / Dashboard del PIMS + Brecha normativa y SoA</h2>
         </div>
       </div>
       <div class="header-status-group">
@@ -25,7 +26,7 @@
         </div>
         <div class="status-indicator">
           <span class="status-dot online" id="status-dot"></span>
-          <span id="status-text">Agente Conectado (:5000)</span>
+          <span id="status-text">Agente Conectado (:5007)</span>
         </div>
       </div>
     </div>
@@ -33,33 +34,173 @@
 
   <!-- Banner de contingencia si el servidor Flask está detenido -->
   <div id="server-alert" class="server-banner" style="display: none;">
-    <strong>Aviso del sistema:</strong> El backend local no está corriendo en el puerto 5000. 
+    <strong>Aviso del sistema:</strong> El backend local no está corriendo en el puerto 5007. 
     Para iniciar el servicio ejecute <code>python app.py</code> en su terminal. 
     Actualmente el sistema opera con el motor de contingencia en el navegador.
   </div>
 
   <main class="main-container">
 
-    <!-- Navegación de 3 Ventanas -->
+    <!-- Navegación: Indicadores (módulo obligatorio) + Brecha y SoA -->
     <nav class="tabs-navigation" role="tablist">
-      <button class="tab-trigger active" data-tab="tab-inputs">
+      <button class="tab-trigger active" data-tab="tab-indicadores">
         <span class="tab-step">1</span>
-        <span>Entradas del Sistema (Inputs de Agentes)</span>
+        <span>Dashboard de Indicadores del PIMS</span>
+      </button>
+      <button class="tab-trigger" data-tab="tab-brecha-alertas">
+        <span class="tab-step">2</span>
+        <span>Brecha normativa y alertas</span>
+      </button>
+      <button class="tab-trigger" data-tab="tab-inputs">
+        <span class="tab-step">3</span>
+        <span>Entradas para la SoA</span>
       </button>
       <button class="tab-trigger" data-tab="tab-skills">
-        <span class="tab-step">2</span>
-        <span>Evaluación de Controles (2 Skills)</span>
+        <span class="tab-step">4</span>
+        <span>Declaración de Aplicabilidad (SoA)</span>
       </button>
       <button class="tab-trigger" data-tab="tab-rag">
-        <span class="tab-step">3</span>
-        <span>Base Normativa (RAG & Ollama)</span>
+        <span class="tab-step">5</span>
+        <span>Base normativa (RAG)</span>
       </button>
     </nav>
 
     <!-- ====================================================================
+         VENTANA 1: DASHBOARD DE INDICADORES DEL PIMS (Demo 1)
+         ==================================================================== -->
+    <section id="tab-indicadores" class="tab-view active viz-root">
+      <div class="ind-toolbar">
+        <div class="ind-fuente" id="ind-fuente">Cargando indicadores...</div>
+        <div class="ind-resumen" id="ind-resumen"></div>
+      </div>
+
+      <div class="card-clean">
+        <div class="card-header-clean">
+          <div>
+            <h3>KPIs del PIMS: último cierre mensual frente a su meta</h3>
+            <p>Datos de demo.core_dashboardsnapshot y demo.core_dashboardtarget. Haga clic en un indicador para ver su evolución 2024-2026.</p>
+          </div>
+        </div>
+        <div class="card-body-clean">
+          <div class="ind-filtros" id="ind-filtros"></div>
+          <div class="kpi-grid" id="kpi-grid"><div class="ind-vacio">Cargando...</div></div>
+        </div>
+      </div>
+
+      <div class="ind-grid-2">
+        <div class="card-clean">
+          <div class="card-header-clean">
+            <div>
+              <h3 id="serie-titulo">Evolución del indicador</h3>
+              <p id="serie-sub"></p>
+            </div>
+          </div>
+          <div class="card-body-clean">
+            <div class="chart-box" id="chart-serie"></div>
+            <details class="ver-tabla" open><summary>Comparativa por año</summary><div id="tabla-serie"></div></details>
+          </div>
+        </div>
+        <div class="card-clean">
+          <div class="card-header-clean">
+            <div>
+              <h3>Cumplimiento del PIMS por sede (2024-2026)</h3>
+              <p>Sede central y filiales de Camaná, Mollendo y El Pedregal.</p>
+            </div>
+          </div>
+          <div class="card-body-clean">
+            <div class="chart-legend" id="leyenda-sedes"></div>
+            <div class="chart-box" id="chart-sedes"></div>
+            <details class="ver-tabla"><summary>Ver tabla</summary><div id="tabla-sedes"></div></details>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-clean">
+        <div class="card-header-clean">
+          <div>
+            <h3>Pregúntale al agente (consultas sobre el PostgreSQL del PIMS)</h3>
+            <p>Preguntas históricas y comparativas sobre la UNSA que un LLM genérico no puede responder sin leer la base de datos.</p>
+          </div>
+        </div>
+        <div class="card-body-clean chat-ind">
+          <div class="rag-chips-row">
+            <span class="rag-chips-label">Preguntas de la demo:</span>
+            <button class="rag-chip chip-ind" data-q="¿Cómo evolucionó el cumplimiento global del PIMS entre 2024 y 2026?">Evolución del cumplimiento</button>
+            <button class="rag-chip chip-ind" data-q="¿Qué sede está más rezagada y cuál mejoró más desde 2024?">Sedes y filiales</button>
+            <button class="rag-chip chip-ind" data-q="¿Qué cláusula de la norma tiene la mayor brecha?">Cláusula más débil</button>
+            <button class="rag-chip chip-ind" data-q="¿Qué KPIs están en rojo en el último cierre?">KPIs en rojo</button>
+            <button class="rag-chip chip-ind" data-q="¿Quiénes tienen brechas vencidas y cuántas sin avance?">Responsables atrasados</button>
+            <button class="rag-chip chip-ind" data-q="¿Cómo evolucionó la capacitación del personal desde 2024?">Capacitación</button>
+          </div>
+          <div class="chat-ind-log" id="chat-ind-log"></div>
+          <div class="chat-ind-entrada">
+            <input type="text" id="txt-pregunta-ind" class="rag-input-clean" placeholder="Ej. ¿Cómo evolucionó la cláusula 9 desde 2024?">
+            <button class="btn-primary-clean" id="btn-preguntar-ind">Preguntar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VENTANA 2: BRECHA NORMATIVA (cláusulas 4-10 y Anexo A) + ALERTAS (Demo 2)
+         ==================================================================== -->
+    <section id="tab-brecha-alertas" class="tab-view viz-root">
+      <div class="ind-grid-2">
+        <div class="card-clean">
+          <div class="card-header-clean">
+            <div>
+              <h3>Brecha de las cláusulas 4 a 10</h3>
+              <p>demo.core_gaprequirement: cumplimiento promedio por cláusula frente a la meta de 80 %.</p>
+            </div>
+          </div>
+          <div class="card-body-clean">
+            <div class="chart-box" id="chart-clausulas"><div class="ind-vacio">Cargando...</div></div>
+            <details class="ver-tabla"><summary>Ver tabla</summary><div id="tabla-clausulas"></div></details>
+          </div>
+        </div>
+        <div class="card-clean">
+          <div class="card-header-clean">
+            <div>
+              <h3>Madurez CMMI del Anexo A (SoA)</h3>
+              <p>demo.core_gapannexaassessment: 142 controles, nivel promedio por grupo (0 a 5).</p>
+            </div>
+          </div>
+          <div class="card-body-clean">
+            <div class="chart-box" id="chart-anexo"></div>
+            <p class="ind-fuente" id="anexo-excluidos"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-clean">
+        <div class="card-header-clean">
+          <div>
+            <h3>Acciones de brecha por responsable</h3>
+            <p>Vencidas, sin avance, por vencer en 15 días y en plazo (requisitos y controles con brecha abierta).</p>
+          </div>
+        </div>
+        <div class="card-body-clean"><div id="tabla-vencidos"></div></div>
+      </div>
+
+      <div class="card-clean">
+        <div class="card-header-clean">
+          <div>
+            <h3>Acción operativa: alertas diferenciadas a responsables</h3>
+            <p>El agente filtra a cada responsable por estatus (sin avance / a medias / al día) y redacta una citación, un recordatorio o un reconocimiento. No se envía ningún correo: quedan como borradores para la OPD.</p>
+          </div>
+          <button class="btn-primary-clean" id="btn-preparar-alertas">Preparar alertas a responsables</button>
+        </div>
+        <div class="card-body-clean">
+          <p class="intro-lead" id="alertas-resumen" style="margin-bottom:12px">Pulse el botón para consultar el PostgreSQL y preparar los borradores.</p>
+          <div class="alertas-cols" id="alertas-cols"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
          VENTANA 1: ENTRADAS DEL SISTEMA (INPUTS DE LOS 3 AGENTES)
          ==================================================================== -->
-    <section id="tab-inputs" class="tab-view active">
+    <section id="tab-inputs" class="tab-view">
       <div class="intro-lead">
         <strong>¿Cómo funciona el flujo de entrada?</strong> Antes de iniciar la auditoría de controles, nuestro sistema recibe y consolida la información provista por <strong>tres agentes previos</strong>: el mapeo de sistemas universitarios (Inventario), las amenazas de privacidad (Riesgos) y los sustentos oficiales existentes (Evidencias).
       </div>
@@ -189,7 +330,7 @@
               <span class="skill-tag">Skill 01</span>
               <h2 class="skill-name">Declaración de Aplicabilidad (SoA Integral)</h2>
             </div>
-            <p>Evalúa los 10 controles normativos ISO/IEC 27701:2025 contra el rol, riesgos y evidencias de la UNSA.</p>
+            <p>Evalúa los 142 controles (ISO/IEC 27001:2022 Anexo A + ISO/IEC 27701:2025) contra el rol, riesgos y evidencias de la UNSA.</p>
           </div>
           <button class="btn-primary-clean" id="btn-generar-soa">
             ▶ Ejecutar Skill: Generar SoA
@@ -432,10 +573,11 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <p><strong>UNIVERSIDAD NACIONAL DE SAN AGUSTÍN DE AREQUIPA</strong> · Escuela Profesional de Ingeniería de Sistemas</p>
-      <p>Asignatura: Auditoría de Sistemas · Proyecto: Agente de Evaluación de Controles y Declaración SoA (PIMS ISO/IEC 27701:2025)</p>
+      <p>Asignatura: Auditoría de Sistemas · Grupo 7: Agente de Indicadores del PIMS + Brecha normativa y SoA (ISO/IEC 27701:2025)</p>
     </div>
   </footer>
 
   <script src="app.js"></script>
+  <script src="indicadores.js"></script>
 </body>
 </html>

@@ -512,6 +512,41 @@ def _replace_placeholders(doc: Any, organization: str, *, today: date, has_risks
                 for paragraph in cell.paragraphs:
                     replace_in_paragraph(paragraph)
 
+    # Cabeceras, pies y cuadros de texto de la plantilla docente (python-docx no los recorre arriba).
+    reemplazar_en_xml(doc, {
+        "[nombre de la organización]": organization,
+        "[nivel de confidencialidad]": "Uso interno",
+        "[logo de la organización]": "UNSA",
+        "[versión]": "1.0",
+        "[fecha]": today.strftime("%d/%m/%Y"),
+    })
+
+
+def reemplazar_en_xml(doc: Any, mapa: Mapping[str, str]) -> None:
+    """Reemplaza marcadores en el cuerpo, las cabeceras, los pies y los cuadros de texto de un .docx.
+
+    Trabaja por párrafo (``w:p``) sobre el XML, así que encuentra marcadores repartidos en varias
+    ejecuciones; el texto resultante queda en la primera ejecución del párrafo.
+    """
+    p_tag, t_tag = qn("w:p"), qn("w:t")
+    partes = [doc.part] + [rel.target_part for rel in doc.part.rels.values()
+                           if rel.reltype.endswith(("/header", "/footer"))]
+    for parte in partes:
+        for parrafo in parte.element.iter(p_tag):
+            # Solo los w:t de este párrafo (no los de párrafos anidados en cuadros de texto).
+            textos = [t for t in parrafo.iter(t_tag)
+                      if next(t.iterancestors(p_tag), None) is parrafo]
+            original = "".join(t.text or "" for t in textos)
+            nuevo = original
+            for viejo, valor in mapa.items():
+                nuevo = nuevo.replace(viejo, valor)
+            if not textos or nuevo == original:
+                continue
+            textos[0].text = nuevo
+            textos[0].set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            for t in textos[1:]:
+                t.text = ""
+
 
 # ---------------------------------------------------------------------------
 # API pública

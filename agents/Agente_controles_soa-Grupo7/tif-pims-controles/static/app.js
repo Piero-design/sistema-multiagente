@@ -3,7 +3,7 @@
 // Diseño Minimalista Ejecutivo en Tonos Plomo / Slate
 
 const API_BASE = (window.location.protocol === "file:" || !window.location.port)
-  ? "http://127.0.0.1:5000"
+  ? "http://127.0.0.1:5007"
   : "";
 
 // Catálogo normativo oficial de respaldo
@@ -173,7 +173,7 @@ async function verificarConexionServidor() {
       servidorOnline = true;
       catalogoActual = await res.json();
       statusDot.className = "status-dot online";
-      statusText.textContent = "Agente en Línea (:5000)";
+      statusText.textContent = "Agente en Línea (:5007)";
       serverAlert.style.display = "none";
       return;
     }
@@ -463,7 +463,7 @@ async function ejecutarSoA() {
 
   const accionesInmediatas = [
     { tipo: "skill", titulo: "Read skill (skills/generar-soa/SKILL.md)", detalle: "Especificación formal de la habilidad determinista" },
-    { tipo: "files", titulo: "Explored files (knowledge/catalogo_controles.json)", detalle: "10 controles normativos cargados" },
+    { tipo: "files", titulo: "Explored files (knowledge/catalogo_controles.json)", detalle: "142 controles normativos cargados (27001:2022 + 27701:2025)" },
     { tipo: "rag", titulo: "Consulted RAG FAISS (all-minilm)", detalle: "Búsqueda vectorial sobre directivas DIR-OTIC-004-UNSA" }
   ];
 

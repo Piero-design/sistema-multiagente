@@ -34,12 +34,21 @@ from cmmi import (
     resumen_soa,
     responsable_para,
 )
-from repository import LocalSoA, SoARepository, get_repository
+from indicadores import FuenteIndicadores, IndicadoresService
+from repository import LocalSoA, PostgresSoA, SoARepository, get_repository
 from resolver import Control, ControlResolver
 
 BASE_DIR = Path(__file__).resolve().parent
 AGENTE = "controles"
-VERSION = "2026.1"
+VERSION = "2026.3"
+NOMBRE_VISIBLE = "Agente de Indicadores del PIMS + Brecha normativa y SoA (Grupo 7)"
+
+_OPS_INDICADORES = {
+    "indicadores", "dashboard", "dashboard_pims",
+    "preguntar_indicadores", "consultar_indicadores", "pregunta_indicadores",
+    "serie_kpi", "sedes", "brecha", "brecha_normativa", "vencidos",
+    "preparar_alertas", "alertas",
+}
 
 _ROL_VALIDOS = {"responsable", "encargado", "ambos"}
 _ACCENTS = str.maketrans(
@@ -125,6 +134,8 @@ class SoAService:
         self._catalog_error: str | None = None
         self._knowledge: list[dict[str, Any]] | None = None
         self._last_persistence: dict[str, Any] = {}
+        # Indicadores y brecha: lectura de PostgreSQL (rol agente_g7, solo SELECT) con respaldo JSON.
+        self.indicadores = IndicadoresService(FuenteIndicadores(PostgresSoA()))
 
     # -- catálogo --------------------------------------------------------
     def _load_catalog(self) -> None:
@@ -217,6 +228,8 @@ class SoAService:
                 return self.generar_soa(entrada)
             if operacion in {"verificar_control", "verificar_controles", "verificar"}:
                 return self.verificar_control(entrada)
+            if operacion in _OPS_INDICADORES:
+                return self.ejecutar_indicadores(operacion, entrada)
             return self.consultar(entrada)
         except Exception as exc:  # noqa: BLE001 - nunca romper el contrato
             return self._error_seguro(operacion, exc, entrada)
@@ -478,6 +491,81 @@ class SoAService:
             fuentes=sorted({hit["meta"] for hit in hits}),
             confianza=round(float(top["score"]), 3),
         )
+
+    # -- skill 4: indicadores del PIMS y brecha normativa ------------------
+    def ejecutar_indicadores(self, operacion: str, entrada: Mapping[str, Any]) -> dict[str, Any]:
+        """Dashboard, consultas históricas (Demo 1) y alertas diferenciadas (Demo 2)."""
+        ind = self.indicadores
+        tablas = ["demo.core_dashboardsnapshot", "demo.core_dashboardtarget"]
+        if operacion in {"preguntar_indicadores", "consultar_indicadores", "pregunta_indicadores"}:
+            pregunta = _clean(entrada.get("pregunta") or entrada.get("solicitud") or entrada.get("mensaje"))
+            if not pregunta:
+                return _resp(operacion, "rechazada", "La pregunta está vacía.",
+                             datos={"respuesta_directa": "Escriba una pregunta sobre indicadores, brechas o responsables."})
+            r = ind.responder(pregunta)
+            datos = {"respuesta_directa": r["respuesta"], "intencion": r["intencion"], "detalle": r["datos"],
+                     "fuente_datos": r["fuente"], "traza_agente": self._traza_indicadores(pregunta, r)}
+            return _resp(operacion, "ok", r["respuesta"], datos=datos, fuentes=r["tablas_consultadas"],
+                         confianza=1.0, revision=r["intencion"] == "alertas")
+        if operacion in {"preparar_alertas", "alertas"}:
+            solo = entrada.get("solo") if isinstance(entrada.get("solo"), list) else None
+            datos = ind.preparar_alertas(guardar=bool(entrada.get("guardar", True)), solo=solo)
+            c = datos["conteo"]
+            texto = (f"{len(datos['alertas'])} borradores preparados: {c['sin_avance']} citaciones (sin avance), "
+                     f"{c['a_medias']} recordatorios (a medias) y {c['al_dia']} reconocimientos (al día). "
+                     "No se envió ningún correo; requieren revisión de la OPD.")
+            return _resp(operacion, "ok", texto, datos=datos,
+                         fuentes=["demo.core_gaprequirement", "demo.core_gapannexaassessment", *tablas],
+                         confianza=1.0, revision=True)
+        if operacion == "serie_kpi":
+            clave = _clean(entrada.get("kpi") or entrada.get("kpi_key")) or "compliance_global"
+            try:
+                datos = ind.serie(clave)
+            except KeyError as exc:
+                return _resp(operacion, "rechazada", str(exc), datos={})
+            return _resp(operacion, "ok", f"Serie mensual de {datos['kpi']['nombre']}.", datos=datos,
+                         fuentes=tablas, confianza=1.0)
+        if operacion == "sedes":
+            datos = ind.sedes()
+            return _resp(operacion, "ok", f"Sede más rezagada: {datos['mas_rezagada']}; mayor mejora: {datos['mayor_mejora']}.",
+                         datos=datos, fuentes=tablas, confianza=1.0)
+        if operacion in {"brecha", "brecha_normativa"}:
+            datos = {"clausulas": ind.brecha_clausulas(), "anexo_a": ind.brecha_anexo()}
+            return _resp(operacion, "ok",
+                         f"Cláusula más débil: {datos['clausulas']['mas_debil']}; grupo del Anexo A más débil: "
+                         f"{datos['anexo_a']['mas_debil']}.", datos=datos,
+                         fuentes=["demo.core_gaprequirement", "demo.core_gapannexaassessment", "demo.core_annexacontrol"],
+                         confianza=1.0)
+        if operacion == "vencidos":
+            datos = ind.vencidos()
+            return _resp(operacion, "ok", f"{datos['total_vencidas']} acciones de brecha vencidas.", datos=datos,
+                         fuentes=["demo.core_gaprequirement", "demo.core_gapannexaassessment"], confianza=1.0)
+        datos = ind.dashboard()
+        r = datos["resumen"]
+        return _resp(operacion, "ok",
+                     f"Dashboard del PIMS al cierre {datos['corte']}: {r['verdes']} KPIs en verde, {r['ambar']} en ámbar "
+                     f"y {r['rojos']} en rojo.", datos=datos, fuentes=tablas, confianza=1.0)
+
+    @staticmethod
+    def _traza_indicadores(pregunta: str, r: Mapping[str, Any]) -> dict[str, Any]:
+        fuentes = r.get("fuente") or {}
+        origen = "PostgreSQL compartido (esquema demo)" if "postgres" in fuentes.values() else "respaldo local JSON"
+        return {
+            "pensamiento": {
+                "tiempo_seg": 0.6,
+                "resumen": f"Pregunta analítica: '{pregunta}'. Intención detectada: {r.get('intencion')}.",
+                "detalles": (
+                    f"1. Intención: {r.get('intencion')}.\n"
+                    f"2. Origen de datos: {origen}.\n"
+                    f"3. Tablas: {', '.join(r.get('tablas_consultadas') or [])}.\n"
+                    "4. Cálculo determinista (sin LLM): promedios, cierres anuales, semáforos y vencimientos."
+                ),
+            },
+            "acciones": [
+                {"tipo": "db", "titulo": "Consulta de solo lectura", "detalle": ", ".join(r.get("tablas_consultadas") or [])},
+                {"tipo": "rules", "titulo": "Semáforo meta / alerta", "detalle": "core_dashboardtarget"},
+            ],
+        }
 
     # -- normalización de riesgos ---------------------------------------
     @staticmethod
@@ -831,8 +919,16 @@ class SoAService:
             "estado": "ok" if stats.get("total") else "degradado",
             "catalogo": stats,
             "repositorio": self.repository.status(),
+            "indicadores": self._estado_indicadores(),
             "ultima_persistencia": self._last_persistence,
         }
 
 
-__all__ = ["AGENTE", "SoAService", "VERSION"]
+    def _estado_indicadores(self) -> dict[str, Any]:
+        try:
+            return self.indicadores.fuente.estado()
+        except Exception as exc:  # noqa: BLE001 - salud nunca cae
+            return {"error": f"{type(exc).__name__}: {exc}"}
+
+
+__all__ = ["AGENTE", "NOMBRE_VISIBLE", "SoAService", "VERSION"]

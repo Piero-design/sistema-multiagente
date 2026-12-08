@@ -3,8 +3,9 @@
 El módulo ofrece una interfaz única (``SoARepository``) con tres
 implementaciones:
 
-* ``PostgresSoA``: lee ``demo.core_annexacontrol`` y hace UPSERT en
-  ``demo.core_gapannexaassessment`` y ``demo.core_dashboardsnapshot``.
+* ``PostgresSoA``: lee ``demo.core_annexacontrol`` y, solo si ``G7_DB_WRITE=true``,
+  hace UPSERT en ``demo.core_gapannexaassessment`` y ``demo.core_dashboardsnapshot``
+  (por defecto el agente es de solo lectura sobre el PostgreSQL compartido).
 * ``LocalSoA``: fallback indestructible basado en ``catalogo_142.json`` y un
   pequeño estado JSON local. Nunca lanza excepciones por falta de PostgreSQL.
 * ``HybridSoA``: intenta PostgreSQL y, ante cualquier fallo de conexión o de
@@ -277,6 +278,11 @@ BASELINE_UNSA_EVIDENCE: list[dict[str, Any]] = [
 
 class RepositoryError(RuntimeError):
     """Error controlado de persistencia (siempre degradable)."""
+
+
+def escritura_bd_habilitada() -> bool:
+    """``G7_DB_WRITE=true`` habilita el UPSERT en ``demo`` (por defecto, solo lectura)."""
+    return str(os.getenv("G7_DB_WRITE") or "false").strip().lower() in {"1", "true", "si", "sí", "yes"}
 
 
 def _row_get(row: Any, *keys: str, default: Any = None) -> Any:
@@ -1088,7 +1094,19 @@ class HybridSoA(SoARepository):
             return self.fallback.load_evidence_from_db()
 
     # -- escritura -------------------------------------------------------
+    # Por defecto el agente NO escribe en el PostgreSQL compartido: las tablas del G7 se
+    # cargan por seed (bd/datos_g7_indicadores_2024_2026.sql) y la BD se congela con
+    # "candado". La SoA recalculada se guarda en el estado local. Solo con
+    # G7_DB_WRITE=true (y un rol con permiso de escritura) se hace UPSERT en ``demo``.
+    @property
+    def escritura_bd(self) -> bool:
+        return escritura_bd_habilitada()
+
     def save_assessments(self, rows: Sequence[Any]) -> dict[str, Any]:
+        if not self.escritura_bd:
+            result = dict(self.fallback.save_assessments(rows))
+            result["nota"] = "solo lectura en PostgreSQL (G7_DB_WRITE=false): guardado en estado local"
+            return result
         try:
             result = self.primary.save_assessments(rows)
             self._recover()
@@ -1098,6 +1116,10 @@ class HybridSoA(SoARepository):
             return self.fallback.save_assessments(rows)
 
     def save_kpis(self, kpis: Mapping[str, Any], month: Any = None) -> dict[str, Any]:
+        if not self.escritura_bd:
+            result = dict(self.fallback.save_kpis(kpis, month))
+            result["nota"] = "solo lectura en PostgreSQL (G7_DB_WRITE=false): guardado en estado local"
+            return result
         try:
             result = self.primary.save_kpis(kpis, month)
             self._recover()
@@ -1113,6 +1135,7 @@ class HybridSoA(SoARepository):
             "degradado": bool(self.degraded),
             "usando_fallback": bool(self._using_fallback),
             "ultimo_error": self.last_error,
+            "escritura_bd": self.escritura_bd,
             "primario": self.primary.status(),
             "fallback": self.fallback.status(),
         }

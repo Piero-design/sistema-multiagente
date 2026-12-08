@@ -1,0 +1,119 @@
+[
+ {
+  "id": "opd",
+  "label": "Oficial de Protección de Datos (OPD)",
+  "nombre": "Lucía Fernanda Paredes Choque",
+  "cargo": "Oficial de Protección de Datos Personales",
+  "area": "Oficialía de Protección de Datos",
+  "sede": "Sede central",
+  "correo": "lparedes.opd@demo.unsa.edu.pe"
+ },
+ {
+  "id": "ciso",
+  "label": "Jefe de Seguridad de la Información (DUTIC)",
+  "nombre": "Marco Antonio Huamaní Llerena",
+  "cargo": "Jefe de la Oficina de Seguridad de la Información",
+  "area": "DUTIC",
+  "sede": "Sede central",
+  "correo": "mhuamani.seguridad@demo.unsa.edu.pe"
+ },
+ {
+  "id": "infra",
+  "label": "Jefe de Infraestructura TI (DUTIC)",
+  "nombre": "Raúl Ernesto Condori Apaza",
+  "cargo": "Jefe de Infraestructura y Redes",
+  "area": "DUTIC",
+  "sede": "Sede central",
+  "correo": "rcondori.infra@demo.unsa.edu.pe"
+ },
+ {
+  "id": "calidad",
+  "label": "Director de Gestión de la Calidad",
+  "nombre": "Patricia Elena Zegarra Núñez",
+  "cargo": "Directora de la Oficina de Gestión de la Calidad y Auditoría Interna",
+  "area": "Gestión de la Calidad",
+  "sede": "Sede central",
+  "correo": "pzegarra.calidad@demo.unsa.edu.pe"
+ },
+ {
+  "id": "orh",
+  "label": "Jefe de Recursos Humanos (ORH)",
+  "nombre": "Jorge Luis Medina Tapia",
+  "cargo": "Jefe de la Oficina de Recursos Humanos",
+  "area": "ORH",
+  "sede": "Sede central",
+  "correo": "jmedina.orh@demo.unsa.edu.pe"
+ },
+ {
+  "id": "secgen",
+  "label": "Secretaría General",
+  "nombre": "Ana María Cáceres Vilca",
+  "cargo": "Secretaria General",
+  "area": "Secretaría General",
+  "sede": "Sede central",
+  "correo": "acaceres.secgen@demo.unsa.edu.pe"
+ },
+ {
+  "id": "legal",
+  "label": "Jefe de Asesoría Legal",
+  "nombre": "Ricardo Javier Salas Mendoza",
+  "cargo": "Jefe de la Oficina de Asesoría Legal",
+  "area": "Asesoría Legal",
+  "sede": "Sede central",
+  "correo": "rsalas.legal@demo.unsa.edu.pe"
+ },
+ {
+  "id": "abast",
+  "label": "Jefe de Abastecimiento",
+  "nombre": "Silvia Roxana Ticona Flores",
+  "cargo": "Jefa de la Unidad de Abastecimiento",
+  "area": "Abastecimiento",
+  "sede": "Sede central",
+  "correo": "sticona.abastecimiento@demo.unsa.edu.pe"
+ },
+ {
+  "id": "planif",
+  "label": "Director de Planeamiento",
+  "nombre": "Héctor Manuel Rivera Quispe",
+  "cargo": "Director de la Oficina de Planeamiento y Presupuesto",
+  "area": "Planeamiento",
+  "sede": "Sede central",
+  "correo": "hrivera.planeamiento@demo.unsa.edu.pe"
+ },
+ {
+  "id": "comite",
+  "label": "Comité de Seguridad y Privacidad",
+  "nombre": "Vicerrectorado Académico (presidencia del comité)",
+  "cargo": "Presidencia del Comité de Seguridad de la Información y Privacidad",
+  "area": "Alta Dirección",
+  "sede": "Sede central",
+  "correo": "comite.privacidad@demo.unsa.edu.pe"
+ },
+ {
+  "id": "camana",
+  "label": "Coordinador TI Filial Camaná",
+  "nombre": "Diego Alonso Chávez Ramos",
+  "cargo": "Coordinador de Tecnologías de la Información",
+  "area": "Filial Camaná",
+  "sede": "Camaná",
+  "correo": "dchavez.camana@demo.unsa.edu.pe"
+ },
+ {
+  "id": "mollendo",
+  "label": "Coordinador TI Filial Mollendo",
+  "nombre": "Karina Isabel Mamani Torres",
+  "cargo": "Coordinadora de Tecnologías de la Información",
+  "area": "Filial Mollendo",
+  "sede": "Mollendo",
+  "correo": "kmamani.mollendo@demo.unsa.edu.pe"
+ },
+ {
+  "id": "pedregal",
+  "label": "Coordinador TI Filial El Pedregal",
+  "nombre": "Óscar Iván Huanca Pari",
+  "cargo": "Coordinador de Tecnologías de la Información",
+  "area": "Filial El Pedregal (Majes)",
+  "sede": "El Pedregal",
+  "correo": "ohuanca.pedregal@demo.unsa.edu.pe"
+ }
+]
