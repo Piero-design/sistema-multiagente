@@ -179,6 +179,7 @@ services:
       PUBLIC_FORMS_BASE_URL: ${G1_PUBLIC_FORMS_BASE_URL:-http://localhost:${FRONTEND_PORT:-8080}/g1-app}
       # Safe mode: every e-mail is recorded in formacion_g1.correos_enviados (SHA-256), none leaves the stack.
       G1_MAIL_SEND_ENABLED: ${G1_MAIL_SEND_ENABLED:-false}
+      G1_TRAINING_SOURCE: ${G1_TRAINING_SOURCE:-demo}   # demo = analytics read demo.core_training* (issue #10)
       JWT_SECRET: ${G1_JWT_SECRET:-unsa_pims_secret_key_demo_2025_academico}
     volumes: [g1data:/data]
     depends_on:
