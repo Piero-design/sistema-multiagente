@@ -403,6 +403,10 @@ class SqliteRepository:
             out.append(item)
         return out
 
+    def set_alert_drafts(self, alert_id: int, drafts: int) -> None:
+        with self.connect() as conn:
+            conn.execute("UPDATE dpo_alerts SET drafts = ?, updated_at = ? WHERE id = ?", (drafts, _now(), alert_id))
+
     def mark_alert_read(self, alert_id: int, reader: str) -> bool:
         with self.connect() as conn:
             cursor = conn.execute("UPDATE dpo_alerts SET status = 'leida', read_by = ?, updated_at = ? WHERE id = ?",

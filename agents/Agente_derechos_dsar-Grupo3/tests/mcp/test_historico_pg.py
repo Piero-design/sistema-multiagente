@@ -143,6 +143,22 @@ def test_alerta_automatica_al_dpo_sin_repetirse(pg_ctx):
     assert alertas.marcar_leida(pg_ctx, a["id"], "dpo")["status"] == "leida"
 
 
+def test_revisar_de_nuevo_no_recrea_lo_que_el_dpo_ya_decidio(pg_ctx):
+    from dsar.services import alertas, recordatorios
+
+    assert alertas.revisar(pg_ctx)["borradores"] == 2
+    atrasado, por_vencer = sorted(recordatorios.listar(pg_ctx, "borrador"), key=lambda i: i["situation"])
+    recordatorios.aprobar(pg_ctx, atrasado["id"], "dpo")
+    recordatorios.descartar(pg_ctx, por_vencer["id"], "dpo", "Ya se avisó por teléfono")
+    # La misma situación, otra vuelta del worker: ni alerta nueva ni borradores nuevos
+    r = alertas.revisar(pg_ctx)
+    assert r["estado"] == "ya_avisada" and r["borradores"] == 0
+    assert recordatorios.listar(pg_ctx, "borrador") == []
+    assert alertas.listar(pg_ctx)[0]["drafts"] == 2
+    # Preparar a mano sigue funcionando (p. ej. para repetir la demo)
+    assert tools.preparar_recordatorios(pg_ctx, situacion="por_vencer")["borradores_creados"]
+
+
 def test_alertas_sin_postgres_se_omite(service_ctx):
     from dsar.services import alertas
 

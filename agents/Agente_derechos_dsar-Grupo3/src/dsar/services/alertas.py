@@ -29,13 +29,16 @@ def revisar(ctx: ServiceContext, dias_aviso: int = 5, preparar_borradores: bool 
     detalle = {nombre: {s: [c["caso"] for c in g[s]] for s in ("atrasado", "por_vencer")}
                for nombre, g in alertas["por_responsable"].items() if g["atrasado"] or g["por_vencer"]}
     firma = hashlib.sha256(json.dumps([alertas["fecha"], detalle], sort_keys=True).encode()).hexdigest()[:24]
-    borradores = 0
-    if preparar_borradores:
-        for sit in ("atrasado", "por_vencer"):
-            borradores += len(recordatorios.preparar(ctx, situacion=sit, dias_aviso=dias_aviso)["borradores_creados"])
     alert_id = ctx.repository.add_alert({
         "signature": firma, "day": alertas["fecha"], "overdue": alertas["atrasados"], "due_soon": alertas["por_vencer"],
-        "on_time": alertas["al_dia"], "detail": detalle, "drafts": borradores})
+        "on_time": alertas["al_dia"], "detail": detalle, "drafts": 0})
+    borradores = 0
+    # Solo una alerta NUEVA prepara borradores: si la situación ya se avisó, lo que el DPO aprobó, envió o descartó
+    # no vuelve a aparecer en cada vuelta del worker. Preparar a mano (panel o herramienta MCP) sigue disponible.
+    if alert_id and preparar_borradores:
+        for sit in ("atrasado", "por_vencer"):
+            borradores += len(recordatorios.preparar(ctx, situacion=sit, dias_aviso=dias_aviso)["borradores_creados"])
+        ctx.repository.set_alert_drafts(alert_id, borradores)
     return {"estado": "alerta_nueva" if alert_id else "ya_avisada", "alerta": alert_id,
             "atrasados": alertas["atrasados"], "por_vencer": alertas["por_vencer"], "borradores": borradores}
 
