@@ -189,6 +189,7 @@ def discard_outbox(outbox_id: int, body: Reason):
 
 class Prepararec(BaseModel):
     situacion: str | None = None
+    estatus: str | None = None      # responsible status: atrasado | a_medias | al_dia
     responsable: str | None = None
     dias_aviso: int = 5
 
@@ -204,7 +205,7 @@ def list_reminders(estado: str | None = Query(default=None, max_length=20)):
 
 @gestion.post("/recordatorios/preparar")
 def prepare_reminders(body: Prepararec):
-    return _run(recordatorios.preparar, body.situacion, body.responsable, body.dias_aviso)
+    return _run(recordatorios.preparar, body.situacion, body.responsable, body.dias_aviso, body.estatus)
 
 
 @gestion.put("/recordatorios/{rid}")

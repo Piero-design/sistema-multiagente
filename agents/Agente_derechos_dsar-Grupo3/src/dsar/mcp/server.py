@@ -98,15 +98,17 @@ def create_server(ctx: ServiceContext | None = None) -> MCPServer:
         return tools.hist_consentimientos(context, desde, hasta, sede)
 
     @server.tool()
-    def dsar_alertas_plazos(dias_aviso: int = 5) -> dict[str, Any]:
-        """Casos ARCO abiertos por responsable: atrasados, por vencer (≤ dias_aviso hábiles) y al día."""
-        return tools.alertas_plazos(context, dias_aviso)
+    def dsar_alertas_plazos(dias_aviso: int = 5, estatus: str | None = None) -> dict[str, Any]:
+        """Responsables por estatus: atrasado (algún caso vencido), a_medias (casos por vencer, ≤ dias_aviso hábiles)
+        o al_dia; con `estatus` filtra solo esos responsables. Incluye sus casos ARCO abiertos."""
+        return tools.alertas_plazos(context, dias_aviso, estatus)
 
     @server.tool()
     def dsar_preparar_recordatorios(situacion: str | None = None, responsable: str | None = None,
-                                    dias_aviso: int = 5) -> dict[str, Any]:
-        """Prepara borradores de correo a responsables según su estado (atrasado, por_vencer, al_dia). No envía."""
-        return tools.preparar_recordatorios(context, situacion, responsable, dias_aviso)
+                                    dias_aviso: int = 5, estatus: str | None = None) -> dict[str, Any]:
+        """Prepara borradores de correo diferenciados por situación del caso (atrasado, por_vencer, al_dia); con
+        `estatus` (atrasado, a_medias, al_dia) solo para los responsables de ese estatus. No envía."""
+        return tools.preparar_recordatorios(context, situacion, responsable, dias_aviso, estatus)
 
     return server
 

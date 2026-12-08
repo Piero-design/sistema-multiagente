@@ -1,7 +1,8 @@
 """Acción operativa: recordatorios de plazos a los responsables de las solicitudes ARCO-P abiertas.
 
-El agente LEE PostgreSQL, clasifica a cada responsable (atrasado / por vencer / al día) y PREPARA un borrador
-distinto por situación. Solo una persona los aprueba y envía; el envío sigue desactivado por defecto.
+El agente LEE PostgreSQL, da a cada responsable un estatus (atrasado / a medias / al día), clasifica sus casos
+(vencido / por vencer / dentro del plazo) y PREPARA un borrador distinto por situación; se puede limitar a los
+responsables de un estatus. Solo una persona los aprueba y envía; el envío sigue desactivado por defecto.
 Los correos llevan códigos de caso, derecho, sede y fecha límite: nunca datos del titular.
 """
 
@@ -56,13 +57,17 @@ def _cuerpo(responsable: str, situacion: str, casos: list[dict[str, Any]], fecha
 
 
 def preparar(ctx: ServiceContext, situacion: str | None = None, responsable: str | None = None,
-             dias_aviso: int = 5) -> dict[str, Any]:
-    """Crea un borrador por responsable y situación (omite los que ya tienen uno pendiente)."""
+             dias_aviso: int = 5, estatus: str | None = None) -> dict[str, Any]:
+    """Crea un borrador por responsable y situación (omite los que ya tienen uno pendiente).
+
+    `estatus` (atrasado / a_medias / al_dia) limita los borradores a los responsables con ese estatus."""
     if situacion is not None and situacion not in SITUACIONES:
         raise CaseInputError(f"situacion debe ser una de: {', '.join(SITUACIONES)}.")
+    if estatus is not None and estatus not in analysis.ESTATUS:
+        raise CaseInputError(f"estatus debe ser uno de: {', '.join(analysis.ESTATUS)}.")
     if not 0 <= dias_aviso <= 30:
         raise CaseInputError("dias_aviso debe estar entre 0 y 30.")
-    alertas = analysis.alertas_plazos(ctx.pg_store().arco(), ctx.today(), dias_aviso)
+    alertas = analysis.alertas_plazos(ctx.pg_store().arco(), ctx.today(), dias_aviso, estatus)
     pendientes = {(r["responsible"], r["situation"]) for r in ctx.repository.list_reminders(DRAFT)}
     creados, omitidos = [], 0
     for nombre, grupos in alertas["por_responsable"].items():
@@ -80,8 +85,9 @@ def preparar(ctx: ServiceContext, situacion: str | None = None, responsable: str
                 "subject": ASUNTO[sit].format(n=len(casos)), "cases": [c["caso"] for c in casos],
                 "body": _cuerpo(nombre, sit, casos, alertas["fecha"]),
             })
-            creados.append({"id": rid, "responsable": nombre, "situacion": sit, "casos": len(casos)})
-    return {"fecha": alertas["fecha"], "borradores_creados": creados, "omitidos_por_duplicado": omitidos,
+            creados.append({"id": rid, "responsable": nombre, "estatus": alertas["estatus_responsable"][nombre],
+                            "situacion": sit, "casos": len(casos)})
+    return {"fecha": alertas["fecha"], "estatus_filtrado": estatus, "borradores_creados": creados, "omitidos_por_duplicado": omitidos,
             "aviso": "Son borradores: nada se envía hasta que una persona los apruebe y los envíe."}
 
 
