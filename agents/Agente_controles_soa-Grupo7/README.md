@@ -65,17 +65,47 @@ heredado se regenera con `python bd/generar_catalogo_controles.py` (142 controle
 
 Hoy el servicio `agent-g7` de `docker-compose.yml` no recibe variables de base de datos, así que dentro de Docker
 el agente usa el respaldo local (la pantalla muestra "respaldo local"). Para que lea el PostgreSQL compartido, la
-coordinación tendría que (1) cargar `bd/datos_g7_indicadores_2024_2026.sql` y `bd/rol_lectura_g7.sql` en `db-init`
-y (2) añadir al servicio `agent-g7`:
+coordinación tiene que hacer tres cambios (el mismo patrón que ya usa con el Grupo 3):
+
+**1. `docker-compose.yml`, servicio `db-init`, en `volumes`** (junto a la línea `/g3bd`):
+
+```yaml
+      - ./agents/Agente_controles_soa-Grupo7/bd:/g7bd:ro
+```
+
+**2. `docker/scripts/db-init.sh`**, debajo del bloque del Grupo 3:
+
+```sh
+# Group 7: KPIs 2024-2026, brecha y SoA (idempotente) + rol de solo lectura agente_g7
+if [ "${G7_SEED_DATA:-true}" = "true" ] && [ -f /g7bd/datos_g7_indicadores_2024_2026.sql ]; then
+  echo "[db-init] Group 7: synthetic data 2024-2026"
+  psql -v ON_ERROR_STOP=1 -q -f /g7bd/datos_g7_indicadores_2024_2026.sql
+fi
+if [ -f /g7bd/rol_lectura_g7.sql ]; then
+  echo "[db-init] Group 7: read-only role agente_g7"
+  psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}" -f /g7bd/rol_lectura_g7.sql
+fi
+```
+
+**3. `docker-compose.yml`, servicio `agent-g7`**: añadir las variables de conexión **sin quitar** las `OLLAMA_*`
+ni la dependencia de `llm-gateway` que ya tiene:
 
 ```yaml
     environment:
+      # ... OLLAMA_* existentes ...
       G7_DB_HOST: postgres
       G7_DB_NAME: ${POSTGRES_DB:-gestitel}
       G7_DB_USER: agente_g7
       G7_DB_PASSWORD: ${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}
-    depends_on: {db-init: {condition: service_completed_successfully}}
+    depends_on:
+      llm-gateway: {condition: service_healthy}
+      db-init: {condition: service_completed_successfully}
 ```
+
+Después basta con `docker compose up -d --build`: `db-init` se ejecuta en cada arranque (solo se salta el script
+del docente si el esquema `demo` ya existe) y el seed es idempotente, así que **no hace falta borrar el volumen**.
+Para comprobarlo, la pantalla del G7 debe mostrar "Fuente: PostgreSQL" y
+`SELECT count(*) FROM demo.core_dashboardsnapshot;` debe devolver al menos 1400.
 
 El G7 no modifica esos archivos comunes.
 
