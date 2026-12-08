@@ -14,6 +14,7 @@ from dsar.rag import dense
 from dsar.rag.retrieve import fallback_reason
 from dsar.rag.store import load_index
 from dsar.services.context import ServiceContext
+from dsar.storage.handoffs import original
 
 MAX_TOP_K = 5
 MAX_LOG = 500
@@ -71,3 +72,8 @@ def skill_fingerprint() -> dict[str, Any]:
 
 def handoffs(ctx: ServiceContext, case_id: str | None = None) -> list[dict[str, Any]]:
     return ctx.repository.list_handoffs(case_id)
+
+
+def envelopes(ctx: ServiceContext, case_id: str) -> list[dict[str, Any]]:
+    """Los sobres originales de un caso (con su SHA-256 intacto), leídos de la base."""
+    return [original(row) for row in ctx.repository.list_handoffs(case_id)]

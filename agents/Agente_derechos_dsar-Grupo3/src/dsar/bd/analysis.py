@@ -1,26 +1,43 @@
 """Análisis puro (sin BD) de solicitudes ARCO y consentimientos: plazos, revocaciones y alertas.
 
-Los plazos se cuentan en días hábiles (lunes a viernes); sin feriados por ser histórico.
+Los plazos se cuentan en días hábiles: lunes a viernes sin los feriados nacionales del perfil PE-LEY29733, la
+misma fuente que usan el motor (dsar.core) y el generador de datos (bd/generar_datos_g3.py). Un año sin feriados
+en el perfil se cuenta solo sin fines de semana: el histórico nunca deja de responder por falta de calendario.
 """
 
 from __future__ import annotations
 
+import json
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from typing import Any
 
 from dsar.bd.codes import ABIERTOS, CANAL, DERECHO, ESTADO_ARCO, ESTADO_CONSENT
+from dsar.paths import PROFILES_PATH
+
+PERFIL_PLAZOS = "PE-LEY29733"
 
 
 def _d(v: Any) -> date | None:
     return v.date() if isinstance(v, datetime) else v
 
 
+@lru_cache(maxsize=1)
+def feriados() -> frozenset[str]:
+    perfil = json.loads(PROFILES_PATH.read_text(encoding="utf-8")).get(PERFIL_PLAZOS, {})
+    return frozenset(dia for dias in (perfil.get("holidays") or {}).values() for dia in dias)
+
+
+def es_habil(d: date) -> bool:
+    return d.weekday() < 5 and d.isoformat() not in feriados()
+
+
 def sumar_dias_habiles(inicio: date, n: int) -> date:
     d = inicio
     while n > 0:
         d += timedelta(days=1)
-        if d.weekday() < 5:
+        if es_habil(d):
             n -= 1
     return d
 
@@ -29,7 +46,7 @@ def dias_habiles_entre(desde: date, hasta: date) -> int:
     """Días hábiles transcurridos después de `desde` hasta `hasta` (negativo si hasta < desde)."""
     if hasta < desde:
         return -dias_habiles_entre(hasta, desde)
-    return sum(1 for i in range(1, (hasta - desde).days + 1) if (desde + timedelta(days=i)).weekday() < 5)
+    return sum(1 for i in range(1, (hasta - desde).days + 1) if es_habil(desde + timedelta(days=i)))
 
 
 def _en_rango(f: date | None, desde: date | None, hasta: date | None) -> bool:
@@ -106,8 +123,25 @@ def resumen_consentimientos(rows: list[dict[str, Any]], desde: date | None = Non
     }
 
 
-def alertas_plazos(rows: list[dict[str, Any]], hoy: date, dias_aviso: int = 5) -> dict[str, Any]:
-    """Casos abiertos por responsable y situación: atrasado (plazo vencido), por vencer (≤ dias_aviso hábiles) o al día."""
+# Estatus de cada RESPONSABLE (Demo 2 del issue #12: «atrasados / a medias / al día»), a partir de sus casos abiertos.
+ESTATUS = ("atrasado", "a_medias", "al_dia")
+ESTATUS_ETIQUETA = {"atrasado": "Atrasado", "a_medias": "A medias", "al_dia": "Al día"}
+
+
+def estatus_responsable(grupos: dict[str, list[dict[str, Any]]]) -> str:
+    """Atrasado si tiene algún caso vencido; a medias si, sin vencidos, tiene casos por vencer; si no, al día."""
+    if grupos["atrasado"]:
+        return "atrasado"
+    return "a_medias" if grupos["por_vencer"] else "al_dia"
+
+
+def alertas_plazos(rows: list[dict[str, Any]], hoy: date, dias_aviso: int = 5,
+                   estatus: str | None = None) -> dict[str, Any]:
+    """Casos abiertos por responsable y situación: atrasado (plazo vencido), por vencer (≤ dias_aviso hábiles) o al día.
+
+    Cada responsable recibe además un estatus (atrasado / a medias / al día); `estatus` deja solo los de ese estatus."""
+    if estatus is not None and estatus not in ESTATUS:
+        raise ValueError(f"estatus debe ser uno de: {', '.join(ESTATUS)}.")
     grupos: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: {"atrasado": [], "por_vencer": [], "al_dia": []})
     for r in (r for r in rows if r["status"] in ABIERTOS):
         vence = limite(r)
@@ -120,12 +154,17 @@ def alertas_plazos(rows: list[dict[str, Any]], hoy: date, dias_aviso: int = 5) -
             "estado": ESTADO_ARCO.get(r["status"], r["status"]), "vence": vence.isoformat(),
             "dias_habiles_restantes": faltan,
         })
+    de_cada = {nombre: estatus_responsable(g) for nombre, g in grupos.items()}
+    if estatus:
+        grupos = {nombre: g for nombre, g in grupos.items() if de_cada[nombre] == estatus}
     total = Counter()
     for g in grupos.values():
         for k, v in g.items():
             total[k] += len(v)
     return {
-        "fecha": hoy.isoformat(), "dias_aviso": dias_aviso, "abiertos": sum(total.values()),
+        "fecha": hoy.isoformat(), "dias_aviso": dias_aviso, "estatus_filtrado": estatus, "abiertos": sum(total.values()),
         "atrasados": total["atrasado"], "por_vencer": total["por_vencer"], "al_dia": total["al_dia"],
+        "responsables_por_estatus": {e: sorted(n for n in grupos if de_cada[n] == e) for e in ESTATUS},
+        "estatus_responsable": {n: de_cada[n] for n in sorted(grupos)},
         "por_responsable": {k: {s: v for s, v in g.items()} for k, g in sorted(grupos.items())},
     }

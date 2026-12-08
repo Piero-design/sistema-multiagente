@@ -53,6 +53,7 @@ class Draft(BaseModel):
 
 class Export(BaseModel):
     draft: str
+    reviewer: str = ""        # set by the backend to the signed-in person
 
 
 class Confirm(Reviewer):
@@ -121,9 +122,9 @@ def resume(case_id: str, body: Note):
 
 @gestion.post("/casos/{case_id}/exportar")
 def export_case(case_id: str, body: Export):
-    # The files stay in the agent volume; the DPO also gets their content to download from the browser.
-    out = _run(export.export_case, case_id, body.draft, [])
-    return out | {"package": _run(cases.get, case_id), "draft": body.draft}
+    # Recorded in the agent's database (no files in the volume); the DPO downloads the bundle from the browser.
+    out = _run(export.export_case, case_id, body.draft, [], body.reviewer)
+    return out | {"package": out["bundle"]["case-package.json"], "draft": body.draft}
 
 
 @gestion.get("/correos")
@@ -188,6 +189,7 @@ def discard_outbox(outbox_id: int, body: Reason):
 
 class Prepararec(BaseModel):
     situacion: str | None = None
+    estatus: str | None = None      # responsible status: atrasado | a_medias | al_dia
     responsable: str | None = None
     dias_aviso: int = 5
 
@@ -203,7 +205,7 @@ def list_reminders(estado: str | None = Query(default=None, max_length=20)):
 
 @gestion.post("/recordatorios/preparar")
 def prepare_reminders(body: Prepararec):
-    return _run(recordatorios.preparar, body.situacion, body.responsable, body.dias_aviso)
+    return _run(recordatorios.preparar, body.situacion, body.responsable, body.dias_aviso, body.estatus)
 
 
 @gestion.put("/recordatorios/{rid}")

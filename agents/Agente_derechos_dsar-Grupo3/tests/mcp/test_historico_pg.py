@@ -163,3 +163,36 @@ def test_alertas_sin_postgres_se_omite(service_ctx):
     from dsar.services import alertas
 
     assert alertas.revisar(service_ctx)["estado"] == "omitido"
+
+
+# Demo 2 del issue #12: responsables filtrados por estatus «atrasados / a medias / al día».
+ROWS_ESTATUS = ROWS + [arco("C6", "A", "Mollendo", "P", dt(2026, 12, 3), None, "Mesa de Partes", sla=20)]
+
+
+def test_estatus_de_cada_responsable():
+    a = analysis.alertas_plazos(ROWS_ESTATUS, HOY, 5)
+    # Asesoría Legal tiene un vencido; Soporte TI, uno por vencer (y otro al día); Mesa de Partes, todo con holgura
+    assert a["estatus_responsable"] == {"Asesoría Legal": "atrasado", "Mesa de Partes": "al_dia", "Soporte TI": "a_medias"}
+    assert a["responsables_por_estatus"] == {"atrasado": ["Asesoría Legal"], "a_medias": ["Soporte TI"],
+                                             "al_dia": ["Mesa de Partes"]}
+    assert set(analysis.ESTATUS_ETIQUETA) == set(analysis.ESTATUS)
+
+
+def test_filtrar_responsables_por_estatus():
+    a = analysis.alertas_plazos(ROWS_ESTATUS, HOY, 5, "a_medias")
+    assert list(a["por_responsable"]) == ["Soporte TI"] and a["estatus_filtrado"] == "a_medias"
+    assert (a["abiertos"], a["por_vencer"], a["al_dia"]) == (2, 1, 1)
+    with pytest.raises(ValueError, match="estatus"):
+        analysis.alertas_plazos(ROWS_ESTATUS, HOY, 5, "por_vencer")
+
+
+def test_recordatorios_solo_para_un_estatus(pg_ctx):
+    from dsar.core.errors import CaseInputError
+
+    pg_ctx.pg_store_factory = lambda: type("S", (), {"arco": lambda self: ROWS_ESTATUS})()
+    r = tools.preparar_recordatorios(pg_ctx, estatus="atrasado")
+    assert [(b["responsable"], b["estatus"], b["situacion"]) for b in r["borradores_creados"]] == [
+        ("Asesoría Legal", "atrasado", "atrasado")]
+    assert tools.alertas_plazos(pg_ctx, estatus="al_dia")["responsables_por_estatus"]["al_dia"] == ["Mesa de Partes"]
+    with pytest.raises((CaseInputError, ToolError)):
+        tools.preparar_recordatorios(pg_ctx, estatus="pendiente")

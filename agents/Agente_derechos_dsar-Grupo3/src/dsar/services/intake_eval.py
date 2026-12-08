@@ -94,8 +94,7 @@ def evaluate(ctx: ServiceContext, mails: list[DemoMail]) -> dict[str, Any]:
 
 
 def isolated_context(base: Path, with_model: bool) -> ServiceContext:
-    settings = Settings(db_path=base / "eval.sqlite3", handoff_dir=base / "handoffs", export_dir=base / "exports",
-                        warmup=False)
+    settings = Settings(db_path=base / "eval.sqlite3", warmup=False)
     ctx = build_context(settings)
     if not with_model:
         ctx.providers = {}

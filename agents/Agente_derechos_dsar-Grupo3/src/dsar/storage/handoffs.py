@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 from typing import Any
 
 MUTATING_RIGHTS = frozenset({"rectification", "erasure", "objection"})
@@ -37,8 +36,17 @@ def envelope(package: dict[str, Any], to_agent: str, control_ref: str, action: s
     return body
 
 
-def build_handoffs(package: dict[str, Any], created_at: str) -> list[dict[str, Any]]:
-    """Handoffs de un expediente con decisión humana: Evidencia siempre; Terceros e Inventario si aplican."""
+def _as_processes(systems: list[str], process_map: dict[str, str] | None) -> list[str]:
+    """Sistemas del expediente traducidos a códigos de proceso UNSA, ordenados y sin repetir; uno sin código viaja tal cual."""
+    return sorted({(process_map or {}).get(system, system) for system in systems})
+
+
+def build_handoffs(package: dict[str, Any], created_at: str,
+                   process_map: dict[str, str] | None = None) -> list[dict[str, Any]]:
+    """Handoffs de un expediente con decisión humana: Evidencia siempre; Terceros e Inventario si aplican.
+
+    `process_map` (sistema -> código de demo.core_process) traduce los sistemas del sobre de Inventario a los
+    procesos que publica el Grupo 6. La forma del sobre no cambia: su receptor no admite campos nuevos."""
     if package["status"] not in DECIDED_STATES:
         return []
     rights = package.get("request_types") or [package["request_type"]]
@@ -64,22 +72,45 @@ def build_handoffs(package: dict[str, Any], created_at: str) -> list[dict[str, A
     missing = (package.get("coverage") or {}).get("missing_systems") or []
     if missing:
         result.append(envelope(package, "inventario", "A.1.2.9", "confirmar_cobertura",
-                               {"missing_systems": missing, "found_systems": systems},
+                               {"missing_systems": _as_processes(missing, process_map),
+                                "found_systems": _as_processes(systems, process_map)},
                                requires_hitl=False, created_at=created_at))
     return result
+
+
+def closure_handoffs(package: dict[str, Any], created_at: str) -> list[dict[str, Any]]:
+    """Al cerrar el expediente, un nuevo sobre de Evidencia con el estado final y el hash del expediente cerrado.
+
+    Mismo formato y acción que el de la decisión (`archivar_expediente`): el receptor no necesita cambios."""
+    if package["status"] != "CLOSED":
+        return []
+    return [envelope(package, "evidencia", "A.3.14", "archivar_expediente", {
+        "status": package["status"],
+        "request_types": package.get("request_types") or [package["request_type"]],
+        "policy_id": package["policy"]["policy_id"],
+        "package_sha256": package_hash(package),
+        "audit_events": len(package["audit_trail"]),
+        "decided_by": package["human_decision"]["reviewer"],
+        "controls": EVIDENCE_CONTROLS,
+    }, requires_hitl=False, created_at=created_at)]
 
 
 def summary(handoff: dict[str, Any]) -> dict[str, Any]:
     return {key: handoff[key] for key in ("to_agent", "control_ref", "action", "sha256")}
 
 
-def write_handoffs(handoffs: list[dict[str, Any]], base: Path) -> list[Path]:
-    """Un archivo por agente en `<base>/<case_id>/<agente>.json`."""
-    paths = []
-    for item in handoffs:
-        folder = base / item["case_ref"].lower()
-        folder.mkdir(parents=True, exist_ok=True)
-        target = folder / f"{item['to_agent']}.json"
-        target.write_text(json.dumps(item, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-        paths.append(target)
-    return paths
+def original(row: dict[str, Any]) -> dict[str, Any]:
+    """El sobre tal como se generó, a partir de su fila en la base (la tabla guarda todos sus campos).
+
+    Es lo que reciben los agentes que verifican el SHA-256 del productor (G5, G6): mismo contenido, mismo hash."""
+    return {
+        "from_agent": "dsar",
+        "to_agent": row["to_agent"],
+        "case_ref": row["case_id"],
+        "control_ref": row["control_ref"],
+        "action": row["action"],
+        "payload": row["payload"],
+        "requires_hitl": bool(row["requires_hitl"]),
+        "created_at": row["created_at"],
+        "sha256": row["sha256"],
+    }

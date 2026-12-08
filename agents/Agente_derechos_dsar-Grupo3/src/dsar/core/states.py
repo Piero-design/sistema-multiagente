@@ -18,6 +18,9 @@ DECIDABLE_STATES = frozenset({"REVIEW", "APPROVAL_REQUIRED"})
 TERMINAL_STATES = HUMAN_ONLY_STATES | frozenset({"FULFILLED", "CLOSED", "PARTIALLY_FULFILLED"})
 # Estados abiertos en los que se admite prórroga, suspensión u observación.
 OPEN_STATES = ENGINE_FINAL_STATES
+# Cierre del ciclo: una persona registra que atendió la solicitud (o parte) y después cierra el expediente.
+FULFILLMENT_STATES = frozenset({"FULFILLED", "PARTIALLY_FULFILLED"})
+CLOSABLE_STATES = FULFILLMENT_STATES | frozenset({"REJECTED"})
 
 TRANSITIONS: dict[str, frozenset[str]] = {
     "RECEIVED": frozenset({"TRIAGED"}),
@@ -28,6 +31,10 @@ TRANSITIONS: dict[str, frozenset[str]] = {
     "REVIEW": frozenset({"APPROVED", "REJECTED", "ON_HOLD"}),
     "APPROVAL_REQUIRED": frozenset({"APPROVED", "REJECTED", "ON_HOLD"}),
     "ON_HOLD": frozenset({"IDENTITY_PENDING", "REVIEW", "APPROVAL_REQUIRED", "CANCELLED"}),
+    "APPROVED": frozenset({"FULFILLED", "PARTIALLY_FULFILLED"}),
+    "FULFILLED": frozenset({"CLOSED"}),
+    "PARTIALLY_FULFILLED": frozenset({"CLOSED"}),
+    "REJECTED": frozenset({"CLOSED"}),
 }
 
 

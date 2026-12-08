@@ -130,8 +130,6 @@ class MailSettings:
 @dataclass(frozen=True)
 class Settings:
     db_path: Path
-    handoff_dir: Path
-    export_dir: Path
     profiles_path: Path = PROFILES_PATH
     org_policy_path: Path = ORGANIZATION_PATH
     org_text_path: Path = REFERENCES_DIR / "organizacion-politica-interna.md"
@@ -153,8 +151,6 @@ class Settings:
         """Variables documentadas en .env.example; rutas relativas al backend por defecto."""
         return cls(
             db_path=_env_path("DSAR_DB_PATH", BACKEND_ROOT / "data" / "dsar.sqlite3"),
-            handoff_dir=_env_path("DSAR_HANDOFF_DIR", BACKEND_ROOT / "handoffs"),
-            export_dir=_env_path("DSAR_EXPORT_DIR", BACKEND_ROOT / "exports"),
             environment=os.environ.get("DSAR_ENV", "development").strip() or "development",
             utc_offset_hours=_env_offset("DSAR_UTC_OFFSET_HOURS", -5),
             mail=MailSettings.from_env(),

@@ -16,6 +16,8 @@ GUIDE_STORE_DIR = RAG_STORE_DIR / "guide"
 FIXTURES_DIR = BACKEND_ROOT / "tests" / "fixtures"
 PROFILES_PATH = CONFIG_DIR / "perfiles-jurisdiccion.json"
 ORGANIZATION_PATH = CONFIG_DIR / "politica-organizacion.json"
+# Sistema de origen -> código de proceso UNSA (demo.core_process.code, issue #8): lo que recibe el Agente de Inventario.
+PROCESSES_PATH = CONFIG_DIR / "procesos_unsa.json"
 
 
 def display_path(path: Path) -> str:

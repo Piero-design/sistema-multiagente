@@ -70,4 +70,4 @@ def test_se_niega_si_el_destino_ya_tiene_datos(esquema, sqlite_con_datos):
     # con --force copia lo que no choca (la alerta id 1 ya existe y se omite)
     assert mod.main(str(sqlite_con_datos), force=True, dsn=DSN, schema=esquema) == {
         "cases": 0, "decisions": 0, "handoffs": 0, "llm_calls": 0, "inbound_messages": 0, "outbox": 0,
-        "dpo_alerts": 0, "reminders": 2}
+        "dpo_alerts": 0, "reminders": 2, "exports": 0}
