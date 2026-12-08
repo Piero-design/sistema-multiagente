@@ -218,11 +218,15 @@ def main() -> Path:
         r"\set ON_ERROR_STOP on",
         r"\if :{?schema}", r"\else", r"  \set schema demo", r"\endif",
         "BEGIN;",
-        # usuario sintético: created_by_id de consentimientos es NOT NULL con FK a auth_user
-        "INSERT INTO :schema.auth_user (id, password, is_superuser, username, first_name, last_name, email, is_staff,"
-        " is_active, date_joined) SELECT (SELECT COALESCE(MAX(id), 0) + 1 FROM :schema.auth_user), '!sin-acceso', false,"
-        " 'g3_demo', 'Datos', 'Sintéticos', 'g3_demo@example.test', false, false, now()"
-        " WHERE NOT EXISTS (SELECT 1 FROM :schema.auth_user WHERE username = 'g3_demo');",
+        # usuario sintético: created_by_id de consentimientos es NOT NULL con FK a auth_user.
+        # El id lo asigna la secuencia (como hacen los demás grupos); nunca MAX(id)+1, que deja la secuencia atrás
+        # y hace fallar el siguiente INSERT de cualquier grupo.
+        "INSERT INTO :schema.auth_user (password, is_superuser, username, first_name, last_name, email, is_staff,"
+        " is_active, date_joined) VALUES ('!sin-acceso', false, 'g3_demo', 'Datos', 'Sintéticos',"
+        " 'g3_demo@example.test', false, false, now()) ON CONFLICT (username) DO NOTHING;",
+        # Repara bases cargadas con la versión anterior: la secuencia nunca queda por debajo del mayor id (solo sube).
+        "SELECT format('SELECT setval(%L, GREATEST((SELECT MAX(id) FROM %s.auth_user), (SELECT last_value FROM %s)))',"
+        " s, :'schema', s) FROM pg_get_serial_sequence(format('%s.auth_user', :'schema'), 'id') AS s \\gexec",
         r"SELECT id AS g3uid FROM :schema.auth_user WHERE username = 'g3_demo' \gset",
     ]
     pie = [
