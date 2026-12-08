@@ -30,7 +30,8 @@ def corpus_signature(corpus_dir: Path) -> str:
     digest = hashlib.sha256(f"{CHUNKING_VERSION}:{MAX_CHARS}:{OVERLAP_CHARS}".encode("utf-8"))
     for path in corpus_files(corpus_dir):
         digest.update(path.relative_to(corpus_dir).as_posix().encode("utf-8"))
-        digest.update(path.read_bytes())
+        # Fines de línea normalizados: un checkout de Windows (core.autocrlf) no debe invalidar el índice.
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()
 
 
