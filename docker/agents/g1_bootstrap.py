@@ -6,7 +6,8 @@
 4. Publish the training history 2024–2026 into the shared schema demo (core_training*, migration 005):
    idempotent backfill; afterwards database triggers keep it in sync. With G1_TRAINING_SOURCE=demo the analytics
    read demo, so the start-up checks that demo reproduces the agent's own tables row for row.
-5. Index knowledge_base/ into ChromaDB (local ONNX embeddings: 0 LLM tokens) only when a collection is empty.
+5. Index knowledge_base/ into the RAG (PostgreSQL table formacion_g1.rag_fragmentos, local ONNX embeddings:
+   0 LLM tokens) only when a collection is empty.
 """
 from __future__ import annotations
 
@@ -105,8 +106,8 @@ def main() -> None:
     if DB_ENGINE == "postgres":
         publish_training_to_demo()
 
-    from rag import CHROMA_DISPONIBLE, col_normas_iso, col_politicas_negocio
-    log(f"RAG engine: {'chromadb' if CHROMA_DISPONIBLE else 'sqlite_fallback'}")
+    from rag import MOTOR_RAG, col_normas_iso, col_politicas_negocio
+    log(f"RAG engine: {MOTOR_RAG}")
     if col_normas_iso.count() == 0 or col_politicas_negocio.count() == 0:
         log("RAG collections empty: running ingesta.py (local ONNX embeddings, 0 LLM tokens)")
         from ingesta import ejecutar_ingesta

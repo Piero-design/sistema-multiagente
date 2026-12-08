@@ -171,10 +171,10 @@ services:
       PG_PASSWORD: ${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}
       PG_SCHEMA: formacion_g1
       DB_PATH: /data/agente.db
-      # RAG and evidence files stay private to G1 (volume g1data); ChromaDB with local ONNX embeddings.
-      CHROMA_PATH: /data/chroma_db
+      # RAG in PostgreSQL (formacion_g1.rag_fragmentos, local ONNX embeddings, 0 LLM tokens): no ChromaDB files.
+      # Evidence PDFs stay private to G1 (volume g1data).
+      G1_RAG_ENGINE: postgres
       EVIDENCIAS_PATH: /data/evidencias
-      G1_REQUIRE_CHROMA: "true"
       # Nominal evaluation links (e-mails, results modal) open the isolated Vue app behind the single port.
       PUBLIC_FORMS_BASE_URL: ${G1_PUBLIC_FORMS_BASE_URL:-http://localhost:${FRONTEND_PORT:-8080}/g1-app}
       # Safe mode: every e-mail is recorded in formacion_g1.correos_enviados (SHA-256), none leaves the stack.
