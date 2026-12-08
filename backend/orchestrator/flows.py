@@ -1,9 +1,10 @@
 """Multi-agent flows. Each step is a REAL execution of an agent through its adapter (persisted like any other).
 Only connections that the agents' code or catalogs really support are implemented:
 
-  dsar_handoffs        G3 -> G4 / G6        : G3 produces handoffs after a HUMAN decision; the orchestrator transports them.
+  dsar_handoffs        G3 -> G4 / G5 / G6   : G3 produces handoffs after a HUMAN decision; the orchestrator transports them.
                                               G4 evaluates the evidence envelope; G6 receives `confirmar_cobertura` (it verifies the
-                                              producer's SHA-256). G3 -> G5: G5 has no receiver, so it is stored as sin_receptor.
+                                              producer's SHA-256). G5 receives `notificar_destinatarios` (verifies the SHA-256 and
+                                              stores it pending a person, with a draft notice to the affected third parties).
   inventario_a_auditoria G6 -> G4           : G6's `exportar_evidencia` prepares a document for Group 4 (documented contract);
                                               the orchestrator hands it to G4's audit.
   terceros_a_controles G5 -> G7             : G7's catalog names the Third-Parties agent as owner of A.1.2.7 etc.; G5's per-control
@@ -70,6 +71,8 @@ def _describe(agent: str, action: str, p: dict) -> tuple[str, str]:
         return "Prepara su inventario como documento de evidencia", f"Organización {org} (solo nombres de campos, sin valores)"
     if (agent, action) == ("inventario", "recibir_handoff"):
         return "Verifica el hash del handoff de G3 y revisa qué cubre su inventario", f"Sobre de G3 (caso {_cut((p.get('handoff') or {}).get('case_ref'), 40)})"
+    if (agent, action) == ("terceros", "recibir_handoff"):
+        return "Verifica el hash del sobre de G3 y busca qué terceros y contratos DPA afecta", f"Sobre de G3 (caso {_cut((p.get('sobre') or {}).get('case_ref'), 40)})"
     if (agent, action) == ("auditoria", "auditar"):
         return "Audita el documento como evidencia (pertinencia, suficiencia, trazabilidad)", f"{p.get('nombre_archivo', 'documento')} · {len(str(p.get('contenido', '')))} caracteres"
     if (agent, action) == ("riesgos", "chat"):
@@ -100,6 +103,11 @@ def _produce(agent: str, action: str, out) -> tuple[str, list[str]]:
             return f"{d.get('nombre_archivo')} · SHA-256 {_cut(d.get('sha256'), 12)}", []
         if (agent, action) == ("inventario", "recibir_handoff"):
             return "Hash verificado; cobertura de su inventario respondida", []
+        if (agent, action) == ("terceros", "recibir_handoff"):
+            if not o.get("ok"):
+                return f"Sobre rechazado: {_cut(o.get('error'), 80)}", []
+            return (f"Hash verificado; {len(o.get('terceros_afectados') or [])} terceros afectados; "
+                    f"queda pendiente de una persona{' (ya estaba registrado)' if o.get('duplicado') else ''}"), []
         if (agent, action) == ("auditoria", "auditar"):
             return f"Severidad propuesta: {o.get('severidad')} · SHA-256 {_cut(o.get('sha256'), 12)}", []
         if (agent, action) in (("riesgos", "chat"), ("formacion", "chat")):
@@ -227,7 +235,7 @@ async def dsar_handoffs(rid: str, p: dict, steps: list) -> dict:
     for env in envs:
         to = env.get("to_agent")
         status, detail = "sin_receptor", {"motivo": "El agente destino no tiene receptor de handoffs en esta entrega"}
-        if env.get("requires_hitl"):
+        if env.get("requires_hitl") and to != "terceros":    # G5 registers it itself as pending (branch below)
             status, detail = "pendiente_humano", {"motivo": "El sobre exige revisión humana antes de actuar (requires_hitl)"}
             _note(steps, to, "recibir_handoff", f"Recibe un sobre de G3 ({env.get('action')})", f"Caso {env.get('case_ref') or env.get('case_id')}",
                   "Queda pendiente de una persona: el orquestador no ejecuta nada", prep="El orquestador guarda el sobre y lo marca para revisión humana (requires_hitl)")
@@ -247,6 +255,24 @@ async def dsar_handoffs(rid: str, p: dict, steps: list) -> dict:
             status = "entregado"
             detail = {"hash_verificado": True, "cobertura": d,
                       "nota": "G6 solo consulta su inventario; no busca personas ni modifica el expediente de G3"}
+        if to == "terceros":
+            # G5 verifies the producer's SHA-256, maps the source systems to its third parties / DPA contracts and stores the
+            # case as pending a person, with a draft notice (A.1.3.8). Nothing is sent to any third party automatically.
+            try:
+                res = await _step("terceros", "recibir_handoff", {"sobre": env}, steps,
+                                  prep="El orquestador entrega a G5 el sobre original de G3 (hash intacto) para que lo verifique")
+            except Exception as e:  # G5 down must not stop the deliveries to G4/G6: the envelope stays pending a person
+                res = {"ok": None, "error": str(e)}
+            if res.get("ok") is None:
+                status, detail = "pendiente_humano", {"motivo": f"G5 no respondió; el sobre queda para revisión humana ({_cut(res.get('error'), 120)})"}
+            elif res.get("ok"):
+                status = "pendiente_humano"
+                detail = {"hash_verificado": True, "registro_g5": res.get("registro_id"), "duplicado": res.get("duplicado"),
+                          "terceros_afectados": len(res.get("terceros_afectados") or []),
+                          "sistemas_sin_tercero": res.get("sistemas_sin_tercero"),
+                          "nota": "G5 lo registró con un borrador de comunicación; no envía nada sin una persona"}
+            else:
+                status, detail = "rechazado", {"motivo": res.get("error")}
         db.execute("INSERT INTO orchestrator.handoff (from_agent, to_agent, envelope, delivery_status, delivery_detail, "
                    "flow_run_id) VALUES (%s,%s,%s::jsonb,%s,%s::jsonb,%s)",
                    ("dsar", to, json.dumps(env, ensure_ascii=False), status, json.dumps(detail, ensure_ascii=False), rid))
