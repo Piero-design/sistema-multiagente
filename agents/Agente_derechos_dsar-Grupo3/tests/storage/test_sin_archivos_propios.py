@@ -21,7 +21,8 @@ def test_decidir_y_exportar_no_escriben_archivos(service_ctx, tmp_path) -> None:
     caso = tools.crear_caso(service_ctx, "person-001", ["erasure"], received_at="2026-10-20",
                             identity_status="verified", identity_reference="REF-1")
     cid = caso["case_id"]
-    decisions.decide(service_ctx, cid, "DPO Revisor", "APPROVED", "Procede la supresión")
+    decisions.decide(service_ctx, cid, "DPO Revisor", "APPROVED", "Procede la supresión", role="DPO")
+    decisions.decide(service_ctx, cid, "Asesora Legal", "APPROVED", "Sin impedimento legal", role="Legal")
     salida = export.export_case(service_ctx, cid, "Borrador de respuesta", [{"rol": "dpo", "texto": "ok"}], "DPO Revisor")
     assert _archivos(tmp_path) == antes
 

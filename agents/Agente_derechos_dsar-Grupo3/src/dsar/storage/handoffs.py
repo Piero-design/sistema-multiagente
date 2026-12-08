@@ -78,6 +78,23 @@ def build_handoffs(package: dict[str, Any], created_at: str,
     return result
 
 
+def closure_handoffs(package: dict[str, Any], created_at: str) -> list[dict[str, Any]]:
+    """Al cerrar el expediente, un nuevo sobre de Evidencia con el estado final y el hash del expediente cerrado.
+
+    Mismo formato y acción que el de la decisión (`archivar_expediente`): el receptor no necesita cambios."""
+    if package["status"] != "CLOSED":
+        return []
+    return [envelope(package, "evidencia", "A.3.14", "archivar_expediente", {
+        "status": package["status"],
+        "request_types": package.get("request_types") or [package["request_type"]],
+        "policy_id": package["policy"]["policy_id"],
+        "package_sha256": package_hash(package),
+        "audit_events": len(package["audit_trail"]),
+        "decided_by": package["human_decision"]["reviewer"],
+        "controls": EVIDENCE_CONTROLS,
+    }, requires_hitl=False, created_at=created_at)]
+
+
 def summary(handoff: dict[str, Any]) -> dict[str, Any]:
     return {key: handoff[key] for key in ("to_agent", "control_ref", "action", "sha256")}
 

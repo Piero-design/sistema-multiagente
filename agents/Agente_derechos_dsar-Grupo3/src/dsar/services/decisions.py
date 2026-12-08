@@ -6,11 +6,13 @@ import copy
 from typing import Any
 
 from dsar.core.errors import CaseInputError
-from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview, resume_case
+from dsar.core.engine import parse_date
+from dsar.core.procedures import (apply_human_decision, close_case, extend_deadline, extension_preview,
+                                  record_fulfillment, resume_case)
 from dsar.core.validator import validate
 from dsar.services import cases, outbox, procesos
 from dsar.services.context import ServiceContext
-from dsar.storage.handoffs import build_handoffs, summary
+from dsar.storage.handoffs import build_handoffs, closure_handoffs, summary
 
 REVIEW_OPTIONS = frozenset({"Observado", "Borrador revisado"})
 
@@ -34,17 +36,31 @@ def review(ctx: ServiceContext, case_id: str, reviewer: str, note: str, decision
     return cases.save(ctx, reviewed)
 
 
-def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note: str) -> dict[str, Any]:
-    """Única vía a APPROVED, REJECTED o CANCELLED. Registra la decisión y genera los handoffs.
-
-    El sobre de Inventario lleva códigos de proceso UNSA; `procesos` informa si el G6 ya los tiene en
-    demo.core_process (solo lectura, no bloquea la decisión)."""
-    decided = apply_human_decision(cases.get(ctx, case_id), reviewer, decision, note, ctx.now())
-    handoffs = build_handoffs(decided, ctx.now().isoformat(), procesos.system_map())
-    decided["handoffs"] = [summary(item) for item in handoffs]
-    errors = validate(decided)
+def _check(package: dict[str, Any]) -> None:
+    errors = validate(package)
     if errors:
         raise CaseInputError("Expediente invalido: " + "; ".join(errors))
+
+
+def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note: str,
+           role: str | None = None) -> dict[str, Any]:
+    """Única vía a APPROVED, REJECTED o CANCELLED. Registra la decisión y genera los handoffs.
+
+    Supresión y oposición necesitan dos aprobaciones de personas distintas (DPO y Asesoría Legal): la primera se
+    registra y el caso sigue pendiente (`pending_approval`), sin handoffs. El sobre de Inventario lleva códigos de
+    proceso UNSA; `procesos` informa si el G6 ya los tiene en demo.core_process (solo lectura, no bloquea)."""
+    decided = apply_human_decision(cases.get(ctx, case_id), reviewer, decision, note, ctx.now(), role)
+    if decided["status"] not in ("APPROVED", "REJECTED", "CANCELLED"):
+        _check(decided)
+        approval = decided["approvals"][-1]
+        ctx.repository.save_decision(decided, {"reviewer": approval["reviewer"], "decision": "APPROVED_1_OF_2",
+                                               "note": approval["note"], "at": approval["at"]}, [])
+        return {"case": decided, "handoffs": [],
+                "pending_approval": {"approvals": decided["approvals"], "required": 2,
+                                     "missing": decided["hitl"].get("approver")}}
+    handoffs = build_handoffs(decided, ctx.now().isoformat(), procesos.system_map())
+    decided["handoffs"] = [summary(item) for item in handoffs]
+    _check(decided)
     # Caso, decisión y handoffs en una sola transacción. Los sobres viven solo en la base (sin archivos propios).
     ctx.repository.save_decision(decided, decided["human_decision"], handoffs)
     outbox.after_decision(ctx, decided)
@@ -54,6 +70,28 @@ def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note
         result["procesos"] = procesos.resolve(ctx, [*coverage.get("missing_systems", []),
                                                      *coverage.get("found_systems", [])])
     return result
+
+
+def fulfill(ctx: ServiceContext, case_id: str, reviewer: str, outcome: str, evidence: str, responded_on: str,
+            note: str = "") -> dict[str, Any]:
+    """La persona registra que atendió la solicitud aprobada (toda o en parte): APPROVED -> FULFILLED/PARTIALLY_FULFILLED."""
+    done = record_fulfillment(cases.get(ctx, case_id), reviewer, outcome, evidence,
+                              parse_date(responded_on or "", "responded_on"), note, ctx.now(), ctx.today())
+    _check(done)
+    ctx.repository.save_decision(done, {"reviewer": done["fulfillment"]["reviewer"], "decision": outcome,
+                                        "note": done["fulfillment"]["note"] or evidence, "at": done["fulfillment"]["at"]}, [])
+    return {"case": done}
+
+
+def close(ctx: ServiceContext, case_id: str, reviewer: str, note: str, evidence: str | None = None) -> dict[str, Any]:
+    """Cierre del expediente atendido o rechazado; deja a Evidencia (G4) el sobre con el estado final."""
+    closed = close_case(cases.get(ctx, case_id), reviewer, note, ctx.now(), evidence)
+    handoffs = closure_handoffs(closed, ctx.now().isoformat())
+    closed["handoffs"] = [*(closed.get("handoffs") or []), *(summary(item) for item in handoffs)]
+    _check(closed)
+    ctx.repository.save_decision(closed, {"reviewer": closed["closure"]["reviewer"], "decision": "CLOSED",
+                                          "note": note, "at": closed["closure"]["at"]}, handoffs)
+    return {"case": closed, "handoffs": handoffs}
 
 
 def extension_options(ctx: ServiceContext, case_id: str, right: str, days: int | None = None) -> dict[str, Any]:

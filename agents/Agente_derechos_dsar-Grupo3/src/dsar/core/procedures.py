@@ -1,4 +1,4 @@
-"""Trámites posteriores al expediente: prórroga, suspensión, subsanación y decisión humana.
+"""Trámites posteriores al expediente: prórroga, suspensión, subsanación, decisión humana, atención y cierre.
 
 Ninguno se aplica solo: cada función exige a la persona que decide y devuelve una copia
 del expediente con el cambio y su evento de auditoría. Las fechas se reciben como
@@ -15,9 +15,13 @@ from .calendar import add_days, count_days
 from .engine import append_event, format_instant, nearest_deadline, parse_date
 from .errors import CaseInputError, TransitionError
 from .profiles import holidays
-from .states import DECIDABLE_STATES, OPEN_STATES, check_transition
+from .states import CLOSABLE_STATES, DECIDABLE_STATES, FULFILLMENT_STATES, OPEN_STATES, check_transition
 
 HUMAN_DECISIONS = frozenset({"APPROVED", "REJECTED", "CANCELLED"})
+# Supresión y oposición cambian o detienen el tratamiento: aprobarlas exige dos personas distintas (cuatro ojos), que
+# en la plataforma son el DPO y Asesoría Legal, como fija la política de la organización. Rechazar basta con una.
+DUAL_APPROVAL_RIGHTS = frozenset({"erasure", "objection"})
+FULFILLMENT_LABELS = {"FULFILLED": "atendida", "PARTIALLY_FULFILLED": "atendida parcialmente"}
 SUSPENSION_TYPES = frozenset({"additional_information", "request_correction"})
 DECISION_LABELS = {"APPROVED": "aprobada", "REJECTED": "rechazada", "CANCELLED": "cancelada"}
 CANCELLATION_REASON = (
@@ -360,21 +364,49 @@ def _check_decidable(package: dict[str, Any], decision: str) -> None:
         raise TransitionError(f"No se puede decidir un caso en estado {package['status']}.")
 
 
+def approvals_required(package: dict[str, Any]) -> int:
+    rights = package.get("request_types") or [package["request_type"]]
+    return 2 if any(right in DUAL_APPROVAL_RIGHTS for right in rights) else 1
+
+
+def _add_approval(package: dict[str, Any], reviewer: str, role: str | None, note: str,
+                  decided_at: datetime) -> list[dict[str, Any]]:
+    approvals = list(package.get("approvals") or [])
+    if any(item["reviewer"] == reviewer for item in approvals):
+        raise TransitionError("Ya aprobaste este caso: la segunda aprobacion debe darla otra persona.")
+    if role and any(item.get("role") == role for item in approvals):
+        raise TransitionError(f"Ya hay una aprobacion con el rol {role}: falta la del otro rol (DPO y Asesoria Legal).")
+    return [*approvals, {"reviewer": reviewer, "role": role, "note": note, "at": format_instant(decided_at)}]
+
+
 def apply_human_decision(
     package: dict[str, Any],
     reviewer: str,
     decision: str,
     note: str,
     decided_at: datetime,
+    role: str | None = None,
 ) -> dict[str, Any]:
-    """Única vía a APPROVED, REJECTED o CANCELLED. Nunca ejecuta el derecho."""
+    """Única vía a APPROVED, REJECTED o CANCELLED. Nunca ejecuta el derecho.
+
+    Si el caso exige dos aprobaciones (supresión u oposición), la primera queda registrada en `approvals` y el caso sigue
+    pendiente; la segunda, de otra persona (y de otro rol si se indica), lo aprueba."""
     reviewer = _require(reviewer, "Indica quien decide y la justificacion.")
     note = _require(note, "Indica quien decide y la justificacion.")
+    role = (role or "").strip() or None
     if decision not in HUMAN_DECISIONS:
         raise CaseInputError("La decision debe ser APPROVED, REJECTED o CANCELLED.")
     _check_decidable(package, decision)
     check_transition(package["status"], decision)
+    required = approvals_required(package) if decision == "APPROVED" else 1
     decided = copy.deepcopy(package)
+    if decision == "APPROVED" and required > 1:
+        decided["approvals"] = _add_approval(package, reviewer, role, note, decided_at)
+        if len(decided["approvals"]) < required:
+            append_event(decided, decided["status"],
+                         f"Primera aprobacion de {reviewer}{f' ({role})' if role else ''}. Falta la aprobacion de otra "
+                         f"persona ({package['hitl'].get('approver') or 'DPO y Asesoria Legal'}).")
+            return decided
     decided["status"] = decision
     if decision == "CANCELLED":
         closed = decided.pop("suspension")
@@ -383,7 +415,73 @@ def apply_human_decision(
     decided["human_decision"] = {
         "reviewer": reviewer, "decision": decision, "note": note,
         "at": format_instant(decided_at), "approver_required": package["hitl"].get("approver"),
+        "approvals_required": required,
     }
+    if role:
+        decided["human_decision"]["role"] = role
     append_event(decided, decision,
                  f"Propuesta {DECISION_LABELS[decision]} por {reviewer}. No se ejecutaron cambios ni envios.")
     return decided
+
+
+def record_fulfillment(
+    package: dict[str, Any],
+    reviewer: str,
+    outcome: str,
+    evidence: str,
+    responded_on: date,
+    note: str,
+    decided_at: datetime,
+    today: date,
+) -> dict[str, Any]:
+    """Una persona registra que atendió la solicitud aprobada (toda o en parte) y cuándo respondió al titular.
+
+    El agente no ejecuta nada: guarda la evidencia que aporta la persona y si la respuesta llegó en plazo."""
+    reviewer = _require(reviewer, "Indica quien registra la atencion.")
+    evidence = _require(evidence, "Indica la evidencia de la atencion (constancia, numero de envio o de tramite).")
+    if outcome not in FULFILLMENT_STATES:
+        raise CaseInputError("El resultado debe ser FULFILLED o PARTIALLY_FULFILLED.")
+    if package["status"] != "APPROVED":
+        raise TransitionError("Solo se registra la atencion de una solicitud aprobada.")
+    note = (note or "").strip()
+    if outcome == "PARTIALLY_FULFILLED" and not note:
+        raise CaseInputError("Explica que parte no se atendio y por que.")
+    if not parse_date(package["received_at"]) <= responded_on <= today:
+        raise CaseInputError("La fecha de respuesta debe estar entre la recepcion de la solicitud y hoy.")
+    check_transition(package["status"], outcome)
+    deadlines = package.get("deadlines") or {package["request_type"]: {"deadline_at": package["deadline_at"]}}
+    on_time = {right: responded_on.isoformat() <= item["deadline_at"] for right, item in deadlines.items()}
+    done = copy.deepcopy(package)
+    done["status"] = outcome
+    done["fulfillment"] = {
+        "outcome": outcome, "reviewer": reviewer, "evidence": evidence, "responded_on": responded_on.isoformat(),
+        "note": note or None, "on_time": on_time, "at": format_instant(decided_at),
+    }
+    plazo = "en plazo" if all(on_time.values()) else "fuera de plazo"
+    append_event(done, outcome, f"Solicitud {FULFILLMENT_LABELS[outcome]} segun {reviewer}; respuesta al titular el "
+                                f"{responded_on.isoformat()} ({plazo}). El agente no ejecuto cambios.")
+    return done
+
+
+def close_case(
+    package: dict[str, Any],
+    reviewer: str,
+    note: str,
+    decided_at: datetime,
+    evidence: str | None = None,
+) -> dict[str, Any]:
+    """Cierre del expediente atendido o rechazado. Un rechazo exige la evidencia de que se comunicó al titular."""
+    reviewer = _require(reviewer, "Indica quien cierra el expediente y por que.")
+    note = _require(note, "Indica quien cierra el expediente y por que.")
+    if package["status"] not in CLOSABLE_STATES:
+        raise TransitionError("Solo se cierra un expediente atendido, atendido en parte o rechazado.")
+    evidence = (evidence or "").strip() or None
+    if package["status"] == "REJECTED" and not evidence:
+        raise CaseInputError("Indica como se comunico la denegacion al titular (constancia o numero de envio).")
+    check_transition(package["status"], "CLOSED")
+    closed = copy.deepcopy(package)
+    closed["status"] = "CLOSED"
+    closed["closure"] = {"reviewer": reviewer, "note": note, "evidence": evidence,
+                         "previous_status": package["status"], "at": format_instant(decided_at)}
+    append_event(closed, "CLOSED", f"Expediente cerrado por {reviewer}.")
+    return closed

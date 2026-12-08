@@ -33,7 +33,8 @@ class _Store:
 def _decidir_supresion(ctx) -> dict:
     caso = tools.crear_caso(ctx, "person-001", ["erasure"], received_at="2026-10-20",
                             identity_status="verified", identity_reference="REF-1")
-    return decisions.decide(ctx, caso["case_id"], "DPO Revisor", "APPROVED", "Procede la supresión")
+    decisions.decide(ctx, caso["case_id"], "DPO Revisor", "APPROVED", "Procede la supresión", role="DPO")
+    return decisions.decide(ctx, caso["case_id"], "Asesora Legal", "APPROVED", "Sin impedimento legal", role="Legal")
 
 
 def test_catalogo_valido_y_con_los_procesos_del_issue_8() -> None:

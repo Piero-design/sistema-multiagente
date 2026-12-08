@@ -25,9 +25,15 @@ def test_decision_humana_persiste_caso_y_handoffs(service_ctx):
     cid = caso["case_id"]
     assert caso["status"] == "APPROVAL_REQUIRED"            # nada se decide sin una persona
 
-    resultado = decisions.decide(service_ctx, cid, "DPO Revisor", "APPROVED", "Procede la supresión")
+    # supresión: dos aprobaciones de personas distintas (DPO y Asesoría Legal); la primera no genera handoffs
+    primera = decisions.decide(service_ctx, cid, "DPO Revisor", "APPROVED", "Procede la supresión", role="DPO")
+    assert primera["case"]["status"] == "APPROVAL_REQUIRED" and primera["handoffs"] == []
+    assert system.handoffs(service_ctx, cid) == []
+    assert tools.estado(service_ctx, cid)["status"] == "APPROVAL_REQUIRED"
+    resultado = decisions.decide(service_ctx, cid, "Asesora Legal", "APPROVED", "Sin impedimento legal", role="Legal")
     assert resultado["case"]["status"] == "APPROVED"
-    assert resultado["case"]["human_decision"]["reviewer"] == "DPO Revisor"
+    assert resultado["case"]["human_decision"]["reviewer"] == "Asesora Legal"
+    assert [a["role"] for a in resultado["case"]["approvals"]] == ["DPO", "Legal"]
 
     guardados = system.handoffs(service_ctx, cid)
     assert {h["to_agent"] for h in guardados} == {"evidencia", "terceros", "inventario"}
