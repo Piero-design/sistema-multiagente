@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
 from typing import Any
 
 MUTATING_RIGHTS = frozenset({"rectification", "erasure", "objection"})
@@ -83,13 +82,18 @@ def summary(handoff: dict[str, Any]) -> dict[str, Any]:
     return {key: handoff[key] for key in ("to_agent", "control_ref", "action", "sha256")}
 
 
-def write_handoffs(handoffs: list[dict[str, Any]], base: Path) -> list[Path]:
-    """Un archivo por agente en `<base>/<case_id>/<agente>.json`."""
-    paths = []
-    for item in handoffs:
-        folder = base / item["case_ref"].lower()
-        folder.mkdir(parents=True, exist_ok=True)
-        target = folder / f"{item['to_agent']}.json"
-        target.write_text(json.dumps(item, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-        paths.append(target)
-    return paths
+def original(row: dict[str, Any]) -> dict[str, Any]:
+    """El sobre tal como se generó, a partir de su fila en la base (la tabla guarda todos sus campos).
+
+    Es lo que reciben los agentes que verifican el SHA-256 del productor (G5, G6): mismo contenido, mismo hash."""
+    return {
+        "from_agent": "dsar",
+        "to_agent": row["to_agent"],
+        "case_ref": row["case_id"],
+        "control_ref": row["control_ref"],
+        "action": row["action"],
+        "payload": row["payload"],
+        "requires_hitl": bool(row["requires_hitl"]),
+        "created_at": row["created_at"],
+        "sha256": row["sha256"],
+    }

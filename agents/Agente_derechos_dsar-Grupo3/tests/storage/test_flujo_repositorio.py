@@ -33,9 +33,11 @@ def test_decision_humana_persiste_caso_y_handoffs(service_ctx):
     assert {h["to_agent"] for h in guardados} == {"evidencia", "terceros", "inventario"}
     inventario = next(h for h in guardados if h["to_agent"] == "inventario")
     assert inventario["action"] == "confirmar_cobertura" and inventario["payload"]["missing_systems"]
-    # el sobre escrito en disco es el mismo que quedó en la BD (mismo hash) y conserva su integridad
-    en_disco = json.loads((service_ctx.settings.handoff_dir / cid.lower() / "inventario.json").read_text("utf-8"))
-    assert en_disco["sha256"] == inventario["sha256"]
-    assert _hash_valido(en_disco)
+    # el sobre que se sirve a los receptores sale de la BD, es idéntico al generado y conserva su integridad
+    originales = system.envelopes(service_ctx, cid)
+    assert originales == resultado["handoffs"]
+    servido = next(h for h in originales if h["to_agent"] == "inventario")
+    assert servido["sha256"] == inventario["sha256"]
+    assert _hash_valido(servido)
     # el estado leído de nuevo desde el repositorio refleja la decisión
     assert tools.estado(service_ctx, cid)["status"] == "APPROVED"

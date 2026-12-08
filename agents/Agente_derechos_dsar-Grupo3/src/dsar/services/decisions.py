@@ -10,7 +10,7 @@ from dsar.core.procedures import apply_human_decision, extend_deadline, extensio
 from dsar.core.validator import validate
 from dsar.services import cases, outbox, procesos
 from dsar.services.context import ServiceContext
-from dsar.storage.handoffs import build_handoffs, summary, write_handoffs
+from dsar.storage.handoffs import build_handoffs, summary
 
 REVIEW_OPTIONS = frozenset({"Observado", "Borrador revisado"})
 
@@ -45,9 +45,8 @@ def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note
     errors = validate(decided)
     if errors:
         raise CaseInputError("Expediente invalido: " + "; ".join(errors))
-    # Caso, decisión y handoffs en una sola transacción; los archivos se escriben solo si la BD confirmó.
+    # Caso, decisión y handoffs en una sola transacción. Los sobres viven solo en la base (sin archivos propios).
     ctx.repository.save_decision(decided, decided["human_decision"], handoffs)
-    write_handoffs(handoffs, ctx.settings.handoff_dir)
     outbox.after_decision(ctx, decided)
     result: dict[str, Any] = {"case": decided, "handoffs": handoffs}
     if any(item["to_agent"] == "inventario" for item in handoffs):

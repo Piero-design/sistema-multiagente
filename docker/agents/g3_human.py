@@ -4,7 +4,6 @@ G3 deliberately keeps `verify_identity` and `decide` out of its MCP tools so tha
 This small internal HTTP bridge exposes exactly those two functions, ONLY to the platform backend, which calls it
 for an authenticated human (the person's name is recorded as the reviewer). It is not reachable by the models:
 the orchestrator adapter for G3 never offers these actions."""
-import json
 import os
 import re
 from typing import Literal
@@ -13,7 +12,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel
 
 from dsar.core.errors import CaseInputError, TransitionError
-from dsar.services import cases, decisions
+from dsar.services import cases, decisions, system
 from dsar.services.context import build_context
 
 TOKEN = os.environ.get("HUMAN_BRIDGE_TOKEN", "")
@@ -69,12 +68,12 @@ def decide(body: Decide, x_bridge_token: str | None = Header(default=None)):
 
 @app.get("/handoffs/{case_id}")
 def original_handoffs(case_id: str, x_bridge_token: str | None = Header(default=None)):
-    """Read-only: the envelopes exactly as G3 wrote them (needed by receivers that verify the SHA-256).
-    They carry references and hashes only; G3 never puts personal data values in a handoff."""
+    """Read-only: the envelopes exactly as G3 generated them (needed by receivers that verify the SHA-256), read from
+    the agent's database (schema dsar_g3), not from files. References and hashes only, never personal data values."""
     _auth(x_bridge_token)
     if not re.fullmatch(r"[A-Za-z0-9-]{6,60}", case_id):
         raise HTTPException(400, "invalid case id")
-    folder = build_context().settings.handoff_dir / case_id.lower()
-    if not folder.is_dir():
+    envelopes = system.envelopes(build_context(), case_id)
+    if not envelopes:
         raise HTTPException(404, "no handoffs for this case")
-    return [json.loads(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.json"))]
+    return envelopes
