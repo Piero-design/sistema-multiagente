@@ -12,12 +12,14 @@ from pydantic import BaseModel
 from backend.adapters.agents import ADAPTERS
 from backend.api.formacion_ui import router as formacion_router
 from backend.api.human import router as human_router
+from backend.api.riesgos_ui import router as riesgos_router
 from backend.orchestrator import flows, orchestrator as orch
 from backend.services import db
 
 app = FastAPI(title="Plataforma multiagente PIMS")
 app.include_router(human_router)
 app.include_router(formacion_router)   # G1 own UI (/api/g1/*): isolated, outside the orchestrator
+app.include_router(riesgos_router)     # G2 ISO Studio exports (/api/g2/*); its chat goes through the orchestrator
 GATEWAY = os.getenv("GATEWAY_URL", "http://llm-gateway:8080")
 
 

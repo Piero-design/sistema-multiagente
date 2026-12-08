@@ -9,6 +9,7 @@ import { revision } from './pages/revision.js';
 import { dsarPage } from './pages/dsar.js';
 import { controlesPage } from './pages/controles.js';
 import { formacionPage } from './pages/formacion.js';
+import { riesgosPage } from './pages/riesgos.js';
 
 const app = document.getElementById('app');
 
@@ -37,6 +38,7 @@ async function route() {
     else if (m && m[1] === 'terceros') await tercerosPage(main);   // G5 has its own page (all of its functions)
     else if (m && m[1] === 'controles') await controlesPage(main);  // G7 has its own specialized page
     else if (m && m[1] === 'formacion') await formacionPage(main);  // G1: MVP tab + isolated full panel (/g1-app/)
+    else if (m && m[1] === 'riesgos') await riesgosPage(main);      // G2: ISO Studio functions (chat with memory, Mermaid, PDF/Word)
     else if (m) await agentPage(main, m[1]);
     else if (path === '/revision') await revision(main, route);
     else if (path === '/actividad') await actividad(main);

@@ -87,4 +87,16 @@ if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"
   psql -v ON_ERROR_STOP=1 -q -f /database/seed_demo.sql
 fi
+
+# Group 2 (risks): login role agente_g2 (demo read-only) + private schema riesgos_g2 (context, owners, follow-up, notice
+# drafts), and synthetic risk data 2024-2026 for the Risks module (idempotent). It runs last so that it can link to the
+# processes/assets published by other groups (G6); missing links are completed on the next run. G2_SEED_DATA=false skips the data.
+if [ -f /g2bd/rol_esquema_g2.sql ]; then
+  echo "[db-init] Group 2: role agente_g2 + schema riesgos_g2"
+  psql -v ON_ERROR_STOP=1 -q -v pw="${AGENTE_G2_DB_PASSWORD:-agente_g2_dev_pw}" -f /g2bd/rol_esquema_g2.sql
+fi
+if [ "${G2_SEED_DATA:-true}" = "true" ] && [ -f /g2bd/datos_g2_riesgos_2024_2026.sql ]; then
+  echo "[db-init] Group 2: synthetic risk data 2024-2026"
+  psql -v ON_ERROR_STOP=1 -q -f /g2bd/datos_g2_riesgos_2024_2026.sql
+fi
 echo "[db-init] done"

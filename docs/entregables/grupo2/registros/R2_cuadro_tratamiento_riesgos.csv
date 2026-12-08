@@ -1,0 +1,4 @@
+codigo_riesgo,plan,estrategia,control_anexo_a,nivel_actual,severidad_actual,probabilidad_residual,impacto_residual,nivel_residual,severidad_residual,reduccion_pct,eficacia,estado
+G2-R2026-001,G2-PT2026-001,M (mitigar),A.8.12 Prevención de fuga de datos,8,H,1,4,4,M,50.00,P (parcial),T (en tratamiento)
+G2-R2026-018,G2-PT2026-018,M (mitigar),A.8.12 Prevención de fuga de datos,16,C,3,4,12,C,25.00,(sin verificar),T (en tratamiento)
+G2-R2026-019,G2-PT2026-019,M (mitigar),A.5.18 Derechos de acceso,12,C,3,3,9,H,25.00,(sin verificar),T (en tratamiento)

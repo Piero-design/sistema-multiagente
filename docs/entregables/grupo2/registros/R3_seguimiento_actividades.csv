@@ -1,0 +1,4 @@
+plan,codigo_riesgo,actividad,responsable,inicio,fin,avance_pct,estado_al_2026-12-08,dias_atraso,costo_estimado_soles,costo_real_soles
+G2-PT2026-001,G2-R2026-001,Implementar reglas de prevención de fuga de datos (DLP) en correo y unidades compartidas,Jorge Huamaní Ccori,2026-04-09,2026-07-08,100,completada,,33200.00,40080.00
+G2-PT2026-018,G2-R2026-018,Clasificar y etiquetar los reportes con datos personales,Analista de Personal · sede El Pedregal,2026-06-02,2026-09-30,85,atrasado,69,100.00,
+G2-PT2026-019,G2-R2026-019,Revisión trimestral de derechos de acceso y baja de cuentas inactivas,Óscar Llerena Bustamante,2026-04-20,2026-08-18,75,atrasado,112,0.00,
