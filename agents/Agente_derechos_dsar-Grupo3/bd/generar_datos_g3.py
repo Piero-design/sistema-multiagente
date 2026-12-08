@@ -1,8 +1,15 @@
-"""Genera `datos_g3_unsa_2024_2026.sql`: datos sintéticos ANONIMIZADOS para las tablas del Grupo 3.
+"""Genera `database/seeds/g3_01_arco_consentimientos.sql`: datos sintéticos ANONIMIZADOS del Grupo 3 (issue #5).
 
 Tablas (esquema demo de Gestitel): core_arcorequest, core_consent, core_consenthistory.
-Es determinista (semilla fija) e idempotente (ON CONFLICT DO NOTHING): se puede cargar varias veces.
+Es determinista (semilla fija) e idempotente: se puede cargar varias veces. Las filas del G3 se identifican por su
+código (G3-ARCO-*, G3-CONS-*) y se actualizan si ya existen, así una base vieja queda igual que una nueva.
 Nada es real: titulares "Titular NNNN", documentos ficticios, correos @example.test.
+
+Convenciones comunes del Grupo B (issue #5):
+  ids        rango propio del G3, 3001-3999 en las tres tablas (G1 usa 1001-1999): ningún grupo pisa al otro
+  usuario    g3.demo (prefijo del grupo, como g1.* y g5.*), inactivo y sin contraseña utilizable
+  plazos     días hábiles sin los feriados del perfil PE-LEY29733 (config/perfiles-jurisdiccion.json), la misma
+             fuente que usa el agente al leer el histórico (dsar.bd.analysis)
 
 Códigos (Django no los guarda en la BD; esta es la convención que usa el agente, ver codes.py):
   right_type  A Acceso · R Rectificación · C Cancelación · O Oposición · P Portabilidad
@@ -11,17 +18,27 @@ Códigos (Django no los guarda en la BD; esta es la convención que usa el agent
   status ARCO P Pendiente · T En trámite · A Atendida · D Denegada
   status consent V Vigente · R Revocado · E Expirado
 
-Uso:  python generar_datos_g3.py            (escribe datos_g3_unsa_2024_2026.sql junto a este script)
+Uso:  python generar_datos_g3.py            (escribe database/seeds/g3_01_arco_consentimientos.sql)
 """
 
 from __future__ import annotations
 
+import json
 import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 SEED = 20260601
 HOY = date(2026, 12, 6)          # fecha de referencia de los datos históricos
+ID_BASE = 3000                   # rango de ids del G3: 3001-3999 (issue #5)
+ID_MAX = 3999
+USUARIO = "g3.demo"
+USUARIO_ANTERIOR = "g3_demo"     # nombre de la versión anterior: se renombra al cargar
+AGENTE = Path(__file__).resolve().parents[1]
+PERFILES = AGENTE / "config" / "perfiles-jurisdiccion.json"
+DESTINO = AGENTE.parents[1] / "database" / "seeds" / "g3_01_arco_consentimientos.sql"
+FERIADOS = frozenset(d for dias in json.loads(PERFILES.read_text(encoding="utf-8"))["PE-LEY29733"]["holidays"].values()
+                     for d in dias)
 LIMA = timezone(timedelta(hours=-5))
 SLA = {"A": 20, "R": 10, "C": 10, "O": 10, "P": 20}   # días hábiles por derecho
 
@@ -58,11 +75,20 @@ def sql(v) -> str:
     return "'" + str(v).replace("'", "''") + "'"
 
 
+def upsert(tabla: str, valores: dict, clave: str, literales: str | None = None) -> str:
+    """INSERT idempotente que deja la fila igual a la generada: si el código (o el id) ya existe, la actualiza."""
+    cols = ", ".join(valores)
+    lits = literales if literales is not None else ", ".join(sql(x) for x in valores.values())
+    cambios = ", ".join(f"{c} = EXCLUDED.{c}" for c in valores if c not in ("id", clave))
+    return (f"INSERT INTO :schema.{tabla} ({cols}) VALUES ({lits}) "
+            f"ON CONFLICT ({clave}) DO UPDATE SET {cambios};")
+
+
 def dias_habiles(inicio: date, n: int) -> date:
     d = inicio
     while n > 0:
         d += timedelta(days=1)
-        if d.weekday() < 5:
+        if d.weekday() < 5 and d.isoformat() not in FERIADOS:
             n -= 1
     return d
 
@@ -136,7 +162,7 @@ def sql_arco(filas: list[dict], rng: random.Random) -> list[str]:
             notas = ("Solicitud atendida; se notificó al titular." if f["estado"] == "A"
                      else "Solicitud denegada por falta de acreditación de identidad.")
         v = dict(
-            id=n, created_at=f["recep"], updated_at=f["resp"] or f["recep"], is_deleted=False, deleted_at=None,
+            id=ID_BASE + n, created_at=f["recep"], updated_at=f["resp"] or f["recep"], is_deleted=False, deleted_at=None,
             case_code=cod, channel=canal, applicant_first_names=nombre, applicant_last_names="Anónimo",
             applicant_doc_type="DNI", applicant_doc_number=doc, applicant_address=None,
             applicant_district=sede, applicant_province="Arequipa", applicant_department="Arequipa",
@@ -150,9 +176,7 @@ def sql_arco(filas: list[dict], rng: random.Random) -> list[str]:
             response_datetime=f["resp"], response_notes=notas, created_by_id=None, deleted_by_id=None,
             updated_by_id=None,
         )
-        cols = ", ".join(v)
-        vals = ", ".join(sql(x) for x in v.values())
-        out.append(f"INSERT INTO :schema.core_arcorequest ({cols}) VALUES ({vals}) ON CONFLICT DO NOTHING;")
+        out.append(upsert("core_arcorequest", v, "case_code"))
     return out
 
 
@@ -179,7 +203,7 @@ def generar_consentimientos(rng: random.Random) -> tuple[list[str], list[str]]:
         elif expira.date() < HOY:
             estado = "E"
         vals = dict(
-            id=n, created_at=otorg, updated_at=rev_en or otorg, is_deleted=False, deleted_at=None,
+            id=ID_BASE + n, created_at=otorg, updated_at=rev_en or otorg, is_deleted=False, deleted_at=None,
             consent_code=f"G3-CONS-{otorg.year}-{n:04d}", data_subject_id=f"9{n + 5000:07d}",
             data_subject_name=f"Titular C{n:04d}", email=f"titularc{n:04d}@example.test", phone=None,
             purpose=fin_, purpose_category=cat, legal_basis=base, privacy_notice_version="v2.0",
@@ -189,9 +213,8 @@ def generar_consentimientos(rng: random.Random) -> tuple[list[str], list[str]]:
             revoked_reason=motivo, created_by_id=":g3uid", deleted_by_id=None,
             revoked_by_id=(":g3uid" if rev_en else None), updated_by_id=None,
         )
-        cols = ", ".join(vals)
         lits = ", ".join(str(x) if x == ":g3uid" else sql(x) for x in vals.values())
-        cons.append(f"INSERT INTO :schema.core_consent ({cols}) VALUES ({lits}) ON CONFLICT DO NOTHING;")
+        cons.append(upsert("core_consent", vals, "consent_code", lits))
         eventos = [("V", otorg, "Otorgamiento", metodo)]
         if estado == "R":
             eventos.append(("R", rev_en, motivo, metodo))
@@ -199,11 +222,32 @@ def generar_consentimientos(rng: random.Random) -> tuple[list[str], list[str]]:
             eventos.append(("E", expira, "Vencimiento del plazo de vigencia", None))
         for est, cuando, motivo_h, met in eventos:
             hid += 1
-            h = dict(id=hid, status=est, changed_at=cuando, actor="Sistema (datos sintéticos)", reason=motivo_h,
-                     capture_method=met, note=None, changed_by_id=None, consent_id=n)
-            hist.append(f"INSERT INTO :schema.core_consenthistory ({', '.join(h)}) VALUES "
-                        f"({', '.join(sql(x) for x in h.values())}) ON CONFLICT DO NOTHING;")
+            h = dict(id=ID_BASE + hid, status=est, changed_at=cuando, actor="Sistema (datos sintéticos)", reason=motivo_h,
+                     capture_method=met, note=None, changed_by_id=None, consent_id=ID_BASE + n)
+            hist.append(upsert("core_consenthistory", h, "id"))
     return cons, hist
+
+
+def migrar_version_anterior() -> list[str]:
+    """Bases cargadas con la versión anterior (ids 1..N, usuario g3_demo): se llevan a las convenciones del issue #5.
+
+    Solo toca filas del G3, reconocibles por su código. La FK historial -> consentimiento es DEFERRABLE INITIALLY
+    DEFERRED, así que mover los dos ids dentro de la misma transacción es válido."""
+    return [
+        "UPDATE :schema.core_consenthistory h SET id = h.id + 3000, consent_id = h.consent_id + 3000"
+        " FROM :schema.core_consent c WHERE c.id = h.consent_id AND c.consent_code LIKE 'G3-CONS-%' AND c.id < 3001;",
+        "UPDATE :schema.core_consent SET id = id + 3000 WHERE consent_code LIKE 'G3-CONS-%' AND id < 3001;",
+        "UPDATE :schema.core_arcorequest SET id = id + 3000 WHERE case_code LIKE 'G3-ARCO-%' AND id < 3001;",
+        f"UPDATE :schema.auth_user SET username = '{USUARIO}', email = '{USUARIO}@unsa.example'"
+        f" WHERE username = '{USUARIO_ANTERIOR}'"
+        f" AND NOT EXISTS (SELECT 1 FROM :schema.auth_user WHERE username = '{USUARIO}');",
+    ]
+
+
+def subir_secuencia(tabla: str) -> str:
+    """La secuencia nunca queda por debajo del mayor id (solo sube): el siguiente INSERT de cualquier grupo no choca."""
+    return (f"SELECT format('SELECT setval(%L, GREATEST((SELECT MAX(id) FROM %s.{tabla}), (SELECT last_value FROM %s)))',"
+            f" s, :'schema', s) FROM pg_get_serial_sequence(format('%s.{tabla}', :'schema'), 'id') AS s \\gexec")
 
 
 def main() -> Path:
@@ -211,37 +255,36 @@ def main() -> Path:
     filas = generar_arco(rng)
     arco = sql_arco(filas, rng)
     cons, hist = generar_consentimientos(rng)
+    for nombre, n in (("solicitudes", len(arco)), ("consentimientos", len(cons)), ("eventos", len(hist))):
+        if ID_BASE + n > ID_MAX:
+            raise SystemExit(f"{n} {nombre} no caben en el rango de ids del G3 ({ID_BASE + 1}-{ID_MAX})")
     cab = [
-        "-- DATOS DE DEMOSTRACIÓN (sintéticos y anonimizados) del Grupo 3, 2024-2026. No contienen datos reales.",
-        "-- Generado por generar_datos_g3.py (determinista). Idempotente: ON CONFLICT DO NOTHING.",
-        "-- Uso: psql -v schema=demo -f datos_g3_unsa_2024_2026.sql",
+        "-- =============================================================================",
+        "-- G3 · 01 · Solicitudes ARCO-P y consentimientos 2024-2026 (issue #5: un script por grupo)",
+        "-- GENERADO por agents/Agente_derechos_dsar-Grupo3/bd/generar_datos_g3.py: no editar a mano.",
+        "-- Datos SINTÉTICOS y anonimizados (Titular NNNN, DNI 9xxxxxxx, correos @example.test). Determinista e",
+        "-- idempotente: las filas del G3 se reconocen por su código y se actualizan si ya existen.",
+        "-- Rango de ids del Grupo 3: 3001-3999 en core_arcorequest, core_consent y core_consenthistory.",
+        "-- Uso: psql -f g3_01_arco_consentimientos.sql   (esquema demo; otro con -v schema=...)",
+        "-- =============================================================================",
         r"\set ON_ERROR_STOP on",
         r"\if :{?schema}", r"\else", r"  \set schema demo", r"\endif",
         "BEGIN;",
+        *migrar_version_anterior(),
         # usuario sintético: created_by_id de consentimientos es NOT NULL con FK a auth_user.
-        # El id lo asigna la secuencia (como hacen los demás grupos); nunca MAX(id)+1, que deja la secuencia atrás
-        # y hace fallar el siguiente INSERT de cualquier grupo.
+        # El id lo asigna la secuencia (como hacen los demás grupos); nunca MAX(id)+1, que deja la secuencia atrás.
+        # WHERE NOT EXISTS y no ON CONFLICT: así una recarga no consume valores de la secuencia.
         "INSERT INTO :schema.auth_user (password, is_superuser, username, first_name, last_name, email, is_staff,"
-        " is_active, date_joined) VALUES ('!sin-acceso', false, 'g3_demo', 'Datos', 'Sintéticos',"
-        " 'g3_demo@example.test', false, false, now()) ON CONFLICT (username) DO NOTHING;",
-        # Repara bases cargadas con la versión anterior: la secuencia nunca queda por debajo del mayor id (solo sube).
-        "SELECT format('SELECT setval(%L, GREATEST((SELECT MAX(id) FROM %s.auth_user), (SELECT last_value FROM %s)))',"
-        " s, :'schema', s) FROM pg_get_serial_sequence(format('%s.auth_user', :'schema'), 'id') AS s \\gexec",
-        r"SELECT id AS g3uid FROM :schema.auth_user WHERE username = 'g3_demo' \gset",
+        f" is_active, date_joined) SELECT '!sin-acceso', false, '{USUARIO}', 'Agente de Derechos ARCO-P (G3)',"
+        f" 'Datos sintéticos', '{USUARIO}@unsa.example', false, false, '2024-01-02 08:00-05'"
+        f" WHERE NOT EXISTS (SELECT 1 FROM :schema.auth_user WHERE username = '{USUARIO}');",
+        subir_secuencia("auth_user"),
+        f"SELECT id AS g3uid FROM :schema.auth_user WHERE username = '{USUARIO}' \\gset",
     ]
-    pie = [
-        "SELECT setval(pg_get_serial_sequence(format('%s.core_arcorequest', :'schema'), 'id'),"
-        " (SELECT MAX(id) FROM :schema.core_arcorequest));",
-        "SELECT setval(pg_get_serial_sequence(format('%s.core_consent', :'schema'), 'id'),"
-        " (SELECT MAX(id) FROM :schema.core_consent));",
-        "SELECT setval(pg_get_serial_sequence(format('%s.core_consenthistory', :'schema'), 'id'),"
-        " (SELECT MAX(id) FROM :schema.core_consenthistory));",
-        "COMMIT;",
-    ]
-    destino = Path(__file__).with_name("datos_g3_unsa_2024_2026.sql")
-    destino.write_text("\n".join(cab + arco + cons + hist + pie) + "\n", encoding="utf-8")
-    print(f"{destino.name}: {len(arco)} solicitudes ARCO, {len(cons)} consentimientos, {len(hist)} eventos de historial")
-    return destino
+    pie = [subir_secuencia(t) for t in ("core_arcorequest", "core_consent", "core_consenthistory")] + ["COMMIT;"]
+    DESTINO.write_text("\n".join(cab + arco + cons + hist + pie) + "\n", encoding="utf-8", newline="\n")
+    print(f"{DESTINO.name}: {len(arco)} solicitudes ARCO, {len(cons)} consentimientos, {len(hist)} eventos de historial")
+    return DESTINO
 
 
 if __name__ == "__main__":

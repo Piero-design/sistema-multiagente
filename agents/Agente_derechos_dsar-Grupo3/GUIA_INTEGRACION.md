@@ -139,8 +139,8 @@ El agente guarda **sus propios registros en PostgreSQL** (esquema `dsar_g3`, rol
 
 | Pieza | Dónde | Qué hace |
 |---|---|---|
-| Generador | `bd/generar_datos_g3.py` | Crea datos sintéticos y anonimizados 2024-2026 (190 solicitudes, 120 consentimientos, 177 eventos) de la sede central y de Camaná, Mollendo y El Pedregal. Es determinista |
-| Datos | `bd/datos_g3_unsa_2024_2026.sql` | Carga idempotente (`ON CONFLICT DO NOTHING`) con un usuario sintético `g3_demo`. No se edita la base del profesor |
+| Generador | `bd/generar_datos_g3.py` | Crea datos sintéticos y anonimizados 2024-2026 (190 solicitudes, 120 consentimientos, 177 eventos) de la sede central y de Camaná, Mollendo y El Pedregal. Es determinista y cuenta los plazos en días hábiles sin los feriados del perfil `PE-LEY29733`, igual que el agente |
+| Datos | [`database/seeds/g3_01_arco_consentimientos.sql`](../../database/seeds/g3_01_arco_consentimientos.sql) | Seed del Grupo 3 (issue #5: un script por grupo, Paso 2). Rango de ids propio **3001-3999** y usuario sintético `g3.demo`. Idempotente: las filas del G3 se reconocen por su código y se actualizan; una base cargada con la versión anterior (ids 1-190, usuario `g3_demo`) se migra sola. `G3_SEED_DATA=false` lo omite. No se edita la base del profesor |
 | Rol | `bd/rol_lectura_g3.sql` | Rol `agente_g3_lectura`: solo `SELECT` sobre esas 3 tablas y sesión de solo lectura; sin acceso a `auth_user` |
 | Carga | `docker/scripts/db-init.sh` | `docker compose run --rm db-init` crea el rol y carga los datos. `G3_SEED_DATA=false` omite los datos |
 | Lectura | `src/dsar/bd/` | `store.py` consulta solo columnas no personales; `analysis.py` calcula plazos (días hábiles), revocaciones y alertas; `codes.py` traduce las letras de Django |
