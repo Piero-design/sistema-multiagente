@@ -69,6 +69,13 @@ for f in /database/seeds/*.sql; do
   psql -v ON_ERROR_STOP=1 -q -f "$f"
 done
 
+# Group 7 (Indicadores del PIMS + SoA): read-only login for agente_g7 (default_transaction_read_only, no auth_user).
+# Runs after the seeds so the SELECT grant also covers tables they create.
+if [ -f /g7bd/rol_lectura_g7.sql ]; then
+  echo "[db-init] Group 7: read-only role agente_g7"
+  psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}" -f /g7bd/rol_lectura_g7.sql
+fi
+
 if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"
   psql -v ON_ERROR_STOP=1 -q -f /database/seed_demo.sql
