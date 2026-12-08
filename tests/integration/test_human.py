@@ -1,5 +1,6 @@
 """Human-in-the-loop actions through the platform (signed-in humans with roles). Cloud mode.
 These replace the old test shortcut that called G3's Python functions inside its container."""
+import datetime
 import subprocess
 
 import httpx
@@ -118,8 +119,10 @@ def test_g3_gestion_requires_a_dpo_and_known_paths():
 
 def test_g3_gestion_case_work_is_attributed_and_never_decides():
     dpo = login("dpo")
+    # received a few days ago: an extension is only allowed while the original deadline is running (art. 71.2)
+    received = (datetime.date.today() - datetime.timedelta(days=3)).isoformat()
     case_id = run("dsar", "dsar_crear_caso", {"principal_id": "person-001", "request_types": ["access"],
-                  "policy_id": "PE-LEY29733", "received_at": "2026-11-03", "identity_status": "pending",
+                  "policy_id": "PE-LEY29733", "received_at": received, "identity_status": "pending",
                   "identity_reference": ""})["result"]["output"]["case_id"]
     full = httpx.get(f"{BASE}{G}casos/{case_id}", headers=dpo, timeout=60).json()
     assert full["status"] == "IDENTITY_PENDING" and full["discovered_records"] == []

@@ -126,4 +126,14 @@ Pruebas del agente ejecutadas en la laptop de desarrollo (Python 3.14, sin Docke
 
 Cambios cubiertos: seed en `database/seeds` (issue #5), feriados 2024-2028, sobre a Inventario con códigos de proceso UNSA (issue #8), sobres y exportaciones guardados en la base (sin archivos propios), estatus del responsable en la Demo 2, ciclo `APPROVED → FULFILLED/PARTIALLY_FULFILLED → CLOSED` y doble aprobación DPO + Asesoría Legal en supresión y oposición.
 
-**No verificado en esta actualización:** `tests/integration` contra la plataforma en Docker. `test_human.py` y `test_flows.py` ya están adaptados a la doble aprobación y al cierre, pero falta ejecutarlos con `docker compose up`.
+**Plataforma completa** (`docker compose up --build`, `LLM_MODE=mock`, 2026-12-08):
+
+| Prueba | Resultado |
+|---|---|
+| `db-init` | Seeds en dos pasos (G5 → G3, G7) sin errores; `demo` tiene 190 ARCO, 120 consentimientos y 177 eventos del G3 en ids 3001-3190 / 3001-3120 / 3001-3177 |
+| `tests/integration` de G3 y decisiones humanas (`test_human.py`, `test_flows.py`) | 8 pasan: roles, doble aprobación DPO → Legal, atención y cierre, gestión DSAR y transporte de sobres a G4/G5/G6 |
+| Demo 1 por el orquestador (Q1-Q5) | Las cifras coinciden con `docs/entregables/grupo3/preguntas_demo.md` |
+| Demo 2 por el orquestador y Gestión DPO | 12 abiertos (5/3/4); responsables 3 atrasados, 2 a medias, 2 al día; `estatus=atrasado` prepara 5 correos diferenciados y repetir no duplica |
+
+Las otras 6 pruebas de esos archivos fallan por causas ajenas al G3: G2 bloqueado por su control de alcance (`G2_SCOPE_N8N_REVIEWED`) y G5/G8 sin modelo real en modo `mock`. Se corrigió una prueba del G3 que usaba una fecha fija (2026-11-03): su plazo ya había vencido y el agente rechazaba la prórroga, como exige el art. 71.2.
+
