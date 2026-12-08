@@ -1,7 +1,9 @@
 # Preguntas de la demo · Agente 3 (DSAR + Consentimientos)
 
 Las dos demos obligatorias. Las cifras son las reales de la base cargada (datos sintéticos 2024-2026) con fecha de
-referencia **2026-12-06**; las de «casos abiertos» cambian con la fecha del día.
+referencia **2026-12-06**; las de «casos abiertos» cambian con la fecha del día. Los datos son los del seed
+`database/seeds/g3_01_arco_consentimientos.sql` y los plazos se cuentan en días hábiles sin los feriados nacionales
+del perfil `PE-LEY29733` (verificado con PostgreSQL el 2026-12-08: las cifras no cambian al descontar feriados).
 Cómo ejecutarlas: página del agente (`/agentes/dsar`) → acción indicada, o Gestión DPO → Recordatorios.
 
 ## Demo 1 · Consulta compleja que solo se responde leyendo la base de la UNSA
