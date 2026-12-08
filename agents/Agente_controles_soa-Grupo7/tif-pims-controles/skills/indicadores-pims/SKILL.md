@@ -22,7 +22,7 @@ tools:
 - **Requisito normativo:** ISO/IEC 27701:2025, cláusula 9.1 (la organización determina qué medir, cómo, cuándo y
   quién analiza los resultados); cláusula 9.3 (entradas para la revisión por la dirección); cláusula 10.2 (acción correctiva).
 - **Alcance:** sede central (Arequipa) y filiales de Camaná, Mollendo y El Pedregal, de enero de 2024 a noviembre de 2026.
-- **Datos:** sintéticos. Las personas y los correos (`@demo.unsa.edu.pe`) son ficticios.
+- **Datos:** sintéticos. Los responsables se identifican solo por cargo (catálogo común del G5) y los correos (`@unsa.example`, dominio reservado) son ficticios.
 
 ## 2. Activación
 - Orquestador: `POST /api/controles/ejecutar` con `operacion` ∈ {`dashboard`, `serie_kpi`, `sedes`, `brecha`,
@@ -62,7 +62,7 @@ tools:
   ├── sin_avance ➔ CITACIÓN a reunión el siguiente día hábil 09:00 (envío programado 08:00).
   ├── a_medias   ➔ recordatorio con la lista de pendientes (10:30).
   ├── al_dia     ➔ reconocimiento (16:00).
-  └── Copia a la OPD. Se guardan como .eml en runtime/alertas/<marca>/. NO se envían.
+  └── Copia al Oficial de Datos Personales (DPO). Se guardan como .eml en runtime/alertas/<marca>/. NO se envían.
 [Paso 6: Contrato]
   └── Respuesta estándar con datos.soa y datos.resumen (contrato del orquestador), fuentes = tablas consultadas,
       requiere_revision_humana = true para las alertas.
@@ -76,7 +76,7 @@ tools:
   "respuesta": "12 borradores preparados: 3 citaciones (sin avance), 4 recordatorios (a medias) y 5 reconocimientos (al día). ...",
   "datos": {
     "conteo": { "sin_avance": 3, "a_medias": 4, "al_dia": 5 },
-    "alertas": [ { "responsable": "...", "estado": "sin_avance", "correo": { "para": "...@demo.unsa.edu.pe",
+    "alertas": [ { "responsable": "...", "estado": "sin_avance", "correo": { "para": "g7.<cargo>@unsa.example",
                    "asunto": "CITACIÓN ...", "tipo": "citación", "envio_programado": "2026-12-09T08:00:00-05:00" } } ],
     "soa": [], "resumen": { }
   },
@@ -86,5 +86,5 @@ tools:
 
 ## 6. Gobernanza
 - El agente **no escribe** en el PostgreSQL compartido (rol `agente_g7` con `default_transaction_read_only`).
-  Los datos 2024-2026 se cargan con `bd/datos_g7_indicadores_2024_2026.sql`.
-- Ningún correo sale del sistema: la OPD revisa y envía los borradores.
+  Los datos 2024-2026 se cargan con `database/seeds/g7_01_indicadores_2024_2026.sql`.
+- Ningún correo sale del sistema: el DPO revisa y envía los borradores.

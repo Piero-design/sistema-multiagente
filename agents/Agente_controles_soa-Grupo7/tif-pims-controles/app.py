@@ -117,7 +117,7 @@ def _metadata_word(datos: Mapping[str, Any], entrada: Mapping[str, Any]) -> dict
         "codigo": "SoA-UNSA-2026",
         "version": "1.0",
         "fecha": date.today().strftime("%d/%m/%Y"),
-        "creado_por": "Oficialía de Protección de Datos (OPD)",
+        "creado_por": "Oficial de Datos Personales (DPO)",
         "aprobado_por": "",
         "confidencialidad": "Uso interno",
         "organizacion": organizacion,

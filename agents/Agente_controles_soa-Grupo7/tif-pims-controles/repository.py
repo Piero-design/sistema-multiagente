@@ -44,7 +44,7 @@ BASELINE_UNSA_RISKS: list[dict[str, Any]] = [
         "id": "RSK-UNSA-01",
         "risk_code": "RSK-UNSA-01",
         "activo": "Sistema Integrado SISUNSA (Servidor de Notas y Matrícula)",
-        "propietario": "Dirección Universitaria de Tecnologías de la Información (DUTIC)",
+        "propietario": "Oficina de Tecnologías de la Información (OTI)",
         "amenaza": "Inyección SQL / Fuga de credenciales de acceso docente",
         "vulnerabilidad": "Ausencia de autenticación multifactor (MFA) en accesos privilegiados",
         "descripcion": "Acceso no autorizado y alteración de calificaciones académicas y datos de filiación estudiantil.",
@@ -92,7 +92,7 @@ BASELINE_UNSA_RISKS: list[dict[str, Any]] = [
         "id": "RSK-UNSA-04",
         "risk_code": "RSK-UNSA-04",
         "activo": "Servicio de Correo Institucional (Google Workspace UNSA)",
-        "propietario": "DUTIC / CISO Institucional",
+        "propietario": "Oficial de Seguridad y Confianza Digital (OTI)",
         "amenaza": "Suplantación de identidad (Phishing / BEC) a autoridades universitarias",
         "vulnerabilidad": "Configuración incompleta de registros SPF, DKIM y política DMARC",
         "descripcion": "Envío de correos fraudulentos en nombre del Rectorado solicitando transferencias o datos reservados.",
@@ -150,7 +150,7 @@ BASELINE_UNSA_EVIDENCE: list[dict[str, Any]] = [
         "estado": "implementado",
         "fuente": "G4",
         "tipo": "procedimiento",
-        "ref": "PRC-DUTIC-BCK-02",
+        "ref": "PRC-OTI-BCK-02",
         "aprobado": True,
         "vigente": True,
     },
@@ -589,7 +589,7 @@ class PostgresSoA(SoARepository):
             re.id AS risk_id,
             re.risk_code,
             COALESCE(a.name, 'Activo no asignado') AS activo,
-            COALESCE(re.risk_owner, a.owner, 'Oficialía de Seguridad de la Información (CISO)') AS propietario,
+            COALESCE(re.risk_owner, a.owner, 'Oficial de Seguridad y Confianza Digital (OTI)') AS propietario,
             COALESCE(re.threat, re.threat_code, 'Amenaza no especificada') AS amenaza,
             COALESCE(re.vulnerability, re.vulnerability_code, 'Vulnerabilidad no especificada') AS vulnerabilidad,
             re.description AS descripcion,
@@ -781,15 +781,31 @@ class PostgresSoA(SoARepository):
         evidencias: list[dict[str, Any]] = []
         try:
             with self._connect() as conn:
+                # Cada consulta en su propia transacción: si falta la tabla de un grupo (p. ej. la extensión
+                # del G5 desactivada), las demás fuentes se siguen leyendo en lugar de quedar abortadas.
+                conn.autocommit = True
                 with conn.cursor() as cur:
-                    # G4 - Documentos
+                    # Documentos del PIMS (core_document). Desde la migración 007 el G5 publica su vigencia por
+                    # sede en la vista v_g5_vigencia_documentos; si la vista no existe se lee la tabla del docente.
                     try:
-                        cur.execute("""
-                            SELECT code, name, category, status, current_version, responsible
-                              FROM demo.core_document
-                             WHERE is_deleted = false
-                             ORDER BY code
-                        """)
+                        try:
+                            cur.execute("""
+                                SELECT codigo AS code, nombre AS name, NULL AS category, status,
+                                       version_actual AS current_version, responsable_cargo AS responsible,
+                                       sede, situacion
+                                  FROM demo.v_g5_vigencia_documentos
+                                 WHERE status <> 'O'
+                                 ORDER BY codigo
+                            """)
+                        except Exception:
+                            conn.rollback()
+                            cur.execute("""
+                                SELECT code, name, category, status, current_version, responsible,
+                                       NULL AS sede, NULL AS situacion
+                                  FROM demo.core_document
+                                 WHERE is_deleted = false
+                                 ORDER BY code
+                            """)
                         for doc in cur.fetchall():
                             d = dict(doc)
                             code = str(d.get("code") or "")
@@ -812,43 +828,63 @@ class PostgresSoA(SoARepository):
 
                             status_code = str(d.get("status") or "").upper()
                             aprobado = status_code in {"A", "APROBADO", "V", "VIGENTE"}
+                            situacion = d.get("situacion")
+                            vigente = situacion not in {"vencido", "obsoleto"}
+                            sede = f", sede {d['sede']}" if d.get("sede") else ""
                             evidencias.append({
                                 "control": target_control,
-                                "descripcion": f"{name} (v{d.get('current_version') or '1.0'}) - Resp: {d.get('responsible') or 'OPD'}",
-                                "estado": "implementado" if aprobado else "parcial",
-                                "fuente": "G4",
-                                "tipo": "politica" if "pol" in code.lower() or cat == "policy" else "procedimiento",
+                                "descripcion": (f"{name} (v{d.get('current_version') or '1.0'}{sede}) - Resp: "
+                                                f"{d.get('responsible') or 'Oficial de Datos Personales (DPO)'}"
+                                                + (f" - revisión {situacion.replace('_', ' ')}" if situacion else "")),
+                                "estado": "implementado" if aprobado and vigente else "parcial",
+                                "fuente": "G5" if situacion else "G4",
+                                "tipo": "politica" if code.lower().startswith("pol") or cat in {"policy", "po"} else "procedimiento",
                                 "ref": code,
                                 "aprobado": aprobado,
-                                "vigente": True,
+                                "vigente": vigente,
                             })
                     except Exception:
                         pass
 
-                    # G5 - DPA / Terceros (si existe la tabla extendida)
+                    # G5 - Terceros/DPA (extensión del G5, activa por defecto): resultado por control de la última
+                    # evaluación de cada contrato vigente, agregado por control. C = Cumple -> implementado,
+                    # P = Parcial -> parcial (la misma traducción que usa el flujo terceros_a_controles).
                     try:
                         cur.execute("""
-                            SELECT c.contract_code, c.title, c.status, tp.name AS proveedor, a.verdict, a.score
-                              FROM demo.core_dpacontract c
-                              LEFT JOIN demo.core_thirdparty tp ON tp.id = c.third_party_id
-                              LEFT JOIN demo.core_dpaassessment a ON a.contract_id = c.id
-                             WHERE c.is_deleted = false
+                            WITH ultima AS (
+                                SELECT DISTINCT ON (c.id, r.control_code)
+                                       c.contract_code, COALESCE(ac.code, r.control_code) AS control, r.result_status
+                                  FROM demo.core_dpacontract c
+                                  JOIN demo.core_dpaassessment a ON a.contract_id = c.id AND NOT a.is_deleted
+                                  JOIN demo.core_dpacontrolresult r ON r.assessment_id = a.id
+                                  LEFT JOIN demo.core_annexacontrol ac ON ac.id = r.annex_a_control_id
+                                 WHERE NOT c.is_deleted AND c.status = 'V' AND r.result_status <> 'X'
+                                 ORDER BY c.id, r.control_code, a.created_at DESC)
+                            SELECT control, count(*) AS contratos,
+                                   count(*) FILTER (WHERE result_status = 'C') AS cumplen,
+                                   count(*) FILTER (WHERE result_status = 'P') AS parciales,
+                                   string_agg(contract_code, ', ' ORDER BY contract_code) AS refs
+                              FROM ultima GROUP BY control ORDER BY control
                         """)
                         for c in cur.fetchall():
                             cd = dict(c)
-                            verdict = str(cd.get("verdict") or "").upper()
+                            total, cumplen, parciales = cd["contratos"], cd["cumplen"], cd["parciales"]
+                            if not (cumplen or parciales):
+                                continue
+                            todos = cumplen == total
                             evidencias.append({
-                                "control": "A.5.19",
-                                "descripcion": f"DPA con {cd.get('proveedor') or 'Tercero'}: {cd.get('title')}. Dictamen: {verdict or 'Auditado'}",
-                                "estado": "implementado" if verdict in {"R", "A"} else "parcial",
+                                "control": cd.get("control"),
+                                "descripcion": (f"Auditoría de contratos DPA del G5: {cumplen} de {total} contratos vigentes "
+                                                f"cumplen y {parciales} cumplen en parte"),
+                                "estado": "implementado" if todos else "parcial",
                                 "fuente": "G5",
                                 "tipo": "contrato",
-                                "ref": cd.get("contract_code"),
-                                "aprobado": verdict in {"R", "A"},
+                                "ref": (cd.get("refs") or "")[:120],
+                                "aprobado": todos,
                                 "vigente": True,
                             })
                     except Exception:
-                        pass
+                        conn.rollback()
 
                     # G8 - Incidentes
                     try:
@@ -1095,7 +1131,7 @@ class HybridSoA(SoARepository):
 
     # -- escritura -------------------------------------------------------
     # Por defecto el agente NO escribe en el PostgreSQL compartido: las tablas del G7 se
-    # cargan por seed (bd/datos_g7_indicadores_2024_2026.sql) y la BD se congela con
+    # cargan por seed (database/seeds/g7_01_indicadores_2024_2026.sql) y la BD se congela con
     # "candado". La SoA recalculada se guarda en el estado local. Solo con
     # G7_DB_WRITE=true (y un rol con permiso de escritura) se hace UPSERT en ``demo``.
     @property

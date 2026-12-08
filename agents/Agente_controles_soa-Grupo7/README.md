@@ -5,7 +5,9 @@ Avance 3 (issue #14): el módulo obligatorio es **Indicators**. El agente ya no 
 40 KPIs mensuales (2024-2026), calcula la brecha de las cláusulas 4 a 10 y del Anexo A, y avisa a los responsables
 de los KPIs fuera de meta. La Declaración de Aplicabilidad (SoA) se queda como un módulo más.
 
-> Todos los datos son **sintéticos**: las personas, los cargos y los correos (`@demo.unsa.edu.pe`) son ficticios.
+> Todos los datos son **sintéticos**. Los responsables se identifican solo por **cargo**, con el catálogo común de la
+> UNSA que publicó el Grupo 5 (`database/seeds/g5/datos_unsa.py`): sedes Central, Camaná, Mollendo y El Pedregal, sin
+> nombres de personas. Los correos usan el dominio reservado `@unsa.example`, que no existe.
 > Los correos se generan solo como **borradores** (.eml). El agente no envía nada.
 
 ## Módulos
@@ -31,7 +33,7 @@ Los datos se generaron **a partir de estas preguntas**. Cada una tiene una respu
 | ¿Cómo está la madurez del Anexo A? | Madurez global 2,96 de 5; A.7 (controles físicos) es el grupo más débil |
 | ¿Qué KPIs están en rojo en el último cierre? | 6 en rojo, 25 en ámbar y 9 en verde |
 | ¿Quiénes tienen brechas vencidas? | Lista por responsable, con los días de atraso |
-| Avisa a los responsables según su avance | Citación (sin avance), recordatorio (a medias) y reconocimiento (al día), con copia al OPD |
+| Avisa a los responsables según su avance | Citación (sin avance), recordatorio (a medias) y reconocimiento (al día), con copia al Oficial de Datos Personales (DPO) |
 
 ## Cómo ejecutarlo
 
@@ -45,49 +47,43 @@ python -m pytest tests -q
 Sin PostgreSQL, el agente usa el respaldo local (`knowledge/indicadores/*.json`). Son los mismos datos que el seed,
 y la pantalla indica la fuente que está usando ("PostgreSQL" o "respaldo local").
 
-### Cargar los datos en el PostgreSQL compartido
+### Datos en el PostgreSQL compartido
 
-`database/db-init.sh` no ejecuta archivos de las carpetas de los agentes, así que el seed del G7 se carga a mano
-(o lo agrega el coordinador) **después** del dump base de Gestitel:
-
-```bash
-psql -v ON_ERROR_STOP=1 -f agents/Agente_controles_soa-Grupo7/bd/datos_g7_indicadores_2024_2026.sql
-# Opcional: login de solo lectura para el agente
-psql -v ON_ERROR_STOP=1 -v schema=demo -v pw='<clave>' -f agents/Agente_controles_soa-Grupo7/bd/rol_lectura_g7.sql
-```
+El seed del G7 sigue la convención común de `main`: cada grupo deja su script en `database/seeds/gN_*.sql` y
+`db-init` los ejecuta en orden en cada arranque. El del G7 es **`database/seeds/g7_01_indicadores_2024_2026.sql`**, así
+que **se carga solo** con `docker compose up`, sin cambios en `db-init.sh`. Se probó con el `db-init.sh` real sobre una
+base nueva (después de los seeds `g5_00..02`) y con una segunda ejecución: no da errores ni duplica filas.
 
 El seed es idempotente: añade 20 KPIs propios a `core_dashboardtarget`, rellena los niveles de las 69 + 142 filas
-de brecha (solo las que siguen vacías) e inserta 1400 snapshots mensuales. Para regenerarlo:
-`python bd/generar_datos_g7.py` (semilla fija, siempre produce el mismo resultado). El catálogo del motor de reglas
-heredado se regenera con `python bd/generar_catalogo_controles.py` (142 controles).
+de brecha (solo las que siguen vacías o las que dejó el mismo seed) e inserta 1400 cierres mensuales. No crea usuarios
+ni toca tablas de otros grupos. Para regenerarlo: `python bd/generar_datos_g7.py` (semilla fija, siempre produce el
+mismo resultado, y escribe también el respaldo JSON). El catálogo del motor de reglas heredado se regenera con
+`python bd/generar_catalogo_controles.py` (142 controles).
+
+A mano (fuera de Docker): `psql -v ON_ERROR_STOP=1 -f database/seeds/g7_01_indicadores_2024_2026.sql`.
 
 ### Conectarlo en Docker (pendiente de la coordinación)
 
-Hoy el servicio `agent-g7` de `docker-compose.yml` no recibe variables de base de datos, así que dentro de Docker
-el agente usa el respaldo local (la pantalla muestra "respaldo local"). Para que lea el PostgreSQL compartido, la
-coordinación tiene que hacer tres cambios (el mismo patrón que ya usa con el Grupo 3):
+Los datos ya entran solos, pero el servicio `agent-g7` todavía no recibe variables de base de datos y el rol
+`agente_g7` que crea `database/roles/00_agent_roles.sql` no tiene login. Mientras tanto el agente usa el respaldo local
+(la pantalla muestra "respaldo local"). La coordinación tiene que hacer **dos** cambios:
 
-**1. `docker-compose.yml`, servicio `db-init`, en `volumes`** (junto a la línea `/g3bd`):
+**1. Login de solo lectura.** En `docker-compose.yml`, servicio `db-init`, montar la carpeta `bd/` del G7 (junto a la
+línea `/g3bd`) y, en `docker/scripts/db-init.sh`, ejecutar el script del rol (debajo del bloque del Grupo 3):
 
 ```yaml
       - ./agents/Agente_controles_soa-Grupo7/bd:/g7bd:ro
 ```
 
-**2. `docker/scripts/db-init.sh`**, debajo del bloque del Grupo 3:
-
 ```sh
-# Group 7: KPIs 2024-2026, brecha y SoA (idempotente) + rol de solo lectura agente_g7
-if [ "${G7_SEED_DATA:-true}" = "true" ] && [ -f /g7bd/datos_g7_indicadores_2024_2026.sql ]; then
-  echo "[db-init] Group 7: synthetic data 2024-2026"
-  psql -v ON_ERROR_STOP=1 -q -f /g7bd/datos_g7_indicadores_2024_2026.sql
-fi
+# Group 7: login de solo lectura agente_g7 (default_transaction_read_only, sin auth_user)
 if [ -f /g7bd/rol_lectura_g7.sql ]; then
   echo "[db-init] Group 7: read-only role agente_g7"
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}" -f /g7bd/rol_lectura_g7.sql
 fi
 ```
 
-**3. `docker-compose.yml`, servicio `agent-g7`**: añadir las variables de conexión **sin quitar** las `OLLAMA_*`
+**2. `docker-compose.yml`, servicio `agent-g7`**: añadir las variables de conexión **sin quitar** las `OLLAMA_*`
 ni la dependencia de `llm-gateway` que ya tiene:
 
 ```yaml
@@ -102,12 +98,20 @@ ni la dependencia de `llm-gateway` que ya tiene:
       db-init: {condition: service_completed_successfully}
 ```
 
-Después basta con `docker compose up -d --build`: `db-init` se ejecuta en cada arranque (solo se salta el script
-del docente si el esquema `demo` ya existe) y el seed es idempotente, así que **no hace falta borrar el volumen**.
-Para comprobarlo, la pantalla del G7 debe mostrar "Fuente: PostgreSQL" y
-`SELECT count(*) FROM demo.core_dashboardsnapshot;` debe devolver al menos 1400.
+Después basta con `docker compose up -d --build`; **no hace falta borrar el volumen**. Para comprobarlo, la pantalla
+del G7 debe mostrar "Fuente: PostgreSQL" y `SELECT count(*) FROM demo.core_dashboardsnapshot;` debe devolver al
+menos 1400.
 
-El G7 no modifica esos archivos comunes.
+### Qué lee el G7 de los otros grupos
+
+| Grupo | Tabla o vista | Uso en el G7 |
+|---|---|---|
+| G5 | `v_g5_vigencia_documentos` (migración 007) o `core_document` | Evidencia de políticas y procedimientos, con su vigencia por sede |
+| G5 | `core_dpacontract` + `core_dpaassessment` + `core_dpacontrolresult` | Resultado por control de los contratos DPA vigentes (Cumple → implementado, Parcial → parcial) |
+| G3 | `core_arcorequest` | Evidencia de A.1.2.6 (derechos ARCO-P) |
+| G1, G2, G6, G8 | `core_training`, `core_riskevaluation`, `core_asset`, `core_personaldataoperation`, `core_incident` | Evidencias de la SoA cuando esos grupos publiquen sus datos (hoy esas tablas vienen vacías en el dump) |
+
+Cada consulta va en su propia transacción: si la tabla de un grupo no existe, el G7 sigue leyendo las demás.
 
 ### Variables de entorno
 
@@ -166,7 +170,7 @@ Las capturas se toman con el agente en marcha (`python app.py`) y enlaces direct
 
 ```
 Agente_controles_soa-Grupo7/
-├── bd/                        seed SQL 2024-2026, generadores y rol de solo lectura
+├── bd/                        generadores (seed en database/seeds/g7_01_*.sql) y rol de solo lectura
 ├── entregables/               documentos y registros con datos sintéticos (avance 3)
 └── tif-pims-controles/
     ├── app.py                 API Flask (puerto 5007)

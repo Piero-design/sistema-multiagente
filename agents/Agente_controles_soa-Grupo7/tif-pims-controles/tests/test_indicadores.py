@@ -107,10 +107,10 @@ def test_historia_de_la_demo(ind):
 def test_alertas_diferenciadas(ind):
     r = ind.preparar_alertas(guardar=False)
     estados = {a["responsable"]: a["estado"] for a in r["alertas"]}
-    assert estados["Director de Gestión de la Calidad"] == "sin_avance"
-    assert estados["Coordinador TI Filial Mollendo"] == "sin_avance"
-    assert estados["Coordinador TI Filial Camaná"] == "a_medias"
-    assert estados["Coordinador TI Filial El Pedregal"] == "al_dia"
+    assert estados["Jefe de la Oficina de Gestión de la Calidad"] == "sin_avance"
+    assert estados["Coordinadora de la Filial Mollendo"] == "sin_avance"
+    assert estados["Coordinador de la Filial Camaná"] == "a_medias"
+    assert estados["Coordinador de la Filial El Pedregal"] == "al_dia"
     assert all(r["conteo"][e] > 0 for e in ("sin_avance", "a_medias", "al_dia"))
     por_estado = {a["estado"]: a["correo"] for a in r["alertas"]}
     assert "CITACIÓN" in por_estado["sin_avance"]["asunto"]
@@ -119,7 +119,7 @@ def test_alertas_diferenciadas(ind):
     assert por_estado["al_dia"]["tipo"] == "reconocimiento"
     # Los tres tipos de correo son distintos y todos van a direcciones ficticias.
     assert len({c["asunto"] for c in por_estado.values()}) == 3
-    assert all(a["correo"]["para"].endswith("@demo.unsa.edu.pe") for a in r["alertas"] if a["correo"]["para"])
+    assert all(a["correo"]["para"].endswith("@unsa.example") for a in r["alertas"] if a["correo"]["para"])
 
 
 def test_api_indicadores_y_contrato(cliente):

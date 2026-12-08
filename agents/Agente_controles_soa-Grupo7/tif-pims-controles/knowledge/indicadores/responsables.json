@@ -1,119 +1,132 @@
 [
  {
   "id": "opd",
-  "label": "Oficial de Protección de Datos (OPD)",
-  "nombre": "Lucía Fernanda Paredes Choque",
-  "cargo": "Oficial de Protección de Datos Personales",
-  "area": "Oficialía de Protección de Datos",
-  "sede": "Sede central",
-  "correo": "lparedes.opd@demo.unsa.edu.pe"
+  "label": "Oficial de Datos Personales (DPO)",
+  "nombre": "Oficial de Datos Personales (DPO)",
+  "cargo": "Oficial de Datos Personales (DPO)",
+  "area": "Comité de Gobierno y Transformación Digital",
+  "sede": "Central",
+  "correo": "g7.oficial.datos@unsa.example",
+  "clave_comun": "oficial.datos"
  },
  {
   "id": "ciso",
-  "label": "Jefe de Seguridad de la Información (DUTIC)",
-  "nombre": "Marco Antonio Huamaní Llerena",
-  "cargo": "Jefe de la Oficina de Seguridad de la Información",
-  "area": "DUTIC",
-  "sede": "Sede central",
-  "correo": "mhuamani.seguridad@demo.unsa.edu.pe"
+  "label": "Oficial de Seguridad y Confianza Digital",
+  "nombre": "Oficial de Seguridad y Confianza Digital",
+  "cargo": "Oficial de Seguridad y Confianza Digital",
+  "area": "Oficina de Tecnologías de la Información",
+  "sede": "Central",
+  "correo": "g7.oficial.seguridad@unsa.example",
+  "clave_comun": "oficial.seguridad"
  },
  {
   "id": "infra",
-  "label": "Jefe de Infraestructura TI (DUTIC)",
-  "nombre": "Raúl Ernesto Condori Apaza",
-  "cargo": "Jefe de Infraestructura y Redes",
-  "area": "DUTIC",
-  "sede": "Sede central",
-  "correo": "rcondori.infra@demo.unsa.edu.pe"
+  "label": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+  "nombre": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+  "cargo": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+  "area": "Oficina de Tecnologías de la Información",
+  "sede": "Central",
+  "correo": "g7.jefe.oti@unsa.example",
+  "clave_comun": "jefe.oti"
  },
  {
   "id": "calidad",
-  "label": "Director de Gestión de la Calidad",
-  "nombre": "Patricia Elena Zegarra Núñez",
-  "cargo": "Directora de la Oficina de Gestión de la Calidad y Auditoría Interna",
-  "area": "Gestión de la Calidad",
-  "sede": "Sede central",
-  "correo": "pzegarra.calidad@demo.unsa.edu.pe"
+  "label": "Jefe de la Oficina de Gestión de la Calidad",
+  "nombre": "Jefe de la Oficina de Gestión de la Calidad",
+  "cargo": "Jefe de la Oficina de Gestión de la Calidad",
+  "area": "Oficina de Gestión de la Calidad",
+  "sede": "Central",
+  "correo": "g7.jefe.calidad@unsa.example",
+  "clave_comun": null
  },
  {
   "id": "orh",
-  "label": "Jefe de Recursos Humanos (ORH)",
-  "nombre": "Jorge Luis Medina Tapia",
-  "cargo": "Jefe de la Oficina de Recursos Humanos",
-  "area": "ORH",
-  "sede": "Sede central",
-  "correo": "jmedina.orh@demo.unsa.edu.pe"
+  "label": "Jefa de la Subdirección de Recursos Humanos",
+  "nombre": "Jefa de la Subdirección de Recursos Humanos",
+  "cargo": "Jefa de la Subdirección de Recursos Humanos",
+  "area": "Dirección General de Administración",
+  "sede": "Central",
+  "correo": "g7.jefe.rrhh@unsa.example",
+  "clave_comun": "jefe.rrhh"
  },
  {
   "id": "secgen",
-  "label": "Secretaría General",
-  "nombre": "Ana María Cáceres Vilca",
+  "label": "Secretaria General",
+  "nombre": "Secretaria General",
   "cargo": "Secretaria General",
   "area": "Secretaría General",
-  "sede": "Sede central",
-  "correo": "acaceres.secgen@demo.unsa.edu.pe"
+  "sede": "Central",
+  "correo": "g7.secretaria.general@unsa.example",
+  "clave_comun": "secretaria.general"
  },
  {
   "id": "legal",
-  "label": "Jefe de Asesoría Legal",
-  "nombre": "Ricardo Javier Salas Mendoza",
-  "cargo": "Jefe de la Oficina de Asesoría Legal",
-  "area": "Asesoría Legal",
-  "sede": "Sede central",
-  "correo": "rsalas.legal@demo.unsa.edu.pe"
+  "label": "Jefe de la Oficina de Asesoría Jurídica (Legal)",
+  "nombre": "Jefe de la Oficina de Asesoría Jurídica (Legal)",
+  "cargo": "Jefe de la Oficina de Asesoría Jurídica (Legal)",
+  "area": "Oficina de Asesoría Jurídica",
+  "sede": "Central",
+  "correo": "g7.jefe.oaj@unsa.example",
+  "clave_comun": "jefe.oaj"
  },
  {
   "id": "abast",
-  "label": "Jefe de Abastecimiento",
-  "nombre": "Silvia Roxana Ticona Flores",
-  "cargo": "Jefa de la Unidad de Abastecimiento",
-  "area": "Abastecimiento",
-  "sede": "Sede central",
-  "correo": "sticona.abastecimiento@demo.unsa.edu.pe"
+  "label": "Jefe de la Unidad de Abastecimiento",
+  "nombre": "Jefe de la Unidad de Abastecimiento",
+  "cargo": "Jefe de la Unidad de Abastecimiento",
+  "area": "Dirección General de Administración",
+  "sede": "Central",
+  "correo": "g7.jefe.abastecimiento@unsa.example",
+  "clave_comun": "jefe.abastecimiento"
  },
  {
   "id": "planif",
-  "label": "Director de Planeamiento",
-  "nombre": "Héctor Manuel Rivera Quispe",
-  "cargo": "Director de la Oficina de Planeamiento y Presupuesto",
-  "area": "Planeamiento",
-  "sede": "Sede central",
-  "correo": "hrivera.planeamiento@demo.unsa.edu.pe"
+  "label": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+  "nombre": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+  "cargo": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+  "area": "Oficina de Planeamiento, Presupuesto y Modernización",
+  "sede": "Central",
+  "correo": "g7.jefe.oppm@unsa.example",
+  "clave_comun": "jefe.oppm"
  },
  {
   "id": "comite",
-  "label": "Comité de Seguridad y Privacidad",
-  "nombre": "Vicerrectorado Académico (presidencia del comité)",
-  "cargo": "Presidencia del Comité de Seguridad de la Información y Privacidad",
-  "area": "Alta Dirección",
-  "sede": "Sede central",
-  "correo": "comite.privacidad@demo.unsa.edu.pe"
+  "label": "Coordinadora del Comité de Gobierno y Transformación Digital",
+  "nombre": "Coordinadora del Comité de Gobierno y Transformación Digital",
+  "cargo": "Coordinadora del Comité de Gobierno y Transformación Digital",
+  "area": "Comité de Gobierno y Transformación Digital",
+  "sede": "Central",
+  "correo": "g7.coord.gtd@unsa.example",
+  "clave_comun": "coord.gtd"
  },
  {
   "id": "camana",
-  "label": "Coordinador TI Filial Camaná",
-  "nombre": "Diego Alonso Chávez Ramos",
-  "cargo": "Coordinador de Tecnologías de la Información",
+  "label": "Coordinador de la Filial Camaná",
+  "nombre": "Coordinador de la Filial Camaná",
+  "cargo": "Coordinador de la Filial Camaná",
   "area": "Filial Camaná",
   "sede": "Camaná",
-  "correo": "dchavez.camana@demo.unsa.edu.pe"
+  "correo": "g7.coord.camana@unsa.example",
+  "clave_comun": "coord.camana"
  },
  {
   "id": "mollendo",
-  "label": "Coordinador TI Filial Mollendo",
-  "nombre": "Karina Isabel Mamani Torres",
-  "cargo": "Coordinadora de Tecnologías de la Información",
+  "label": "Coordinadora de la Filial Mollendo",
+  "nombre": "Coordinadora de la Filial Mollendo",
+  "cargo": "Coordinadora de la Filial Mollendo",
   "area": "Filial Mollendo",
   "sede": "Mollendo",
-  "correo": "kmamani.mollendo@demo.unsa.edu.pe"
+  "correo": "g7.coord.mollendo@unsa.example",
+  "clave_comun": "coord.mollendo"
  },
  {
   "id": "pedregal",
-  "label": "Coordinador TI Filial El Pedregal",
-  "nombre": "Óscar Iván Huanca Pari",
-  "cargo": "Coordinador de Tecnologías de la Información",
-  "area": "Filial El Pedregal (Majes)",
+  "label": "Coordinador de la Filial El Pedregal",
+  "nombre": "Coordinador de la Filial El Pedregal",
+  "cargo": "Coordinador de la Filial El Pedregal",
+  "area": "Filial El Pedregal",
   "sede": "El Pedregal",
-  "correo": "ohuanca.pedregal@demo.unsa.edu.pe"
+  "correo": "g7.coord.pedregal@unsa.example",
+  "clave_comun": "coord.pedregal"
  }
 ]

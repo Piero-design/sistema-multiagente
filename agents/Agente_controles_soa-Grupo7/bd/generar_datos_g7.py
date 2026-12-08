@@ -2,7 +2,7 @@
 
 Produce, a partir del dump del docente y del catálogo de 142 controles:
 
-* ``bd/datos_g7_indicadores_2024_2026.sql``: seed idempotente para el PostgreSQL compartido
+* ``database/seeds/g7_01_indicadores_2024_2026.sql``: seed idempotente para el PostgreSQL compartido
   (esquema ``demo``). Completa ``core_gaprequirement`` (69 requisitos, cláusulas 4-10) y
   ``core_gapannexaassessment`` (142 controles del Anexo A), agrega metas a
   ``core_dashboardtarget`` y carga la serie mensual 2024-01..2026-11 en
@@ -15,7 +15,7 @@ Uso (desde la raíz del repositorio):
     py agents/Agente_controles_soa-Grupo7/bd/generar_datos_g7.py
 
 Los archivos generados no se editan a mano: se cambia este script y se vuelve a ejecutar.
-Todos los nombres y correos son ficticios (dominio ``demo.unsa.edu.pe``).
+Responsables identificados solo por cargo (catálogo común del Grupo 5); correos ficticios en ``unsa.example``.
 """
 
 from __future__ import annotations
@@ -30,7 +30,8 @@ AGENTE = AQUI.parent / "tif-pims-controles"
 REPO = AQUI.parents[2]
 DUMP = REPO / "database" / "gestitel_base_de_datos.sql"
 CATALOGO = AGENTE / "knowledge" / "catalogo_142.json"
-SALIDA_SQL = AQUI / "datos_g7_indicadores_2024_2026.sql"
+# Convención común (issue #5): cada grupo deja su seed en database/seeds/gN_*.sql y db-init los carga en orden.
+SALIDA_SQL = REPO / "database" / "seeds" / "g7_01_indicadores_2024_2026.sql"
 SALIDA_JSON = AGENTE / "knowledge" / "indicadores"
 
 SEMILLA = 2026_07
@@ -41,51 +42,41 @@ PRIMER_MES = (2024, 1)
 ULTIMO_MES = (2026, 11)  # diciembre 2026 aún no cierra
 
 # ---------------------------------------------------------------------------
-# Responsables (ficticios). ``label`` es el texto que va en la columna ``responsible``.
-# ``perfil`` solo guía la generación; el agente clasifica a partir de los datos.
+# Responsables. Se alinean con el catálogo común de la UNSA que publicó el Grupo 5
+# (database/seeds/g5/datos_unsa.py): mismos CARGOS y unidades, sedes Central | Camaná | Mollendo |
+# El Pedregal, sin nombres de personas y con correos en el dominio reservado ``unsa.example``.
+# ``label`` es el texto de la columna ``responsible``; ``clave_comun`` es la clave del catálogo común
+# (None = cargo que el catálogo común aún no trae). ``perfil`` solo guía la generación.
 # ---------------------------------------------------------------------------
+DOMINIO_CORREO = "unsa.example"   # reservado (RFC 2606): ningún correo llega a una persona real
+PREFIJO = "g7."                   # prefijo del grupo, como g5.<clave>
+
+
+def _r(id_, clave, cargo, area, sede, perfil):
+    return {"id": id_, "label": cargo, "nombre": cargo, "cargo": cargo, "area": area, "sede": sede,
+            "correo": f"{PREFIJO}{clave}@{DOMINIO_CORREO}", "clave_comun": clave if clave != "jefe.calidad" else None,
+            "perfil": perfil}
+
+
 RESPONSABLES = [
-    {"id": "opd", "label": "Oficial de Protección de Datos (OPD)", "nombre": "Lucía Fernanda Paredes Choque",
-     "cargo": "Oficial de Protección de Datos Personales", "area": "Oficialía de Protección de Datos", "sede": "Sede central",
-     "correo": "lparedes.opd@demo.unsa.edu.pe", "perfil": "a_medias"},
-    {"id": "ciso", "label": "Jefe de Seguridad de la Información (DUTIC)", "nombre": "Marco Antonio Huamaní Llerena",
-     "cargo": "Jefe de la Oficina de Seguridad de la Información", "area": "DUTIC", "sede": "Sede central",
-     "correo": "mhuamani.seguridad@demo.unsa.edu.pe", "perfil": "a_medias"},
-    {"id": "infra", "label": "Jefe de Infraestructura TI (DUTIC)", "nombre": "Raúl Ernesto Condori Apaza",
-     "cargo": "Jefe de Infraestructura y Redes", "area": "DUTIC", "sede": "Sede central",
-     "correo": "rcondori.infra@demo.unsa.edu.pe", "perfil": "mixto"},
-    {"id": "calidad", "label": "Director de Gestión de la Calidad", "nombre": "Patricia Elena Zegarra Núñez",
-     "cargo": "Directora de la Oficina de Gestión de la Calidad y Auditoría Interna", "area": "Gestión de la Calidad",
-     "sede": "Sede central", "correo": "pzegarra.calidad@demo.unsa.edu.pe", "perfil": "sin_avance"},
-    {"id": "orh", "label": "Jefe de Recursos Humanos (ORH)", "nombre": "Jorge Luis Medina Tapia",
-     "cargo": "Jefe de la Oficina de Recursos Humanos", "area": "ORH", "sede": "Sede central",
-     "correo": "jmedina.orh@demo.unsa.edu.pe", "perfil": "a_medias"},
-    {"id": "secgen", "label": "Secretaría General", "nombre": "Ana María Cáceres Vilca",
-     "cargo": "Secretaria General", "area": "Secretaría General", "sede": "Sede central",
-     "correo": "acaceres.secgen@demo.unsa.edu.pe", "perfil": "al_dia"},
-    {"id": "legal", "label": "Jefe de Asesoría Legal", "nombre": "Ricardo Javier Salas Mendoza",
-     "cargo": "Jefe de la Oficina de Asesoría Legal", "area": "Asesoría Legal", "sede": "Sede central",
-     "correo": "rsalas.legal@demo.unsa.edu.pe", "perfil": "al_dia"},
-    {"id": "abast", "label": "Jefe de Abastecimiento", "nombre": "Silvia Roxana Ticona Flores",
-     "cargo": "Jefa de la Unidad de Abastecimiento", "area": "Abastecimiento", "sede": "Sede central",
-     "correo": "sticona.abastecimiento@demo.unsa.edu.pe", "perfil": "a_medias"},
-    {"id": "planif", "label": "Director de Planeamiento", "nombre": "Héctor Manuel Rivera Quispe",
-     "cargo": "Director de la Oficina de Planeamiento y Presupuesto", "area": "Planeamiento", "sede": "Sede central",
-     "correo": "hrivera.planeamiento@demo.unsa.edu.pe", "perfil": "al_dia"},
-    {"id": "comite", "label": "Comité de Seguridad y Privacidad", "nombre": "Vicerrectorado Académico (presidencia del comité)",
-     "cargo": "Presidencia del Comité de Seguridad de la Información y Privacidad", "area": "Alta Dirección",
-     "sede": "Sede central", "correo": "comite.privacidad@demo.unsa.edu.pe", "perfil": "al_dia"},
-    {"id": "camana", "label": "Coordinador TI Filial Camaná", "nombre": "Diego Alonso Chávez Ramos",
-     "cargo": "Coordinador de Tecnologías de la Información", "area": "Filial Camaná", "sede": "Camaná",
-     "correo": "dchavez.camana@demo.unsa.edu.pe", "perfil": "a_medias"},
-    {"id": "mollendo", "label": "Coordinador TI Filial Mollendo", "nombre": "Karina Isabel Mamani Torres",
-     "cargo": "Coordinadora de Tecnologías de la Información", "area": "Filial Mollendo", "sede": "Mollendo",
-     "correo": "kmamani.mollendo@demo.unsa.edu.pe", "perfil": "sin_avance"},
-    {"id": "pedregal", "label": "Coordinador TI Filial El Pedregal", "nombre": "Óscar Iván Huanca Pari",
-     "cargo": "Coordinador de Tecnologías de la Información", "area": "Filial El Pedregal (Majes)", "sede": "El Pedregal",
-     "correo": "ohuanca.pedregal@demo.unsa.edu.pe", "perfil": "al_dia"},
+    _r("opd", "oficial.datos", "Oficial de Datos Personales (DPO)", "Comité de Gobierno y Transformación Digital", "Central", "a_medias"),
+    _r("ciso", "oficial.seguridad", "Oficial de Seguridad y Confianza Digital", "Oficina de Tecnologías de la Información", "Central", "a_medias"),
+    _r("infra", "jefe.oti", "Jefe de la OTI y Líder de Gobierno y Transformación Digital", "Oficina de Tecnologías de la Información", "Central", "mixto"),
+    _r("calidad", "jefe.calidad", "Jefe de la Oficina de Gestión de la Calidad", "Oficina de Gestión de la Calidad", "Central", "sin_avance"),
+    _r("orh", "jefe.rrhh", "Jefa de la Subdirección de Recursos Humanos", "Dirección General de Administración", "Central", "a_medias"),
+    _r("secgen", "secretaria.general", "Secretaria General", "Secretaría General", "Central", "al_dia"),
+    _r("legal", "jefe.oaj", "Jefe de la Oficina de Asesoría Jurídica (Legal)", "Oficina de Asesoría Jurídica", "Central", "al_dia"),
+    _r("abast", "jefe.abastecimiento", "Jefe de la Unidad de Abastecimiento", "Dirección General de Administración", "Central", "a_medias"),
+    _r("planif", "jefe.oppm", "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización", "Oficina de Planeamiento, Presupuesto y Modernización", "Central", "al_dia"),
+    _r("comite", "coord.gtd", "Coordinadora del Comité de Gobierno y Transformación Digital", "Comité de Gobierno y Transformación Digital", "Central", "al_dia"),
+    _r("camana", "coord.camana", "Coordinador de la Filial Camaná", "Filial Camaná", "Camaná", "a_medias"),
+    _r("mollendo", "coord.mollendo", "Coordinadora de la Filial Mollendo", "Filial Mollendo", "Mollendo", "sin_avance"),
+    _r("pedregal", "coord.pedregal", "Coordinador de la Filial El Pedregal", "Filial El Pedregal", "El Pedregal", "al_dia"),
 ]
 POR_ID = {r["id"]: r for r in RESPONSABLES}
+# Etiquetas comunes de sede (core_asset.location de G2, G4, G6 y g5_document_control.sede del G5)
+SEDE_NOMBRE = {"Central": "la sede central (Arequipa)", "Camaná": "la filial Camaná", "Mollendo": "la filial Mollendo",
+               "El Pedregal": "la filial El Pedregal"}
 
 # ---------------------------------------------------------------------------
 # Catálogo de KPIs. Anclas: enero 2024, diciembre 2024, diciembre 2025, noviembre 2026.
@@ -160,10 +151,10 @@ KPIS = [
         )
     ],
     *[
-        {"key": f"compliance_sede_{s}", "nombre": f"Cumplimiento del PIMS en {n}", "unidad": "%", "dir": "up", "dueno": d,
+        {"key": f"compliance_sede_{s}", "nombre": f"Cumplimiento del PIMS en {SEDE_NOMBRE[n]}", "unidad": "%", "dir": "up", "dueno": d,
          "modulo": "Indicadores", "anclas": anclas, "meta": (80.0, 60.0), "sede": n}
         for s, n, d, anclas in (
-            ("central", "Sede central", "ciso", [46, 57, 69, 76.4]),
+            ("central", "Central", "ciso", [46, 57, 69, 76.4]),
             ("camana", "Camaná", "camana", [31, 42, 55, 63.2]),
             ("mollendo", "Mollendo", "mollendo", [29, 36, 48, 57.6]),
             ("el_pedregal", "El Pedregal", "pedregal", [21, 37, 56, 67.1]),
@@ -385,8 +376,8 @@ def generar() -> dict:
                 + ("; exigido por la Ley 29733" if c.get("law_29733_applies") else "")
             ),
             "current_level": actual, "target_level": objetivo, "gap": gap, "compliance": round(actual / 5 * 100, 2),
-            "evidence": (f"Evidencia {sede}: procedimiento y registros de {c['name'].lower()} revisados en la auditoría 2026"
-                         if actual >= 3 else (f"Evidencia parcial ({sede}): documento en borrador" if actual == 2 else None)),
+            "evidence": (f"Evidencia (sede {sede}): procedimiento y registros de {c['name'].lower()} revisados en la auditoría 2026"
+                         if actual >= 3 else (f"Evidencia parcial (sede {sede}): documento en borrador" if actual == 2 else None)),
             "improvement_action": (f"Elevar {code} de nivel {actual} a {objetivo}: documentar, implementar y medir"
                                    if gap else "Mantener la evidencia vigente y revisarla anualmente"),
             "responsible": POR_ID[quien]["label"], "priority": prioridad, "due_date": vence, "status": estado,
@@ -466,7 +457,8 @@ def escribir_sql(d: dict) -> None:
         "-- Regenerar: py agents/Agente_controles_soa-Grupo7/bd/generar_datos_g7.py",
         "-- Idempotente: las filas de brecha solo se completan si siguen vacías (current_level NULL) o si",
         f"-- las dejó este mismo seed (updated_at = '{MARCA_SEED}'); las series usan ON CONFLICT DO NOTHING.",
-        "-- Uso: psql -v ON_ERROR_STOP=1 -f datos_g7_indicadores_2024_2026.sql  (como superusuario o dueño de demo)",
+        "-- Lo carga db-init (database/seeds/*.sql). A mano: psql -v ON_ERROR_STOP=1 -f g7_01_indicadores_2024_2026.sql",
+        "-- Responsables solo por cargo (catálogo común del G5, database/seeds/g5/datos_unsa.py); no crea usuarios.",
         f"-- Contenido: {len(d['requisitos'])} requisitos (cláusulas 4-10), {len(d['anexo'])} controles del Anexo A,",
         f"-- {len(d['metas_nuevas'])} metas nuevas y {len(d['snapshots'])} cierres mensuales de KPI (2024-01 a 2026-11).",
         "",
@@ -538,7 +530,7 @@ def escribir_sql(d: dict) -> None:
 def escribir_json(d: dict) -> None:
     SALIDA_JSON.mkdir(parents=True, exist_ok=True)
     datos = {
-        "fuente": "bd/generar_datos_g7.py (mismos valores que datos_g7_indicadores_2024_2026.sql)",
+        "fuente": "bd/generar_datos_g7.py (mismos valores que database/seeds/g7_01_indicadores_2024_2026.sql)",
         "corte": f"{ULTIMO_MES[0]}-{ULTIMO_MES[1]:02d}",
         "gap_requirements": d["requisitos"],
         "gap_annexa": d["anexo"],

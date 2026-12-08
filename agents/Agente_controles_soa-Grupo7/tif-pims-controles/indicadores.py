@@ -38,7 +38,7 @@ DIR_ALERTAS = BASE_DIR / "runtime" / "alertas"
 
 ESTADOS_FILA = {"P": "pendiente (sin avance)", "E": "en proceso", "C": "completado", "N": "no aplica"}
 SEDES = {
-    "compliance_sede_central": "Sede central",
+    "compliance_sede_central": "Central",
     "compliance_sede_camana": "Camaná",
     "compliance_sede_mollendo": "Mollendo",
     "compliance_sede_el_pedregal": "El Pedregal",
@@ -503,7 +503,7 @@ class IndicadoresService:
         reunion = _siguiente_habil(envio)
         alertas = []
         for label, grupo in por_resp.items():
-            persona = directorio.get(label, {"label": label, "nombre": label, "cargo": label, "sede": "Sede central",
+            persona = directorio.get(label, {"label": label, "nombre": label, "cargo": label, "sede": "Central",
                                              "correo": None, "id": None})
             items = sorted(grupo["items"], key=lambda f: (-f["dias_vencido"], f["vence"] or "9999"))
             vencidas_p = [f for f in items if f["dias_vencido"] > 0 and f["estado_fila"] == "P"]
@@ -540,7 +540,7 @@ class IndicadoresService:
         conteo = {e: sum(1 for a in alertas if a["estado"] == e) for e in orden}
         resultado = {
             "fecha_referencia": self.hoy.isoformat(), "conteo": conteo, "alertas": alertas,
-            "modo": "borradores (no se envía ningún correo; requiere revisión de la OPD)",
+            "modo": "borradores (no se envía ningún correo; requiere revisión del DPO)",
             "fuente": self.fuente.cargar()["fuente"],
         }
         if guardar:
@@ -566,8 +566,8 @@ class IndicadoresService:
             return "\n".join(f"  - {k['nombre']}: {_fmt(k['valor'], k['unidad'])} (meta {_fmt(k['meta'], k['unidad'])})"
                              for k in kpis)
 
-        firma = ("\n\nAtentamente,\nAgente de Indicadores del PIMS (Grupo 7) - borrador para revisión de la "
-                 "Oficialía de Protección de Datos\nUniversidad Nacional de San Agustín de Arequipa")
+        firma = ("\n\nAtentamente,\nAgente de Indicadores del PIMS (Grupo 7) - borrador para revisión del "
+                 "Oficial de Datos Personales (DPO)\nUniversidad Nacional de San Agustín de Arequipa")
         if estado == "sin_avance":
             asunto = f"[PIMS UNSA] CITACIÓN: {len(vencidas_p)} acciones de brecha vencidas sin avance"
             cuerpo = (
@@ -576,7 +576,7 @@ class IndicadoresService:
                 + (f"\nAdemás, vencidas con avance parcial:\n{lista(vencidas_e)}\n" if vencidas_e else "")
                 + (f"\nIndicadores a su cargo en rojo:\n{lista_kpis()}\n" if kpis else "")
                 + f"\nLe citamos a una reunión de seguimiento el {reunion.strftime('%d/%m/%Y')} a las 09:00 en la "
-                  "Oficialía de Protección de Datos (o por videoconferencia). Traiga un plan de regularización con "
+                  "oficina del Oficial de Datos Personales (o por videoconferencia). Traiga un plan de regularización con "
                   "fechas y la evidencia de lo que ya tenga avanzado."
                 + firma
             )
@@ -691,7 +691,7 @@ class IndicadoresService:
                                  f"{a['resumen']['kpis_en_rojo']} KPI en rojo; envío programado "
                                  f"{a['correo']['envio_programado'][11:16]}"
                                  for a in datos["alertas"])
-                     + "\n\nNo se envió ningún correo: quedan como borradores para revisión de la OPD.")
+                     + "\n\nNo se envió ningún correo: quedan como borradores para revisión del Oficial de Datos Personales (DPO).")
             tablas = ["core_gaprequirement", "core_gapannexaassessment", "core_dashboardsnapshot", "core_dashboardtarget"]
         elif intencion == "vencidos":
             datos = self.vencidos()

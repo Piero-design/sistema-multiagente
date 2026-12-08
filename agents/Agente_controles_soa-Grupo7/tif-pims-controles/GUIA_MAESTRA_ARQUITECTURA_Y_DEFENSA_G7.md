@@ -11,7 +11,7 @@ El **Grupo 7** no es un agente de recolección de campo ni un simple asistente d
 
 * **Los otros 7 grupos** recopilan datos en sus áreas de especialidad (activos, riesgos, evidencias, contratos, derechos ARCO, incidentes, capacitación).
 * **El Grupo 7** recibe, cruza y somete todas esas entradas al estándar internacional de privacidad **ISO/IEC 27701:2025**, a los controles de seguridad **ISO/IEC 27001:2022** y a la **Ley N° 29733** (Ley de Protección de Datos Personales del Perú).
-* **Nuestra salida oficial** es el dictamen final vinculante de la auditoría: la **Declaración de Aplicabilidad (SoA - Cláusula 6.1.3 d)** y el **Plan de Remediación de Brechas**, emitidos tanto en la plataforma web interactiva como en el documento oficial Word (`.docx`) firmado digitalmente por el Oficial de Protección de Datos (DPO) y el Director de DUTIC de la UNSA.
+* **Nuestra salida oficial** es el dictamen final vinculante de la auditoría: la **Declaración de Aplicabilidad (SoA - Cláusula 6.1.3 d)** y el **Plan de Remediación de Brechas**, emitidos tanto en la plataforma web interactiva como en el documento oficial Word (`.docx`) firmado digitalmente por el Oficial de Protección de Datos (DPO) y el Jefe de la OTI de la UNSA.
 
 ---
 
@@ -111,7 +111,7 @@ El Grupo 7 es el receptor y validador de los resultados de todos los agentes del
 flowchart TD
     G6["Grupo 6: Inventario de Activos<br/>(Sistemas: SISUNSA, Comedor, Admisión)"] -->|Input 01: Perfil y Rol Institucional| G7["GRUPO 7: AGENTE CONTROLES & SoA<br/>(Orquestador Normativo & Juez)"]
     G2["Grupo 2: Evaluación de Riesgos<br/>(Amenazas, Vulnerabilidades, Impacto)"] -->|Input 02: 5 Riesgos Residuales| G7
-    G4["Grupo 4: Repositorio Evidencias<br/>(Resoluciones RCU, Directivas DUTIC)"] -->|Input 03: Evidencias Probatorias| G7
+    G4["Grupo 4: Repositorio Evidencias<br/>(Resoluciones RCU, Directivas OTI)"] -->|Input 03: Evidencias Probatorias| G7
     G5["Grupo 5: Terceros y DPA<br/>(Contratos Cloud Google/AWS)"] -->|Evidencias de Terceros| G7
     G3["Grupo 3: Derechos ARCO<br/>(Procedimiento TUPA, Formularios)"] -->|Evidencias DSAR| G7
     G8["Grupo 8: Incidentes y Brechas<br/>(Protocolo CSIRT-UNSA 48h)"] -->|Evidencias de Contingencia| G7
@@ -181,9 +181,9 @@ El motor de embeddings (`sentence-transformers/all-MiniLM-L6-v2`) indexado en **
 
 ### Etapa 7: Emisión del Documento Word Oficial (`docx_builder.py`)
 El módulo clona la plantilla oficial docente, inyecta los 142 controles en la Tabla 2 con su formato institucional, rellena los riesgos residuales en la Tabla 3 y aplica el saneamiento normativo:
-* Elimina autores de plantilla previos (`Dejan Kosutic`) e inserta a la **DUTIC** y la **OPD**.
+* Elimina autores de plantilla previos (`Dejan Kosutic`) e inserta a la **OTI** y el **DPO**.
 * Actualiza el alcance a **ISO/IEC 27001:2022 e ISO/IEC 27701:2025 (PIMS) y Ley N° 29733**.
-* Resuelve los bloques de firma con el **DPO / Director de DUTIC de la UNSA**.
+* Resuelve los bloques de firma con el **DPO / Jefe de la OTI de la UNSA**.
 
 ---
 
@@ -207,7 +207,7 @@ Para el docente Mg. Edward Zárate, un agente no puede ser una caja negra gobern
 
 | Pestaña | Nombre | Qué Demuestra al Jurado |
 | :---: | :--- | :--- |
-| **1** | **Entradas del Sistema (Inputs)** | Muestra la ingesta estructurada de los 5 activos de G6, los 5 riesgos de G2 y las 14 evidencias de las áreas universitarias (DUTIC, Legal, OPD, CSIRT, RRHH). Permite seleccionar el rol (`Responsable`, `Encargado`, `Ambos`). |
+| **1** | **Entradas del Sistema (Inputs)** | Muestra la ingesta estructurada de los 5 activos de G6, los 5 riesgos de G2 y las 14 evidencias de las áreas universitarias (OTI, Legal, DPO, CSIRT, RRHH). Permite seleccionar el rol (`Responsable`, `Encargado`, `Ambos`). |
 | **2** | **Dashboard Ejecutivo & SoA Oficial** | Presenta los KPIs ejecutivos (142 evaluados, 124 aplican, 11 implementados, 111 brechas, Madurez 0.2/5), botón de descarga directa del Word (`.docx`), filtros por color (`🔴`, `🟢`, `🟡`, `⚪`), la Tabla 2 Oficial SoA y la Tabla 3 de Riesgos Residuales. |
 | **3** | **Base Normativa & RAG (Chat FAISS)** | Chatbot normativo conectado a FAISS que permite consultar en lenguaje natural sobre las directivas institucionales (`DIR-OTIC-004-UNSA`, TUPA, derechos ARCO) con porcentajes de afinidad semántica. |
 | **4** | **Catálogo Maestro (142 Controles)** | Vista completa del marco normativo internacional con selector de dominios (`A.5`, `A.6`, `A.7`, `A.8`, `A.1`, `A.2`) y concordancia con los artículos de la Ley N° 29733. |
@@ -222,11 +222,11 @@ Para el docente Mg. Edward Zárate, un agente no puede ser una caja negra gobern
 
 ### Pregunta 2: *«¿Por qué la madurez institucional sale en 0.2 y tienen 111 brechas?»*
 > **Respuesta:**
-> *«Porque este informe es un **diagnóstico inicial de brechas (Gap Analysis)** auténtico. La UNSA cuenta actualmente con directivas generales de seguridad y conectividad de TIC (11 controles implementados por DUTIC), pero como ocurre en la mayoría de universidades públicas del país, carece de evaluaciones de impacto de privacidad (DPIA), contratos de tratamiento de datos con terceros y procedimientos formales PIMS. Declarar una madurez de Nivel 3 o 4 sería falsear la auditoría; el Nivel 0.2 sustenta científicamente ante el Consejo Universitario y la ANPD el Plan de Remediación.»*
+> *«Porque este informe es un **diagnóstico inicial de brechas (Gap Analysis)** auténtico. La UNSA cuenta actualmente con directivas generales de seguridad y conectividad de TIC (11 controles implementados por la OTI), pero como ocurre en la mayoría de universidades públicas del país, carece de evaluaciones de impacto de privacidad (DPIA), contratos de tratamiento de datos con terceros y procedimientos formales PIMS. Declarar una madurez de Nivel 3 o 4 sería falsear la auditoría; el Nivel 0.2 sustenta científicamente ante el Consejo Universitario y la ANPD el Plan de Remediación.»*
 
 ### Pregunta 3: *«¿Cómo garantizan que la IA no tome decisiones legales por sí sola?»*
 > **Respuesta:**
-> *«Aplicamos el principio fundamental de **Supervisión y Gobernanza Humana (Human-in-the-Loop)** respaldado por la Cláusula 6.1.3 de ISO 27701. Nuestro sistema genera el dictamen técnico y la maqueta probatoria, pero la validez jurídica institucional definitiva exige la firma digital y ratificación del Oficial de Protección de Datos (DPO) y del Director de DUTIC, tal como se especifica en la cabecera y pie del documento oficial exportado.»*
+> *«Aplicamos el principio fundamental de **Supervisión y Gobernanza Humana (Human-in-the-Loop)** respaldado por la Cláusula 6.1.3 de ISO 27701. Nuestro sistema genera el dictamen técnico y la maqueta probatoria, pero la validez jurídica institucional definitiva exige la firma digital y ratificación del Oficial de Protección de Datos (DPO) y del Jefe de la OTI, tal como se especifica en la cabecera y pie del documento oficial exportado.»*
 
 ---
 
@@ -239,17 +239,17 @@ El docente prohibió presentar un agente "solo de SoA". El módulo obligatorio d
 - **Datos sintéticos 2024-2026** (sede central, Camaná, Mollendo y El Pedregal) en el PostgreSQL compartido:
   20 KPIs propios en `core_dashboardtarget` (además de los 20 de Gestitel), 1400 cierres mensuales en
   `core_dashboardsnapshot` y niveles de los 69 requisitos y 142 controles en `core_gaprequirement` y
-  `core_gapannexaassessment`. Seed: `bd/datos_g7_indicadores_2024_2026.sql`.
+  `core_gapannexaassessment`. Seed: `database/seeds/g7_01_indicadores_2024_2026.sql`.
 - **Demo 1, consultas comparativas:** "¿Cómo evolucionó el cumplimiento entre 2024 y 2026?", "¿Qué sede está más
   rezagada?", "¿Qué cláusula tiene mayor brecha?", "¿Qué KPIs están en rojo?".
 - **Demo 2, acción con herramientas:** clasifica a los responsables en sin avance / a medias / al día y redacta
-  una citación, un recordatorio o un reconocimiento. Son borradores .eml con copia a la OPD; no se envían.
+  una citación, un recordatorio o un reconocimiento. Son borradores .eml con copia al Oficial de Datos Personales (DPO); no se envían.
 - **Catálogo ampliado:** el motor de reglas heredado pasó de 10 controles representativos a los 142.
 - **Pantalla:** pestañas 1 "Dashboard de Indicadores" y 2 "Brecha normativa y alertas" antes de las de la SoA.
 
 ### 9.2 Pregunta probable: «¿Por qué la SoA dice madurez 0,2 y el dashboard 2,96?»
 > *«Son dos momentos distintos. La SoA del avance 2 es el **diagnóstico inicial** basado solo en las evidencias
-> verificadas (11 controles implementados por DUTIC). El dashboard muestra la **serie 2024-2026** del escenario
+> verificadas (11 controles implementados por la OTI). El dashboard muestra la **serie 2024-2026** del escenario
 > sintético de seguimiento: cómo habría evolucionado la madurez con el plan de remediación, mes a mes y por sede.
 > El dashboard responde a la cláusula 9.1 (medir la evolución) y la SoA a la 6.1.3 (qué controles aplican y por qué).»*
 

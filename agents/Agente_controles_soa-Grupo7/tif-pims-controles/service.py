@@ -380,7 +380,7 @@ class SoAService:
                 "justificacion": "El código no existe en el catálogo de 142 controles ni en sus equivalencias ISO/IEC 27701:2025.",
                 "estado": "no aplica",
                 "evidencias": [],
-                "responsable": "Oficialía de Protección de Datos (OPD)",
+                "responsable": "Oficial de Datos Personales (DPO)",
                 "current_level": 0,
                 "target_level": 0,
                 "gap": 0,
@@ -513,7 +513,7 @@ class SoAService:
             c = datos["conteo"]
             texto = (f"{len(datos['alertas'])} borradores preparados: {c['sin_avance']} citaciones (sin avance), "
                      f"{c['a_medias']} recordatorios (a medias) y {c['al_dia']} reconocimientos (al día). "
-                     "No se envió ningún correo; requieren revisión de la OPD.")
+                     "No se envió ningún correo; requieren revisión del Oficial de Datos Personales (DPO).")
             return _resp(operacion, "ok", texto, datos=datos,
                          fuentes=["demo.core_gaprequirement", "demo.core_gapannexaassessment", *tablas],
                          confianza=1.0, revision=True)

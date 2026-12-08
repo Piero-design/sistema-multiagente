@@ -347,7 +347,7 @@
         return `<div class="alertas-col"><h4><span class="icono" style="background:${cfg.color}">${cfg.icono}</span>${cfg.titulo} (${lista.length})</h4>${lista
           .map((a, i) => `<div class="alerta-card">
               <div class="quien">${esc(a.responsable)}</div>
-              <div class="cargo">${esc(a.nombre)} · ${esc(a.sede)}</div>
+              <div class="cargo">${a.nombre && a.nombre !== a.responsable ? esc(a.nombre) + " · " : ""}Sede ${esc(a.sede)}</div>
               <div class="cifras">${a.resumen.vencidas_sin_avance} vencidas sin avance · ${a.resumen.vencidas_en_proceso} vencidas en proceso · ${a.resumen.por_vencer_15d} por vencer · ${a.resumen.kpis_en_rojo} KPI bajo umbral</div>
               <div class="cifras">Envío programado: ${esc(a.correo.envio_programado.replace("T", " ").slice(0, 16))} (${esc(a.correo.tipo)})</div>
               <button class="btn-secondary-clean" data-correo="${clave}-${i}">Ver borrador</button>
