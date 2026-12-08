@@ -1,0 +1,716 @@
+{
+  "ok": true,
+  "envio": "No se envían correos: los oficios quedan como archivos para revisión y firma del DPO.",
+  "regla": "no_hizo_nada: algo vencido sin revisión/renovación iniciada → 08:00 presencial, 5 días hábiles · a_medias: revisión en trámite → 10:00, 15 días · por_vencer: vence en ≤60 días → 15:00 aviso · cumplio: todo vigente → 17:00 reconocimiento.",
+  "accion": "citaciones",
+  "resumen": {
+    "cumplio": 7,
+    "a_medias": 5,
+    "por_vencer": 2,
+    "no_hizo_nada": 5
+  },
+  "archivos": [],
+  "fecha_corte": "2026-12-08",
+  "dia_citacion": "2026-12-09",
+  "responsables": [
+    {
+      "cita": {
+        "hora": "08:00",
+        "fecha": "2026-12-09",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "cargo": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+      "plazo": "2026-12-16",
+      "total": 8,
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "al_dia": 3,
+      "correo": "jefe.oti@unsa.example",
+      "estado": "no_hizo_nada",
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Javier Paredes Linares — Jefe de la OTI y Líder de Gobierno y Transformación Digital (jefe.oti@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 08:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PS4-001 | Reglamento de uso de internet, correo electrónico y recursos informáticos | 2018-11-28 | vencido | no |\n| documento | PLN.PS4-001 | Plan de contingencias de tecnologías de la información | 2023-06-14 | vencido | no |\n| contrato_dpa | C-2024-002 | Suscripción de correo y colaboración 2024-2026 — Colabora Cloud Ltd. | 2026-11-30 | vencido | sí |\n| contrato_dpa | C-2025-006 | Mantenimiento del sistema académico 2025-2027 — Andes Software Factory S.A.C. | 2027-01-31 | por_vencer | no |\n| contrato_dpa | C-2024-001 | Servicio de alojamiento de aulas virtuales 2024-2026 — Nubecampus Perú S.A.C. | 2027-02-28 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -2932,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2016-11-28",
+          "vence": "2018-11-28",
+          "codigo": "RG.PS4-001",
+          "nombre": "Reglamento de uso de internet, correo electrónico y recursos informáticos",
+          "version": "1.00",
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S4"
+        },
+        {
+          "dias": -1273,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2021-06-14",
+          "vence": "2023-06-14",
+          "codigo": "PLN.PS4-001",
+          "nombre": "Plan de contingencias de tecnologías de la información",
+          "version": "1.00",
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S4"
+        },
+        {
+          "dias": -8,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2024-02-01",
+          "vence": "2026-11-30",
+          "codigo": "C-2024-002",
+          "nombre": "Suscripción de correo y colaboración 2024-2026 — Colabora Cloud Ltd.",
+          "version": null,
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "S4"
+        },
+        {
+          "dias": 54,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2025-02-01",
+          "vence": "2027-01-31",
+          "codigo": "C-2025-006",
+          "nombre": "Mantenimiento del sistema académico 2025-2027 — Andes Software Factory S.A.C.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "S4"
+        },
+        {
+          "dias": 82,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2024-03-01",
+          "vence": "2027-02-28",
+          "codigo": "C-2024-001",
+          "nombre": "Servicio de alojamiento de aulas virtuales 2024-2026 — Nubecampus Perú S.A.C.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "M1"
+        }
+      ],
+      "responsable": "Javier Paredes Linares"
+    },
+    {
+      "cita": {
+        "hora": "08:20",
+        "fecha": "2026-12-09",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "cargo": "Jefa de la Subdirección de Recursos Humanos",
+      "plazo": "2026-12-16",
+      "total": 3,
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "al_dia": 0,
+      "correo": "jefe.rrhh@unsa.example",
+      "estado": "no_hizo_nada",
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Silvia Neyra Bustamante — Jefa de la Subdirección de Recursos Humanos (jefe.rrhh@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 08:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | LIN.PS3-001 | Lineamientos de tratamiento de datos personales del personal (planillas CAS y docentes) | 2024-11-21 | vencido | no |\n| contrato_dpa | C-2022-026 | Convenio de atención de salud EsSalud — Seguro Social de Salud (EsSalud) | 2026-06-30 | vencido | no |\n| contrato_dpa | C-2023-014 | Procesamiento de planillas 2023-2026 — Planilla Fácil S.A.C. | 2026-09-30 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -747,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2022-11-21",
+          "vence": "2024-11-21",
+          "codigo": "LIN.PS3-001",
+          "nombre": "Lineamientos de tratamiento de datos personales del personal (planillas CAS y docentes)",
+          "version": "1.00",
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S3"
+        },
+        {
+          "dias": -161,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2022-07-01",
+          "vence": "2026-06-30",
+          "codigo": "C-2022-026",
+          "nombre": "Convenio de atención de salud EsSalud — Seguro Social de Salud (EsSalud)",
+          "version": null,
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S3"
+        },
+        {
+          "dias": -69,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2023-10-01",
+          "vence": "2026-09-30",
+          "codigo": "C-2023-014",
+          "nombre": "Procesamiento de planillas 2023-2026 — Planilla Fácil S.A.C.",
+          "version": null,
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S3"
+        }
+      ],
+      "responsable": "Silvia Neyra Bustamante"
+    },
+    {
+      "cita": {
+        "hora": "08:40",
+        "fecha": "2026-12-09",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "cargo": "Jefa del Archivo Central",
+      "plazo": "2026-12-16",
+      "total": 2,
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "al_dia": 0,
+      "correo": "jefe.archivo@unsa.example",
+      "estado": "no_hizo_nada",
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Gloria Huanqui Arce — Jefa del Archivo Central (jefe.archivo@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 08:40, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PS5-001 | Reglamento de descarte de material documental | 2019-10-23 | vencido | no |\n| documento | PLN.PS5-002 | Plan Anual de Trabajo Archivístico (PATA) | 2026-12-15 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -2603,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2017-10-23",
+          "vence": "2019-10-23",
+          "codigo": "RG.PS5-001",
+          "nombre": "Reglamento de descarte de material documental",
+          "version": "1.00",
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S5"
+        },
+        {
+          "dias": 7,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2025-12-15",
+          "vence": "2026-12-15",
+          "codigo": "PLN.PS5-002",
+          "nombre": "Plan Anual de Trabajo Archivístico (PATA)",
+          "version": "2.00",
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "S5"
+        }
+      ],
+      "responsable": "Gloria Huanqui Arce"
+    },
+    {
+      "cita": {
+        "hora": "09:00",
+        "fecha": "2026-12-09",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "cargo": "Coordinador de la Filial Camaná",
+      "plazo": "2026-12-16",
+      "total": 2,
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "al_dia": 0,
+      "correo": "coord.camana@unsa.example",
+      "estado": "no_hizo_nada",
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Julio Rondón Zúñiga — Coordinador de la Filial Camaná (coord.camana@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 09:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PT.PM1-002 | Protocolo de custodia de expedientes de admisión - Filial Camaná | 2026-04-15 | vencido | no |\n| contrato_dpa | C-2025-015 | Courier filial Camaná — Courier Arequipa Express S.R.L. | 2026-02-28 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -237,
+          "sede": "CAMANA",
+          "tipo": "documento",
+          "desde": "2024-04-15",
+          "vence": "2026-04-15",
+          "codigo": "PT.PM1-002",
+          "nombre": "Protocolo de custodia de expedientes de admisión - Filial Camaná",
+          "version": "1.00",
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "M1"
+        },
+        {
+          "dias": -283,
+          "sede": "CAMANA",
+          "tipo": "contrato_dpa",
+          "desde": "2025-03-01",
+          "vence": "2026-02-28",
+          "codigo": "C-2025-015",
+          "nombre": "Courier filial Camaná — Courier Arequipa Express S.R.L.",
+          "version": null,
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "S5"
+        }
+      ],
+      "responsable": "Julio Rondón Zúñiga"
+    },
+    {
+      "cita": {
+        "hora": "09:20",
+        "fecha": "2026-12-09",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "cargo": "Secretaria General",
+      "plazo": "2026-12-16",
+      "total": 2,
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "al_dia": 1,
+      "correo": "secretaria.general@unsa.example",
+      "estado": "no_hizo_nada",
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Patricia Ugarte Salas — Secretaria General (secretaria.general@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 09:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PE5-001 | Directiva de transparencia y acceso a la información pública | 2021-08-26 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -1930,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2019-08-26",
+          "vence": "2021-08-26",
+          "codigo": "DIR.PE5-001",
+          "nombre": "Directiva de transparencia y acceso a la información pública",
+          "version": "1.00",
+          "situacion": "vencido",
+          "en_tramite": false,
+          "proceso_codigo": "E5"
+        }
+      ],
+      "responsable": "Patricia Ugarte Salas"
+    },
+    {
+      "cita": {
+        "hora": "10:00",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Director de Bienestar Universitario",
+      "plazo": "2026-12-24",
+      "total": 5,
+      "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
+      "al_dia": 0,
+      "correo": "dir.bienestar@unsa.example",
+      "estado": "a_medias",
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Hugo Llerena Apaza — Director de Bienestar Universitario (dir.bienestar@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:00, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PM2-001 | Reglamento de Salud Mental | 2022-10-12 | vencido | sí |\n| documento | PT.PM2-001 | Protocolo de tratamiento de datos de salud en el Centro Médico | 2026-03-11 | vencido | sí |\n| contrato_dpa | C-2024-004 | Laboratorio clínico para el Centro Médico — Labsur Diagnóstico S.A.C. | 2026-03-31 | vencido | sí |\n| contrato_dpa | C-2025-018 | Teleorientación psicológica 2025-2026 — Mente Sana Online S.A.C. | 2026-10-31 | vencido | sí |\n| contrato_dpa | C-2025-012 | Seguro de accidentes estudiantil 2025-2027 — Seguros del Pacífico Sur S.A. | 2027-03-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -1518,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2020-10-12",
+          "vence": "2022-10-12",
+          "codigo": "RG.PM2-001",
+          "nombre": "Reglamento de Salud Mental",
+          "version": "2.00",
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "M2"
+        },
+        {
+          "dias": -272,
+          "sede": "CENTRAL",
+          "tipo": "documento",
+          "desde": "2024-03-11",
+          "vence": "2026-03-11",
+          "codigo": "PT.PM2-001",
+          "nombre": "Protocolo de tratamiento de datos de salud en el Centro Médico",
+          "version": "2.00",
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "M2"
+        },
+        {
+          "dias": -252,
+          "sede": "CENTRAL",
+          "tipo": "contrato_dpa",
+          "desde": "2024-04-01",
+          "vence": "2026-03-31",
+          "codigo": "C-2024-004",
+          "nombre": "Laboratorio clínico para el Centro Médico — Labsur Diagnóstico S.A.C.",
+          "version": null,
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "M2"
+        },
+        {
+          "dias": -38,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2025-04-15",
+          "vence": "2026-10-31",
+          "codigo": "C-2025-018",
+          "nombre": "Teleorientación psicológica 2025-2026 — Mente Sana Online S.A.C.",
+          "version": null,
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "M2"
+        },
+        {
+          "dias": 113,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2025-04-01",
+          "vence": "2027-03-31",
+          "codigo": "C-2025-012",
+          "nombre": "Seguro de accidentes estudiantil 2025-2027 — Seguros del Pacífico Sur S.A.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "M2"
+        }
+      ],
+      "responsable": "Hugo Llerena Apaza"
+    },
+    {
+      "cita": {
+        "hora": "10:15",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Jefe de la Unidad de Trámite Documentario y Atención al Usuario",
+      "plazo": "2026-12-24",
+      "total": 2,
+      "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
+      "al_dia": 0,
+      "correo": "jefe.utdau@unsa.example",
+      "estado": "a_medias",
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Miguel Ccama Flores — Jefe de la Unidad de Trámite Documentario y Atención al Usuario (jefe.utdau@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:15, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PS5-001 | Directiva del Sistema de Trámite Documentario TRAMITED | 2025-01-30 | vencido | sí |\n| contrato_dpa | C-2025-017 | Certificados y firma digital — Certifica Perú S.A.C. | 2027-01-15 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -677,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2023-01-30",
+          "vence": "2025-01-30",
+          "codigo": "DIR.PS5-001",
+          "nombre": "Directiva del Sistema de Trámite Documentario TRAMITED",
+          "version": "2.00",
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "S5"
+        },
+        {
+          "dias": 38,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2025-06-01",
+          "vence": "2027-01-15",
+          "codigo": "C-2025-017",
+          "nombre": "Certificados y firma digital — Certifica Perú S.A.C.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "S5"
+        }
+      ],
+      "responsable": "Miguel Ccama Flores"
+    },
+    {
+      "cita": {
+        "hora": "10:30",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Oficial de Seguridad y Confianza Digital",
+      "plazo": "2026-12-24",
+      "total": 3,
+      "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
+      "al_dia": 1,
+      "correo": "oficial.seguridad@unsa.example",
+      "estado": "a_medias",
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Renzo Mamani Cáceres — Oficial de Seguridad y Confianza Digital (oficial.seguridad@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:30, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PS4-003 | Directiva de gestión de incidentes de seguridad y brechas de datos personales | 2024-05-23 | vencido | sí |\n| documento | INS.PS4-001 | Instructivo de clasificación y etiquetado de la información | 2027-01-27 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -929,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2022-05-23",
+          "vence": "2024-05-23",
+          "codigo": "DIR.PS4-003",
+          "nombre": "Directiva de gestión de incidentes de seguridad y brechas de datos personales",
+          "version": "2.00",
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "S4"
+        },
+        {
+          "dias": 50,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2025-01-27",
+          "vence": "2027-01-27",
+          "codigo": "INS.PS4-001",
+          "nombre": "Instructivo de clasificación y etiquetado de la información",
+          "version": "1.00",
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "S4"
+        }
+      ],
+      "responsable": "Renzo Mamani Cáceres"
+    },
+    {
+      "cita": {
+        "hora": "10:45",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Coordinador de la Filial El Pedregal",
+      "plazo": "2026-12-24",
+      "total": 1,
+      "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
+      "al_dia": 0,
+      "correo": "coord.pedregal@unsa.example",
+      "estado": "a_medias",
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Diego Salinas Ponce — Coordinador de la Filial El Pedregal (coord.pedregal@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:45, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | INS.PM1-001 | Instructivo de matrícula presencial - Filial El Pedregal | 2026-12-23 | por_vencer | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": 15,
+          "sede": "PEDREGAL",
+          "tipo": "documento",
+          "desde": "2024-12-23",
+          "vence": "2026-12-23",
+          "codigo": "INS.PM1-001",
+          "nombre": "Instructivo de matrícula presencial - Filial El Pedregal",
+          "version": "2.00",
+          "situacion": "por_vencer",
+          "en_tramite": true,
+          "proceso_codigo": "M1"
+        }
+      ],
+      "responsable": "Diego Salinas Ponce"
+    },
+    {
+      "cita": {
+        "hora": "11:00",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Coordinadora del Comité de Gobierno y Transformación Digital",
+      "plazo": "2026-12-24",
+      "total": 1,
+      "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
+      "al_dia": 0,
+      "correo": "coord.gtd@unsa.example",
+      "estado": "a_medias",
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Lucía Valdivia Torres — Coordinadora del Comité de Gobierno y Transformación Digital (coord.gtd@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 11:00, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PLN.PE2-003 | Plan de Gobierno Digital de la UNSA | 2025-03-20 | vencido | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": -628,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2023-03-20",
+          "vence": "2025-03-20",
+          "codigo": "PLN.PE2-003",
+          "nombre": "Plan de Gobierno Digital de la UNSA",
+          "version": "2.00",
+          "situacion": "vencido",
+          "en_tramite": true,
+          "proceso_codigo": "E2"
+        }
+      ],
+      "responsable": "Lucía Valdivia Torres"
+    },
+    {
+      "cita": {
+        "hora": "15:00",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Jefe de la Unidad de Servicios Generales",
+      "plazo": "2026-12-31",
+      "total": 2,
+      "accion": "Aviso preventivo: iniciar la revisión o la renovación antes del vencimiento.",
+      "al_dia": 0,
+      "correo": "jefe.servicios@unsa.example",
+      "estado": "por_vencer",
+      "oficio": "# AVISO PREVENTIVO — Vencimientos próximos\n\n**Fecha:** 2026-12-08  \n**Para:** Raúl Condori Begazo — Jefe de la Unidad de Servicios Generales (jefe.servicios@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 15:00, virtual  \n**Plazo:** 2026-12-31\n\nAviso preventivo: iniciar la revisión o la renovación antes del vencimiento.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PT.PS4-002 | Protocolo de videovigilancia y tratamiento de imágenes | 2027-01-20 | por_vencer | no |\n| contrato_dpa | C-2024-005 | Servicio de videovigilancia — Vigilancia Integral del Sur S.R.L. | 2026-12-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": 43,
+          "sede": "INSTITUCIONAL",
+          "tipo": "documento",
+          "desde": "2025-01-20",
+          "vence": "2027-01-20",
+          "codigo": "PT.PS4-002",
+          "nombre": "Protocolo de videovigilancia y tratamiento de imágenes",
+          "version": "1.00",
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "S4"
+        },
+        {
+          "dias": 23,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2024-07-01",
+          "vence": "2026-12-31",
+          "codigo": "C-2024-005",
+          "nombre": "Servicio de videovigilancia — Vigilancia Integral del Sur S.R.L.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "S1"
+        }
+      ],
+      "responsable": "Raúl Condori Begazo"
+    },
+    {
+      "cita": {
+        "hora": "15:10",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Director Universitario de Admisión",
+      "plazo": "2026-12-31",
+      "total": 4,
+      "accion": "Aviso preventivo: iniciar la revisión o la renovación antes del vencimiento.",
+      "al_dia": 2,
+      "correo": "dir.admision@unsa.example",
+      "estado": "por_vencer",
+      "oficio": "# AVISO PREVENTIVO — Vencimientos próximos\n\n**Fecha:** 2026-12-08  \n**Para:** Óscar Pacheco Vilca — Director Universitario de Admisión (dir.admision@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 15:10, virtual  \n**Plazo:** 2026-12-31\n\nAviso preventivo: iniciar la revisión o la renovación antes del vencimiento.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| contrato_dpa | C-2025-008 | Exámenes de admisión 2025-2026 — Evalúa Perú S.A.C. | 2026-12-31 | por_vencer | no |\n| contrato_dpa | C-2026-021 | Chatbot de orientación a postulantes — Asistentes Inteligentes S.A.C. | 2027-01-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [
+        {
+          "dias": 23,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2025-02-01",
+          "vence": "2026-12-31",
+          "codigo": "C-2025-008",
+          "nombre": "Exámenes de admisión 2025-2026 — Evalúa Perú S.A.C.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "M1"
+        },
+        {
+          "dias": 54,
+          "sede": "INSTITUCIONAL",
+          "tipo": "contrato_dpa",
+          "desde": "2026-02-01",
+          "vence": "2027-01-31",
+          "codigo": "C-2026-021",
+          "nombre": "Chatbot de orientación a postulantes — Asistentes Inteligentes S.A.C.",
+          "version": null,
+          "situacion": "por_vencer",
+          "en_tramite": false,
+          "proceso_codigo": "M1"
+        }
+      ],
+      "responsable": "Óscar Pacheco Vilca"
+    },
+    {
+      "cita": {
+        "hora": "17:00",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Oficial de Inteligencia Artificial",
+      "plazo": null,
+      "total": 1,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 1,
+      "correo": "oficial.ia@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Andrea Talavera Muñoz — Oficial de Inteligencia Artificial (oficial.ia@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:00, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Andrea Talavera Muñoz"
+    },
+    {
+      "cita": {
+        "hora": "17:10",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Jefe de la Unidad de Modernización",
+      "plazo": null,
+      "total": 4,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 4,
+      "correo": "jefe.um@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Carlos Benavente Ríos — Jefe de la Unidad de Modernización (jefe.um@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:10, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Carlos Benavente Ríos"
+    },
+    {
+      "cita": {
+        "hora": "17:20",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Directora Universitaria de Formación Académica",
+      "plazo": null,
+      "total": 7,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 7,
+      "correo": "dir.academico@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Elena Rivera Gamarra — Directora Universitaria de Formación Académica (dir.academico@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:20, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Elena Rivera Gamarra"
+    },
+    {
+      "cita": {
+        "hora": "17:30",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Jefe de la Unidad de Abastecimiento",
+      "plazo": null,
+      "total": 4,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 4,
+      "correo": "jefe.abastecimiento@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Fernando Lazo Cornejo — Jefe de la Unidad de Abastecimiento (jefe.abastecimiento@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:30, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Fernando Lazo Cornejo"
+    },
+    {
+      "cita": {
+        "hora": "17:40",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Coordinadora de la Filial Mollendo",
+      "plazo": null,
+      "total": 2,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 2,
+      "correo": "coord.mollendo@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Karina Cuadros Ojeda — Coordinadora de la Filial Mollendo (coord.mollendo@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:40, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Karina Cuadros Ojeda"
+    },
+    {
+      "cita": {
+        "hora": "17:50",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Oficial de Datos Personales (DPO)",
+      "plazo": null,
+      "total": 4,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 4,
+      "correo": "oficial.datos@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Mariela Quispe Huamaní — Oficial de Datos Personales (DPO) (oficial.datos@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:50, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Mariela Quispe Huamaní"
+    },
+    {
+      "cita": {
+        "hora": "18:00",
+        "fecha": "2026-12-09",
+        "modalidad": "virtual"
+      },
+      "cargo": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+      "plazo": null,
+      "total": 2,
+      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
+      "al_dia": 2,
+      "correo": "jefe.oppm@unsa.example",
+      "estado": "cumplio",
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Rosa Chávez Medina — Jefa de la Oficina de Planeamiento, Presupuesto y Modernización (jefe.oppm@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 18:00, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n",
+      "pendientes": [],
+      "responsable": "Rosa Chávez Medina"
+    }
+  ]
+}

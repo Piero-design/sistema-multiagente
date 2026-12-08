@@ -262,8 +262,23 @@ class G5(_HttpAdapter):
     the shared gateway decides the model)."""
     llm_team = "g5"
     id, group, route = "terceros", 5, "/agentes/terceros"
-    name = "Terceros y DPA"
-    responsibility = "Auditoría de contratos de encargo de tratamiento contra ISO/IEC 27701 y Ley 29733"
+    name = "Gestión Documental y Terceros (DPA)"
+    responsibility = ("Control de la información documentada del PIMS (versiones, vigencias por sede, citaciones) y auditoría "
+                      "de contratos de encargo de tratamiento contra ISO/IEC 27701:2025 y Ley 29733")
+
+    # Gestión documental: one native route (POST pims/documental {accion, entrada}), read-only on Gestitel.
+    DOCUMENTAL = {
+        "vigencias": ("Documentos y contratos DPA vencidos / por vencer (60 días) / al día, por sede, proceso o responsable",
+                      {"sede": "CENTRAL|CAMANA|MOLLENDO|PEDREGAL?", "proceso": "E1..S6?", "responsable": "str?", "situacion": "str?"}),
+        "consultar": ("Ficha de un documento: metadatos, historial de versiones y texto vigente", {"codigo": "str"}),
+        "comparar": ("Diferencias por sección entre dos versiones (por defecto el Alcance LIN.PS4-001)",
+                     {"codigo": "str", "desde": "str?", "hasta": "str?"}),
+        "citaciones": ("Estado de cada responsable (cumplió / a medias / no hizo nada / por vencer) y citación propuesta; "
+                       "generar=true escribe los oficios como archivos (no envía nada)", {"sede": "str?", "fecha": "AAAA-MM-DD?", "generar": "bool?"}),
+        "lista_maestra": ("Lista maestra de documentos (columnas del Anexo II de la DIR.PE2-001)", {}),
+        "cobertura": ("Requisitos de ISO/IEC 27701:2025 con documento vigente como evidencia", {}),
+        "asistente": ("Pregunta en lenguaje natural sobre la base documental (el modelo elige la herramienta)", {"pregunta": "str"}),
+    }
     url_env, default_url, health_path = "AGENT_G5_URL", "http://agent-g5:5678", "/webhook/pims/estado"
 
     # action -> (method, native path, asynchronous job?)
@@ -301,6 +316,7 @@ class G5(_HttpAdapter):
             "subir_documento": ("POST pims/documento (documento institucional para el perfil)",
                                 {"organizacion": "str", "nombre": "str", "texto": "str?", "base64": "str?"}),
         }
+        d.update({a: (f"POST pims/documental · {desc}", inp) for a, (desc, inp) in self.DOCUMENTAL.items()})
         return [{"action": a, "description": desc, "input": inp} for a, (desc, inp) in d.items()]
     # pims/aprobar and pims/perfil/validar (DPO/Legal) are human actions: exposed by the backend with human auth
     # (/api/human/terceros/...), never as model tools. pims/config is not exposed: the gateway manages the model.
@@ -326,6 +342,12 @@ class G5(_HttpAdapter):
 
     async def execute(self, req: ExecutionRequest):
         a, i = req["action"], dict(req.get("input") or {})
+        if a in self.DOCUMENTAL:
+            out = await self._call("POST", "documental", {"accion": a, "entrada": i}, timeout=120)
+            # Only 'asistente' uses the model; the rest are deterministic reads of PostgreSQL. If the gateway did not
+            # choose the tool (mock mode or gateway down) the agent says so in 'motor', and the run is marked simulated.
+            return {"output": out, "native_status": 200,
+                    "simulated": a == "asistente" and out.get("motor") != "gateway"}
         if a not in self.NATIVE:
             raise PermissionError(f"Acción no soportada para G5: {a}")
         method, path, is_job = self.NATIVE[a]

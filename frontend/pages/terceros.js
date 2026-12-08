@@ -461,6 +461,125 @@ async function tabRenovaciones(box) {
   } catch (err) { fail(box, err); }
 }
 
+// ---- Gestión documental (ISO/IEC 27701:2025 §7.5): vigencias por sede, versiones, citaciones y cobertura ----
+const SIT = { vencido: ['bad', 'Vencido'], por_vencer: ['warn', 'Por vencer'], al_dia: ['ok', 'Al día'], obsoleto: ['mute', 'Obsoleto'] };
+const sitTag = (s) => h('span', { class: `tag-${(SIT[s] || ['mute'])[0]}` }, (SIT[s] || [s, s])[1]);
+const EST = { no_hizo_nada: 'No hizo nada', a_medias: 'A medias', por_vencer: 'Por vencer', cumplio: 'Cumplió' };
+const doc = (accion, entrada = {}) => run(accion, entrada).then((r) => r.out);
+// "[-borrado-] {+agregado+}" -> text nodes, <del> and <ins> (no innerHTML)
+const diffNodes = (t) => t.split(/(\[-.*?-\]|\{\+.*?\+\})/).filter(Boolean).map((p) =>
+  p.startsWith('[-') ? h('del', { class: 'd-del' }, p.slice(2, -2)) : p.startsWith('{+') ? h('ins', { class: 'd-ins' }, p.slice(2, -2)) : p);
+
+async function tabDocumental(box) {
+  const vista = h('div');
+  const sede = h('select', {}, ...[['', 'Todas las sedes'], ['CENTRAL', 'Sede central'], ['CAMANA', 'Filial Camaná'],
+    ['MOLLENDO', 'Filial Mollendo'], ['PEDREGAL', 'Filial El Pedregal']].map(([v, t]) => h('option', { value: v }, t)));
+  const sub = [['Vigencias', vVigencias], ['Comparar versiones', vComparar], ['Citaciones', vCitaciones],
+    ['Lista maestra', vLista], ['Cobertura ISO', vCobertura], ['Preguntar', vPreguntar]];
+  let actual = sub[0][0];
+  const botones = h('div', { class: 'exp-tabs row' });
+  const pintar = () => {
+    botones.replaceChildren(...sub.map(([t]) => h('button', { class: t === actual ? '' : 'ghost', onclick: () => { actual = t; pintar(); } }, t)));
+    busy(vista, 'Consultando la base documental…');
+    sub.find(([t]) => t === actual)[1](vista, sede.value || null).catch((err) => fail(vista, err));
+  };
+  sede.addEventListener('change', pintar);
+  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
+    h('h2', {}, 'Gestión documental del PIMS'), field('Sede', sede)),
+    h('p', { class: 'small mute' }, 'Lista maestra, versiones y vencimientos de la información documentada (ISO/IEC 27701:2025 §7.5) y de los contratos DPA. Revisión: máx. 24 meses (Directiva 008-2026-UM-OPPM/UNSA §7.6); Política y Alcance, 12 meses. «Por vencer» = 60 días. Datos sintéticos.'),
+    botones), vista);
+  pintar();
+}
+
+async function vVigencias(box, sede) {
+  const o = await doc('vigencias', { sede });
+  const r = o.resumen;
+  const cols = [['tipo', 'Tipo'], ['codigo', 'Código'], ['nombre', 'Nombre'], ['sede', 'Sede'], ['vence', 'Vence'], ['dias', 'Días'], ['situacion', 'Situación'], ['en_tramite', 'En trámite'], ['responsable', 'Responsable']];
+  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
+    h('h3', {}, `Vencidos ${r.vencido} · Por vencer ${r.por_vencer} · Al día ${r.al_dia}`),
+    h('button', { class: 'ghost', onclick: () => dlCSV(`vigencias_${sede || 'todas'}.csv`, o.items, cols) }, 'Descargar (.csv)')),
+    table(['Sede', 'Vencidos', 'Por vencer', 'Al día'], Object.entries(o.por_sede).map(([s, x]) => [s, x.vencido, x.por_vencer, x.al_dia])),
+    table(['Código', 'Nombre', 'Sede', 'Vence', 'Situación', 'Responsable'], o.items.filter((x) => x.situacion !== 'al_dia').map((x) => [
+      h('span', {}, x.codigo, h('br'), h('span', { class: 'small mute' }, x.tipo === 'documento' ? `v${x.version}` : 'contrato DPA')),
+      x.nombre, x.sede, `${x.vence} (${x.dias} d)`, h('span', {}, sitTag(x.situacion), x.en_tramite ? h('span', { class: 'small mute' }, ' · revisión en trámite') : null),
+      h('span', {}, x.responsable, h('br'), h('span', { class: 'small mute' }, x.responsable_cargo || ''))])),
+    h('p', { class: 'small mute' }, o.regla)));
+}
+
+async function vComparar(box) {
+  const codigo = h('input', { value: 'LIN.PS4-001' }), desde = h('input', { value: '2.00', style: 'width:80px' }), hasta = h('input', { value: '3.10', style: 'width:80px' });
+  const out = h('div');
+  const go = async () => {
+    busy(out, 'Comparando…');
+    try {
+      const o = await doc('comparar', { codigo: codigo.value, desde: desde.value, hasta: hasta.value });
+      out.replaceChildren(h('p', { class: 'small mute' }, `Versiones con texto: ${o.versiones_con_texto.join(', ')} · secciones sin cambio: ${o.secciones_sin_cambio}`),
+        table(['Versión', 'Fecha', 'Aprobación', 'Resumen del cambio'], o.control_de_cambios.map((v) => [v.version, v.fecha, v.documento_aprobacion || 'en revisión', v.resumen])),
+        ...o.cambios.map((c) => h('div', { class: 'card', style: 'margin-top:8px' },
+          h('h4', {}, `§${c.seccion} ${c.titulo} — ${c.cambio}${c.similitud !== undefined ? ` (similitud ${Math.round(c.similitud * 100)} %)` : ''}`),
+          c.diferencias ? h('p', { class: 'mdr' }, ...diffNodes(c.diferencias)) : h('p', {}, c.despues || c.antes))));
+    } catch (err) { fail(out, err); }
+  };
+  box.replaceChildren(card(h('div', { class: 'row' }, field('Documento', codigo), field('Desde', desde), field('Hasta', hasta),
+    h('button', { onclick: go }, 'Comparar')), out));
+  go();
+}
+
+async function vCitaciones(box, sede) {
+  const o = await doc('citaciones', { sede });
+  const r = o.resumen;
+  const generar = h('button', { class: 'ghost', onclick: async () => {
+    generar.disabled = true;
+    try { const g = await doc('citaciones', { sede, generar: true }); alert(`Oficios generados (sin enviar):\n${g.archivos.join('\n')}`); }
+    catch (err) { alert(err.message); } finally { generar.disabled = false; }
+  } }, 'Generar oficios (.md)');
+  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
+    h('h3', {}, `Citaciones para el ${o.dia_citacion}: ${r.no_hizo_nada} presenciales · ${r.a_medias} recordatorios · ${r.por_vencer} avisos · ${r.cumplio} reconocimientos`), generar),
+    table(['Hora', 'Responsable', 'Estado', 'Pendientes', 'Acción / plazo'], o.responsables.map((x) => [
+      x.cita.hora, h('span', {}, x.responsable, h('br'), h('span', { class: 'small mute' }, x.cargo || '')), EST[x.estado],
+      x.pendientes.map((p) => `${p.codigo} (${p.situacion}${p.en_tramite ? ', en trámite' : ''})`).join(', ') || '—',
+      h('span', {}, x.accion, x.plazo ? h('span', { class: 'small mute' }, ` Plazo: ${x.plazo}`) : null),
+      h('button', { class: 'ghost', onclick: () => dlMD(`citacion_${x.correo.split('@')[0]}.md`, x.oficio) }, 'Oficio')])),
+    h('p', { class: 'small mute' }, `${o.regla} ${o.envio}`)));
+}
+
+async function vLista(box) {
+  const o = await doc('lista_maestra');
+  const cols = [['tipo', 'Tipo'], ['codigo', 'Código'], ['version', 'Versión'], ['unidad_organizacion', 'Unidad de organización'], ['documento_aprobacion', 'Documento de aprobación'],
+    ['fecha_aprobacion', 'Fecha de aprobación'], ['documento_modificacion', 'Documento de modificación'], ['fecha_modificacion', 'Fecha de modificación'], ['documento_baja', 'Documento de baja'],
+    ['nombre', 'Nombre'], ['proceso_codigo', 'Proceso'], ['sede', 'Sede'], ['clasificacion', 'Clasificación'], ['fecha_proxima_revision', 'Próxima revisión'], ['responsable', 'Responsable']];
+  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, `Lista maestra (${o.total} documentos, columnas del Anexo II de la DIR.PE2-001)`),
+    h('button', { class: 'ghost', onclick: () => dlCSV('lista_maestra_pims.csv', o.documentos, cols) }, 'Descargar (.csv)')),
+    table(['Código', 'Nombre', 'Versión', 'Aprobación', 'Modificación', 'Próxima revisión'], o.documentos.map((d) => [d.codigo, d.nombre, d.version,
+      `${d.documento_aprobacion || '—'} (${d.fecha_aprobacion || ''})`, d.documento_modificacion ? `${d.documento_modificacion} (${d.fecha_modificacion})` : '—',
+      h('span', {}, `${d.fecha_proxima_revision} `, sitTag(d.situacion))]))));
+}
+
+async function vCobertura(box) {
+  const o = await doc('cobertura');
+  const r = o.resumen;
+  box.replaceChildren(card(h('h3', {}, `Cubiertos ${r.cubierto} · Con evidencia vencida ${r.evidencia_vencida} · Sin evidencia ${r.sin_evidencia}`),
+    table(['Requisito', 'Nombre', 'Estado', 'Documentos'], o.requisitos.map((x) => [x.requisito, x.nombre, x.estado.replace('_', ' '),
+      x.documentos.map((d) => `${d.codigo} (${d.situacion})`).join(', ') || '—']))));
+}
+
+async function vPreguntar(box) {
+  const q = h('input', { placeholder: '¿Qué documentos de la filial Camaná están vencidos?', style: 'width:100%' });
+  const out = h('div');
+  const go = async () => {
+    if (!q.value.trim()) return;
+    busy(out, 'El agente está consultando…');
+    try {
+      const o = await doc('asistente', { pregunta: q.value });
+      out.replaceChildren(h('div', { class: 'chat-msg ia' }, h('p', {}, o.respuesta),
+        h('p', { class: 'small mute' }, `Herramienta: ${o.herramienta} ${JSON.stringify(o.argumentos)} · motor: ${o.motor}${o.nota ? ' · ' + o.nota : ''}`)));
+    } catch (err) { fail(out, err); }
+  };
+  q.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+  box.replaceChildren(card(h('div', { class: 'row' }, q, h('button', { onclick: go }, 'Preguntar')),
+    h('p', { class: 'small mute' }, 'Ejemplos: «¿Qué cambió en el alcance entre la versión 2.00 y la 3.10?», «¿A quién hay que citar mañana?», «¿Qué requisitos de la ISO no tienen evidencia vigente?»'), out));
+}
+
 async function tabChat(box, orgs) {
   const { out } = await run('registro', {}).catch(() => ({ out: { registros: [] } }));
   const regs = out.registros || [];
@@ -516,6 +635,9 @@ const ESTILO = `.mdr{margin:8px 0;line-height:1.55}.mdr h2,.mdr h3{font-size:16p
 .chat-log{max-height:460px;overflow:auto;margin-bottom:10px;display:grid;gap:8px}
 .chat-msg{padding:8px 12px;border-radius:10px;border:1px solid var(--line)}.chat-msg.yo{background:var(--bg);margin-left:15%}
 .chat-msg.ia{border-left:3px solid var(--brand);margin-right:5%}.chat-msg .mdr{margin:4px 0}
+.d-del{color:var(--bad);text-decoration:line-through}.d-ins{color:var(--ok);text-decoration:none;font-weight:600}
+.tag-bad,.tag-warn,.tag-ok,.tag-mute{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;border:1px solid}
+.tag-bad{color:var(--bad)}.tag-warn{color:#b26b00}.tag-ok{color:var(--ok)}.tag-mute{color:#888}
 @media (max-width:900px){.desglose{grid-template-columns:1fr}}`;
 
 export async function tercerosPage(root) {
@@ -523,7 +645,7 @@ export async function tercerosPage(root) {
   const cfg = AGENTS.terceros;
   const detail = await api.agents().then((l) => l.find((a) => a.group === cfg.group));
   root.append(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', {}, `G${cfg.group} · ${cfg.title} (Agente 7)`), badge(detail.status)),
-    h('p', { class: 'sub' }, 'Audita contratos de encargo de tratamiento (DPA) contra ISO/IEC 27701:2025 y la Ley 29733. El modelo califica los 26 controles; el puntaje y el dictamen los calcula el código. Las aprobaciones DPO → Legal y la validación del perfil se hacen en «Revisión humana».'));
+    h('p', { class: 'sub' }, 'Controla la información documentada del PIMS (versiones, vigencias por sede y citaciones a responsables). Audita contratos de encargo de tratamiento (DPA) contra ISO/IEC 27701:2025 y la Ley 29733. El modelo califica los 26 controles; el puntaje y el dictamen los calcula el código. Las aprobaciones DPO → Legal y la validación del perfil se hacen en «Revisión humana».'));
   if (detail.reason) root.append(alertBox(detail.status === 'caido' ? 'bad' : 'warn', detail.reason));
 
   // The tabs show at once; the organizations load in the background (the tabs that need them wait for them).
@@ -532,7 +654,7 @@ export async function tercerosPage(root) {
   let orgsP = loadOrgs();
   const conOrgs = (fn) => async (b) => { busy(b, 'Cargando organizaciones…'); await orgsP; return fn(b); };
 
-  const TABS = [['Auditar', conOrgs((b) => tabAuditar(b, orgs))], ['Expedientes', conOrgs((b) => tabExpedientes(b, orgs))],
+  const TABS = [['Gestión documental', (b) => tabDocumental(b)], ['Auditar', conOrgs((b) => tabAuditar(b, orgs))], ['Expedientes', conOrgs((b) => tabExpedientes(b, orgs))],
     ['Organización y perfil', conOrgs((b) => tabOrganizacion(b, orgs, async () => { orgsP = loadOrgs(); await orgsP; }))],
     ['Renovaciones', (b) => tabRenovaciones(b)], ['Chat', conOrgs((b) => tabChat(b, orgs))], ['Historial', (b) => tabHistorial(b, detail.id)]];
   const pedida = new URLSearchParams(location.search).get('tab');          // e.g. /agentes/terceros?tab=Expedientes

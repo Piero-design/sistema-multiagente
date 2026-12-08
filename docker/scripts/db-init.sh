@@ -43,8 +43,10 @@ if [ "${G5_BD_EXTENSION:-false}" = "true" ] && [ -f /g5bd/agente7_terceros_dpa.s
   echo "[db-init] Group 5 extension + roles (agents/Agente_terceros_dpa-Grupo5/bd) — G5_BD_EXTENSION=true"
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -f /g5bd/agente7_terceros_dpa.sql
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v clave_agente7="$AGENTE7_DB_PASSWORD" -v clave_lectura="$AGENTE7_RO_PASSWORD" -f /g5bd/roles_agente7.sql
-else
-  echo "[db-init] Group 5: read-only role agente_g5_lectura (no tables are created)"
+fi
+# The read-only login the G5 container uses (G5_DB_USER) exists in both modes.
+if true; then
+  echo "[db-init] Group 5: read-only role agente_g5_lectura"
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}" <<'SQL'
 SELECT format('CREATE ROLE agente_g5_lectura LOGIN PASSWORD %L', :'pw')
  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'agente_g5_lectura') \gexec
@@ -68,6 +70,14 @@ if [ "${G3_SEED_DATA:-true}" = "true" ] && [ -f /g3bd/datos_g3_unsa_2024_2026.sq
   echo "[db-init] Group 3: synthetic data 2024-2026"
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -f /g3bd/datos_g3_unsa_2024_2026.sql
 fi
+
+# Shared synthetic data of the Grupo B (issue #5): one idempotent script per group, run in file-name order
+# (g5_00, g5_01, g5_02, g6_..., ...). A group's script must skip itself if what it needs is not installed.
+for f in /database/seeds/*.sql; do
+  [ -e "$f" ] || continue
+  echo "[db-init] seed $f"
+  psql -v ON_ERROR_STOP=1 -q -f "$f"
+done
 
 if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"
