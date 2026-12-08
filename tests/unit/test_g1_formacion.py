@@ -112,3 +112,13 @@ def test_proxy_returns_clean_404_and_502():
 def test_proxy_is_outside_the_orchestration_layer():
     src = Path(formacion_ui.__file__).read_text(encoding="utf-8")
     assert "backend.orchestrator" not in src and "adapters" not in src.split('"""', 2)[2]
+
+
+def test_migration_005_writes_demo_only_through_range_checked_functions():
+    sql = (ROOT / "database/migrations/005_g1_training_demo.sql").read_text(encoding="utf-8")
+    code = "\n".join(line.split("--", 1)[0] for line in sql.splitlines())
+    assert "CREATE TABLE demo." not in code and "ALTER TABLE demo." not in code and "DELETE FROM demo." not in code
+    assert "lo := 1001; hi := 1999" in code and "lo := 1000001; hi := 1999999" in code
+    # agente_g1 solo puede ejecutar el backfill y el trigger, nunca las funciones de escritura fila a fila
+    assert "GRANT EXECUTE ON FUNCTION formacion_g1.g1_publicar_en_demo(), formacion_g1.g1_trg_publicar() TO agente_g1" in code
+    assert "GRANT INSERT" not in code.split("TO g1_publicador")[-1]

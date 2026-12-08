@@ -3,7 +3,10 @@
 1. DB_ENGINE=postgres: wait until PostgreSQL accepts the agente_g1 login.
 2. init_schema() (idempotent in both engines).
 3. Seed with the agent's own init_db.py only when `usuarios` is empty (keeps data across restarts).
-4. Index knowledge_base/ into ChromaDB (local ONNX embeddings: 0 LLM tokens) only when a collection is empty.
+4. Publish the training history 2024–2026 into the shared schema demo (core_training*, migration 005):
+   idempotent backfill; afterwards database triggers keep it in sync. With G1_TRAINING_SOURCE=demo the analytics
+   read demo, so the start-up checks that demo reproduces the agent's own tables row for row.
+5. Index knowledge_base/ into ChromaDB (local ONNX embeddings: 0 LLM tokens) only when a collection is empty.
 """
 from __future__ import annotations
 
@@ -40,6 +43,45 @@ def wait_for_postgres(timeout: int = 120) -> None:
             time.sleep(2)
 
 
+# The views read demo; the agent writes its own tables. Same rows on both sides = demo is a faithful copy.
+_PARITY = {
+    "usuarios": "SELECT count(*) AS n FROM usuarios",
+    "formacion_usuario": "SELECT count(*) AS n FROM formacion_usuario",
+    "respuestas_formulario": "SELECT count(*) AS n FROM respuestas_formulario",
+}
+
+
+def publish_training_to_demo() -> None:
+    from config import G1_TRAINING_SOURCE
+    from db import get_db_connection
+
+    with get_db_connection() as conn:
+        has_fn = conn.execute("SELECT to_regproc('formacion_g1.g1_publicar_en_demo') IS NOT NULL AS ok").fetchone()["ok"]
+        if not has_fn:
+            if G1_TRAINING_SOURCE == "demo":
+                raise SystemExit("[g1-bootstrap] G1_TRAINING_SOURCE=demo but migration 005_g1_training_demo.sql "
+                                 "is not applied (run db-init)")
+            log("migration 005 not applied: training history stays only in formacion_g1")
+            return
+        t0 = time.time()
+        res = conn.execute("SELECT formacion_g1.g1_publicar_en_demo() AS r").fetchone()["r"]
+        conn.commit()
+        log(f"training 2024-2026 published to demo.core_training* in {time.time() - t0:.1f}s: {res}")
+        mismatch = []
+        for tabla, q in _PARITY.items():
+            own = conn.execute(q).fetchone()["n"]
+            shared = conn.execute(q.replace(f"FROM {tabla}", f"FROM v_demo_{tabla}")).fetchone()["n"]
+            if own != shared:
+                mismatch.append(f"{tabla}: own={own} demo={shared}")
+    if mismatch:
+        msg = "demo differs from the agent's tables: " + "; ".join(mismatch)
+        if G1_TRAINING_SOURCE == "demo":
+            raise SystemExit(f"[g1-bootstrap] {msg}")
+        log(f"WARNING: {msg}")
+    else:
+        log(f"demo parity OK; analytics read from: {G1_TRAINING_SOURCE}")
+
+
 def main() -> None:
     from config import DB_ENGINE
 
@@ -59,6 +101,9 @@ def main() -> None:
         log(f"database already seeded ({users} users): seed skipped")
         if dictamenes == 0:
             log("WARNING: evaluaciones_control is empty (dashboards will need an on-demand AI diagnosis)")
+
+    if DB_ENGINE == "postgres":
+        publish_training_to_demo()
 
     from rag import CHROMA_DISPONIBLE, col_normas_iso, col_politicas_negocio
     log(f"RAG engine: {'chromadb' if CHROMA_DISPONIBLE else 'sqlite_fallback'}")
