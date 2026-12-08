@@ -89,13 +89,6 @@ if [ -f /g7bd/rol_lectura_g7.sql ]; then
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}" -f /g7bd/rol_lectura_g7.sql
 fi
 
-# Synthetic history per group (one idempotent script each, see database/seeds/README.md). Run as the superuser, after the roles.
-for f in /database/seeds/*.sql; do
-  [ -e "$f" ] || continue
-  echo "[db-init] seed $f"
-  psql -v ON_ERROR_STOP=1 -q -f "$f"
-done
-
 if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"
   psql -v ON_ERROR_STOP=1 -q -f /database/seed_demo.sql
