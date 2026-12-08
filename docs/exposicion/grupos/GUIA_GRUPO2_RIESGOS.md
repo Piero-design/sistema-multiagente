@@ -23,7 +23,7 @@ Pregunta → Express (control de alcance) → Chat Trigger → agente → (a) sk
 Entrada: "Evalúa los riesgos de privacidad de un sistema de matrícula en línea que almacena DNI y correos de estudiantes." Salida obtenida en la prueba real: evaluación estructurada (contexto, activos, partes interesadas, rol de responsable) apoyada en las cláusulas 6.1.2 y 6.1.3. Pregunta de control: «¿qué exige la norma para la evaluación de riesgos?» → cita la cláusula 6.1.2 (páginas 13–14) recuperada de Qdrant. Una pregunta fuera de tema («receta de pizza») es rechazada por el propio agente (`OUT_OF_SCOPE`).
 
 ## 9. Original frente a integrada
-La UI React original se conserva en su carpeta. La integrada solo invoca el chat; PDF/DOCX, subidas y diagramas siguen en la original.
+La UI React original se conserva en su carpeta. Sus funciones están en `/agentes/riesgos` con el diseño común de la plataforma: asistente con memoria por conversación, respuestas en Markdown, diagramas Mermaid (SVG/PNG), exportación PDF/Word con los generadores del agente, herramientas y metodología de 7 etapas. Cada consulta pasa por el orquestador y queda en el historial. Las subidas de archivos siguen solo en la original.
 
 ## 10. Conexión al gateway LLM — qué es integración y qué es original
 El original está atado a **Gemini** (chat y embeddings). La integración genera, **solo al desplegar**, copias de los workflows con nodos compatibles con OpenAI apuntando al gateway (detalle en `docs/integration/MODIFICACIONES_A_AGENTES.md`). Los JSON originales no se tocan. La visión de Gemini queda desactivada porque evitaría el gateway.
