@@ -30,7 +30,7 @@ Lo que no esté: `NO INDICADO`. No inventes fechas, horas ni cantidades.
 7. **¿Entorno digital?** Sí/No. Si es sí, anticipa la notificación adicional al CNSD (art. 34.5).
 8. **Prioridad** P1–P4 con la tabla de `knowledge/taxonomia-incidentes.md` (sección 4).
 9. **Acciones inmediatas sugeridas** (máx. 5), orientadas a **contener sin destruir evidencia** (ej. aislar el equipo de la red, no apagarlo ni formatearlo; pedir al destinatario que elimine el correo y lo confirme por escrito; bloquear la cuenta).
-10. **Entregar** con `plantilla-ficha.md` (en esta carpeta) en `salidas/<ID>/01-ficha-incidente.md`.
+10. **Entregar** con `plantilla-ficha.md` (en esta carpeta) en `salidas/<ID>/01-ficha-incidente.md`. Completa **todos** los campos de la plantilla: metadatos (código = código base de `knowledge/codigos-documentos.md` + `-` + ID, versión 0.1, fecha actual, creado por «Agente de incidentes (borrador)», aprobado por «Pendiente»), historial, secciones 1, 2, 4 y 5 (cópialas de la plantilla; solo sustituye los `{{ }}`) y el contenido en la sección 3 sin quitar ningún campo. Nombre de la organización y cargos, del contexto; lo que no esté, `NO INDICADO` o `[VERIFICAR]`. El tiempo de retención no se inventa. La línea de tiempo, la decisión de triaje y los demás campos de la ficha van como subsecciones 3.1 en adelante.
 
 ## Reglas
 - Distingue **hecho** (lo reportado), **inferencia** (lo que deduces, márcala) y **NO INDICADO**.

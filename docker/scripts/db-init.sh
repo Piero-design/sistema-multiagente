@@ -43,6 +43,12 @@ if [ -f /database/roles/01_g1_formacion.sql ]; then
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}" -f /database/roles/01_g1_formacion.sql
 fi
 
+# Group 8 (incidents): its historical-metrics connector logs in as agente_g8 (SELECT only, see 00_agent_roles.sql).
+psql -v ON_ERROR_STOP=1 -q -v pw="${AGENTE_G8_DB_PASSWORD:-agente_g8_dev_pw}" <<'SQL'
+SELECT format('ALTER ROLE agente_g8 LOGIN PASSWORD %L', :'pw') \gexec
+ALTER ROLE agente_g8 SET default_transaction_read_only = on;
+SQL
+
 # Group 5 (Gestión Documental + Terceros/DPA, issue #9). Tables of migration 007 (documents) always exist; the group's
 # terceros/DPA extension (6 tables, views, 2 functions, g5_contract_control, users agente7/dpo/legal) and the write role
 # agente7 that n8n uses are on by default (G5_BD_EXTENSION=true). 05_g5_documental.sql creates the read-only login
@@ -82,6 +88,13 @@ if [ -f /g7bd/rol_lectura_g7.sql ]; then
   echo "[db-init] Group 7: read-only role agente_g7"
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}" -f /g7bd/rol_lectura_g7.sql
 fi
+
+# Synthetic history per group (one idempotent script each, see database/seeds/README.md). Run as the superuser, after the roles.
+for f in /database/seeds/*.sql; do
+  [ -e "$f" ] || continue
+  echo "[db-init] seed $f"
+  psql -v ON_ERROR_STOP=1 -q -f "$f"
+done
 
 if [ -f /database/seed_demo.sql ]; then
   echo "[db-init] labeled demo seed"

@@ -2,13 +2,13 @@ import { auditoriaPage } from './pages/auditoria.js?v=20261208g4b';
 import { h } from './components/ui.js';
 import { api } from './services/api.js';
 import { ORDER } from './services/agents-config.js';
-import { dashboard } from './pages/dashboard.js?v=20261104f';
+import { dashboard } from './pages/dashboard.js?v=20261104i';
 import { agentPage } from './pages/agent.js';
 import { tercerosPage } from './pages/terceros.js';
-import { actividad, configuracion } from './pages/system.js?v=20261104f';
+import { actividad, configuracion } from './pages/system.js?v=20261104i';
 import { revision } from './pages/revision.js';
 import { dsarPage } from './pages/dsar.js';
-import { controlesPage } from './pages/controles.js';
+import { controlesPage } from './pages/controles.js?v=20261104i';
 import { formacionPage } from './pages/formacion.js';
 import { riesgosPage } from './pages/riesgos.js';
 

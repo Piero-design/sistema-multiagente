@@ -93,6 +93,8 @@ textarea.field { min-height: 230px; resize: vertical; line-height: 1.55; }
 .btn.danger { color: var(--bad); }
 .btn.sm { padding: 5px 11px; font-size: 13px; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
+a.btn { display: inline-block; text-decoration: none; color: inherit; line-height: 1.3; }
+a.btn.primary { color: var(--acc-ink); }
 .link { background: none; border: 0; color: var(--acc); font-size: 12.5px; font-weight: 600; padding: 0; margin-left: 6px; }
 .actions { display: flex; gap: 12px; align-items: center; margin-top: 20px; flex-wrap: wrap; }
 .actions .grow { flex: 1; min-width: 120px; }

@@ -62,6 +62,17 @@ def _cut(v, n: int = 170) -> str:
     return t if len(t) <= n else t[: n - 1] + "…"
 
 
+def _severidad_g8(exp: dict) -> str:
+    """G8 keeps the severity inside its markdown dossier (ENISA: SE = DPC x EI + CB); read the level and the score from there."""
+    docs = (exp or {}).get("docs") or {}
+    txt = next((v for k, v in docs.items() if "severidad" in k and isinstance(v, str)), "")
+    nivel = re.search(r"(?i)nivel de severidad[^:\n]*:\**\s*\**([^\n*]+)", txt)
+    se = re.search(r"mathbf\{([\d.,]+)\}", txt)
+    if not nivel:
+        return "no determinada"
+    return f"{nivel.group(1).strip()}" + (f" (SE = {se.group(1)})" if se else "")
+
+
 def _describe(agent: str, action: str, p: dict) -> tuple[str, str]:
     """What the agent is about to do and what it is given (field names / short excerpts; never raw data values)."""
     org = p.get("organizacion", "")
@@ -84,6 +95,12 @@ def _describe(agent: str, action: str, p: dict) -> tuple[str, str]:
     if (agent, action) == ("controles", "ejecutar"):
         n = len(p.get("evidencias") or [])
         return "Genera la declaración de aplicabilidad (SoA)", f"Rol {(p.get('perfil') or {}).get('rol', '—')} · {n} evidencias recibidas" if n else f"Rol {(p.get('perfil') or {}).get('rol', '—')} · sin evidencias enviadas (usa las suyas)"
+    if (agent, action) == ("terceros", "auditar"):
+        return "Audita el contrato del encargado (26 controles de la ISO/IEC 27701)", _cut(p.get("contrato_texto"), 120)
+    if (agent, action) == ("incidentes", "expediente"):
+        return "Entrega el expediente del incidente (severidad, plazo de 48 h y borradores)", f"Incidente {p.get('id', '')}"
+    if (agent, action) == ("dsar", "dsar_crear_caso"):
+        return "Registra la solicitud de acceso del titular afectado", f"Titular {p.get('principal_id')} · derecho: {', '.join(p.get('request_types') or [])}"
     if (agent, action) == ("terceros", "registro"):
         return "Busca sus expedientes de auditoría de contratos", f"Organización {org}"
     if (agent, action) == ("dsar", "dsar_handoffs"):
@@ -117,6 +134,14 @@ def _produce(agent: str, action: str, out) -> tuple[str, list[str]]:
         if (agent, action) == ("controles", "ejecutar"):
             r = (o.get("datos") or {}).get("resumen") or {}
             return f"SoA con {r.get('implementados', 0)} controles implementados y {r.get('parciales', 0)} parciales (de {r.get('controles_en_soa', '?')})", []
+        if (agent, action) == ("terceros", "auditar"):
+            ex = o.get("expediente") or {}
+            r = ex.get("resultado") or {}
+            return f"{len(r.get('controles') or [])} controles evaluados · aprobación: {(r.get('aprobacion') or {}).get('estado', '—')}", []
+        if (agent, action) == ("incidentes", "expediente"):
+            return f"Severidad {_severidad_g8(o)} · {len(o.get('files') or [])} documentos · plazo {_cut(o.get('limite'), 40)}", []
+        if (agent, action) == ("dsar", "dsar_crear_caso"):
+            return f"Caso {o.get('case_id')} en estado {o.get('status')}", []
         if (agent, action) == ("terceros", "registro"):
             return f"{len(o.get('registros') or [])} expedientes encontrados", []
         if (agent, action) == ("dsar", "dsar_handoffs"):
@@ -161,6 +186,12 @@ def _note(steps: list, agent: str, action: str, titulo: str, lee: str, produce: 
 
 # What each flow will do, so the page can show the steps that have not started yet.
 PLANS = {
+    "caso_integral": [("inventario", "Lee qué se sabe del sistema afectado"), ("incidentes", "Analiza el incidente"), ("terceros", "Audita el contrato del proveedor"),
+                      ("incidentes", "Entrega el expediente"), ("formacion", "Propone capacitaciones"), ("riesgos", "Reevalúa el riesgo del sistema"),
+                      ("controles", "Genera la SoA de partida"), ("controles", "Genera la SoA con las evidencias del caso"),
+                      ("dsar", "Registra la solicitud de un titular"), ("dsar", "Espera la decisión de una persona"), ("dsar", "Entrega los handoffs"),
+                      ("auditoria", "Evalúa el sobre de evidencia"), ("inventario", "Verifica el sobre de inventario"), ("inventario", "Exporta el inventario"),
+                      ("auditoria", "Audita el paquete de evidencia del caso")],
     "incidente_a_formacion": [("incidentes", "Analiza el incidente"), ("formacion", "Propone capacitaciones con las lecciones")],
     "terceros_a_controles": [("terceros", "Busca su último expediente"), ("terceros", "Entrega el detalle de sus 26 controles"),
                              ("controles", "Genera la SoA de partida"), ("controles", "Genera la SoA con las evidencias de G5")],
@@ -392,5 +423,140 @@ async def inventario_a_riesgos(rid: str, p: dict, steps: list) -> dict:
             "nota": "Evaluación propuesta por G2 a partir de nombres de campos y contexto declarado: la valida una persona. No se enviaron valores de datos."}
 
 
-FLOWS = {"inventario_a_riesgos": inventario_a_riesgos, "inventario_a_auditoria": inventario_a_auditoria, "dsar_handoffs": dsar_handoffs, "terceros_a_controles": terceros_a_controles,
+# ---------------------------------------------------------------- the 8 agents in one realistic case
+CONTRATO_DEMO = (
+    "CONTRATO DE ENCARGO DE TRATAMIENTO DE DATOS PERSONALES entre la Universidad Nacional de San Agustin (Responsable) y NubeAcademica SAC (Encargado). "
+    "Cláusula 5. Subencargados: El Encargado divulgará por escrito la lista de subencargados y sus países de tratamiento antes de la firma, solo contratará "
+    "subencargados con autorización previa del Responsable, les impondrá por contrato las mismas obligaciones de este DPA y avisará de cualquier cambio con "
+    "30 días de anticipación, pudiendo el Responsable objetar. Cláusula 8. Gestión de incidentes: El Encargado mantendrá un plan formal de gestión de "
+    "incidentes de seguridad con roles, procedimiento de detección, contención y escalamiento, y probado anualmente. Cláusula 9. Notificación de brechas: "
+    "El Encargado notificará al Responsable todo incidente que afecte datos personales en un máximo de 24 horas desde su conocimiento, indicando naturaleza, "
+    "categorías y volumen de datos y titulares, consecuencias probables y medidas adoptadas. Cláusula 3. El tratamiento se hará únicamente según "
+    "instrucciones documentadas del Responsable. Cláusula 12. Al terminar el contrato el Encargado devolverá o eliminará los datos en 30 días con "
+    "certificado de eliminación. Vigencia: 1 de enero de 2026 a 31 de diciembre de 2027.")
+
+
+async def _wait_decision(case_id: str, steps: list, minutes: int) -> str:
+    """Pauses the flow until a PERSON verifies the identity and decides the case in /revision. The platform never decides."""
+    adapter = orch.get_adapter("dsar")
+    st = steps.begin({"agent": "dsar", "action": "esperar_decision", "execution_id": None, "status": "running",
+                      "titulo": "Espera a que una persona (DPO) verifique la identidad y decida el caso",
+                      "lee": f"Caso {case_id}: identidad pendiente. Ninguna decisión la toma el sistema.",
+                      "accion_humana": {"texto": "Entra a «Revisión humana» como DPO, pulsa «Verificar identidad» y luego «Aprobar» en el caso indicado.",
+                                        "ruta": "/revision"},
+                      "prep": "El orquestador pausa el flujo: la decisión sobre un derecho de un titular es siempre humana", "inicio": _now()})
+    t0 = asyncio.get_event_loop().time()
+    last = ""
+    while asyncio.get_event_loop().time() - t0 < minutes * 60:
+        try:
+            s = await adapter._call("dsar_estado", {"case_id": case_id})
+            status = str((s[0] if isinstance(s, list) else s).get("status", ""))
+        except Exception as e:  # noqa: BLE001
+            status = f"error: {type(e).__name__}"
+        if status != last:
+            last = status
+            steps.finish(st, actividad_final=[*(st.get("actividad_final") or []), f"Estado del caso: {status}"])
+        if status in ("APPROVED", "REJECTED"):
+            steps.finish(st, status="succeeded", segundos=round(asyncio.get_event_loop().time() - t0, 1),
+                         produce=f"Decisión humana registrada: {status}")
+            return status
+        await asyncio.sleep(5)
+    steps.finish(st, status="pendiente", segundos=round(asyncio.get_event_loop().time() - t0, 1),
+                 produce=f"Nadie decidió en {minutes} min: el caso sigue pendiente. Se continúa sin los handoffs.")
+    return "PENDIENTE"
+
+
+async def caso_integral(rid: str, p: dict, steps: list) -> dict:
+    org = p.get("organizacion", "UNSA-DEMO")
+    # 1 · G6: what is inventoried about the affected system
+    inv = (await _step("inventario", "consultar_inventario", {"organizacion": org}, steps)).get("data") or {}
+    activos = inv.get("activos") or []
+    if not activos:
+        raise ValueError("El inventario está vacío: carga los datos de ejemplo de G6 primero (scripts/seed_demo_data.py).")
+    want = (p.get("sistema") or "SISACAD").lower()
+    pii = lambda a: [c for c in a.get("campos", []) if c.get("es_pii")]  # noqa: E731
+    a = next((x for x in activos if want in str(x.get("sistema", "")).lower()), None) or max(activos, key=lambda x: len(pii(x)))
+    sistema, ctx = a.get("sistema"), a.get("contexto") or {}
+    campos = [c["nombre"] for c in pii(a)]
+    reporte = p.get("reporte") or (f"Un funcionario de la Dirección de Estudios envió por error una hoja de cálculo extraída de {sistema} con DNI y notas de "
+                                   "300 estudiantes a una lista externa de correo operada por el proveedor NubeAcademica SAC.")
+    # 2 · G8 analyses the incident while G5 audits the provider's contract (independent, so in parallel)
+    g8, g5 = await asyncio.gather(
+        _step("incidentes", "analizar", {"reporte": reporte, "contexto": p.get("contexto", "demo/unsa-base")}, steps, wait=900,
+              prep=f"El orquestador toma el sistema afectado del inventario de G6 ({sistema}) y se lo plantea a G8 como incidente"),
+        _step("terceros", "auditar", {"organizacion": "unsa", "contrato_texto": p.get("contrato") or CONTRATO_DEMO}, steps, wait=900,
+              prep="En paralelo, el orquestador pide a G5 auditar el contrato del proveedor que operó la lista externa"),
+        return_exceptions=True)
+    for r in (g8, g5):
+        if isinstance(r, Exception):
+            raise r
+    exp = await _step("incidentes", "expediente", {"id": g8.get("incidente")}, steps)
+    sev = _severidad_g8(exp)
+    texto = str(g8.get("resultado") or "")
+    m = re.search(r"(?is)(lecciones aprendidas.*?)(?=\n#{1,3} |\Z)", texto)
+    lecciones = (m.group(1) if m else texto)[:1500]
+    # 3 · G1 and G2 react to the incident (independent, in parallel)
+    q1 = ("Un incidente reciente dejó estas lecciones aprendidas (solo referencias, sin datos personales):\n"
+          f"{lecciones}\n\nPropón 3 capacitaciones concretas de concientización para el personal, indicando a quién va dirigida cada una.")
+    q2 = (f"Se produjo un incidente en el sistema «{sistema}» de una universidad: un envío por error de datos de estudiantes a una lista externa. "
+          f"Severidad según el agente de incidentes: {sev}. Campos personales del sistema: {', '.join(campos) or 'no clasificados'}. "
+          f"Finalidad declarada: {_declared(ctx, 'finalidad')}. Reevalúa los riesgos de privacidad de este sistema (ISO/IEC 27701, cláusula 6.1.2) "
+          "tras el incidente: 3 riesgos principales con probabilidad, impacto, nivel y tratamiento propuesto.")
+    g1, g2 = await asyncio.gather(
+        _step("formacion", "chat", {"mensaje": q1}, steps, prep="El orquestador extrae las lecciones aprendidas del informe de G8 y se las entrega a G1"),
+        _step("riesgos", "chat", {"message": q2, "sessionId": f"integral-{rid[:8]}"}, steps, wait=900,
+              prep="En paralelo, el orquestador pide a G2 reevaluar el riesgo del sistema afectado con la severidad que calculó G8"),
+        return_exceptions=True)
+    for r in (g1, g2):
+        if isinstance(r, Exception):
+            raise r
+    # 4 · G7: evidence from G5 (the provider's contract) and from G8 (the incident response, still a draft) into the SoA
+    ex5 = g5.get("expediente") or {}
+    ctrls = (ex5.get("resultado") or {}).get("controles") or []
+    evid = [{"control": c["control"], "estado": ESTADO_G5_A_G7[c["estado"]],
+             "descripcion": f"[Agente de Terceros, contrato de NubeAcademica SAC] {c.get('evidencia') or c.get('observacion') or ''}"[:300]}
+            for c in ctrls if c.get("estado") in ESTADO_G5_A_G7]
+    evid += [{"control": "A.5.25", "estado": "parcial", "descripcion": f"[Agente de Incidentes] Evaluación de severidad hecha en el expediente {g8.get('incidente')} ({sev}); pendiente de validación humana"},
+             {"control": "A.5.27", "estado": "parcial", "descripcion": f"[Agente de Incidentes] Lecciones aprendidas redactadas en el expediente {g8.get('incidente')}; sin capacitar todavía"}]
+    base = {"perfil": {"rol": "ambos", "organizacion": "UNSA"}, "riesgos": []}
+    antes = await _step("controles", "ejecutar", {"operacion": "generar_soa", **base, "evidencias": []}, steps)
+    despues = await _step("controles", "ejecutar", {"operacion": "generar_soa", **base, "evidencias": evid}, steps,
+                          prep="El orquestador traduce los resultados de G5 y del expediente de G8 en evidencias para G7 (Cumple → implementado, lo propuesto → parcial)")
+    rows = {f["control"]: f for f in despues["datos"]["soa"]}
+    canon = lambda c: (rows[c].get("controles_canonicos") or [c])[0] if rows[c].get("es_alias") else c  # noqa: E731
+    reflejo = [{"control": e["control"], "registrado_en": canon(e["control"]), "enviado": e["estado"], "en_soa": rows[canon(e["control"])]["estado"]}
+               for e in evid if e["control"] in rows and canon(e["control"]) in rows]
+    # 5 · G3: a student whose data was exposed exercises the right of access → needs a human decision
+    hoy = datetime.now(timezone.utc).date().isoformat()
+    caso = await _step("dsar", "dsar_crear_caso", {"principal_id": p.get("titular", "person-001"), "request_types": ["access"], "policy_id": "PE-LEY29733",
+                                                   "received_at": hoy, "identity_status": "pending", "identity_reference": "",
+                                                   "request_text": f"Mi información pudo haber sido expuesta en el incidente de {sistema}; solicito acceso a mis datos (caso ficticio)."},
+                       steps, prep="Un titular afectado ejerce su derecho de acceso: el orquestador registra la solicitud en G3")
+    case_id = caso.get("case_id")
+    decision = await _wait_decision(case_id, steps, int(p.get("espera_minutos", 30)))
+    handoffs = None
+    if decision in ("APPROVED", "REJECTED"):
+        try:
+            handoffs = await dsar_handoffs(rid, {"case_id": case_id, "organizacion": org}, steps)
+        except ValueError as e:        # a rejected case may have produced no handoffs
+            handoffs = {"case_id": case_id, "handoffs": [], "nota": str(e)}
+    # 6 · G6 exports the inventory and G4 audits one consolidated evidence package of the whole case
+    exp6 = (await _step("inventario", "exportar_evidencia", {"organizacion": org}, steps)).get("data") or {}
+    paquete = {"caso": "Incidente en " + str(sistema), "generado": _now(),
+               "inventario": {"documento": exp6.get("nombre_archivo"), "sha256": exp6.get("sha256"), "sistema": sistema, "campos_personales": campos},
+               "incidente": {"id": g8.get("incidente"), "severidad": sev, "limite_notificacion": exp.get("limite"), "documentos": exp.get("files")},
+               "terceros": {"proveedor": "NubeAcademica SAC", "controles_evaluados": len(ctrls), "aprobacion": (ex5.get("resultado") or {}).get("aprobacion")},
+               "controles": {"evidencias_enviadas": len(evid), "reflejo_en_soa": reflejo},
+               "derechos": {"caso": case_id, "decision": decision, "handoffs": [{"a": h.get("to"), "entrega": h.get("delivery")} for h in (handoffs or {}).get("handoffs", [])]},
+               "nota": "Solo referencias, hashes y estados: ningún valor de datos personales"}
+    aud = await _step("auditoria", "auditar", {"nombre_archivo": f"paquete-caso-{rid[:8]}.json", "contenido": json.dumps(paquete, ensure_ascii=False, indent=2, default=str)},
+                      steps, prep="El orquestador reúne las referencias de los siete agentes en un solo paquete y lo entrega a G4 para su dictamen")
+    return {"sistema": sistema, "incidente": g8.get("incidente"), "severidad": sev, "caso_dsar": case_id, "decision_humana": decision,
+            "proveedor_auditado": "NubeAcademica SAC", "controles_reflejados_en_g7": reflejo,
+            "recomendacion_g1": g1.get("text"), "evaluacion_g2": g2.get("answer") or g2.get("text"),
+            "handoffs": (handoffs or {}).get("handoffs", []), "severidad_propuesta_g4": aud.get("severidad"), "sha256_g4": aud.get("sha256"),
+            "nota": "Todo lo que proponen los agentes lo valida una persona; los datos del caso son ficticios"}
+
+
+FLOWS = {"caso_integral": caso_integral, "inventario_a_riesgos": inventario_a_riesgos, "inventario_a_auditoria": inventario_a_auditoria, "dsar_handoffs": dsar_handoffs, "terceros_a_controles": terceros_a_controles,
          "incidente_a_formacion": incidente_a_formacion}

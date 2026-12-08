@@ -1,0 +1,4 @@
+﻿codigo,fecha,fecha_deteccion,sede,tipo,severidad,estado,datos_personales,titulares_afectados,titulo,responsable
+INC-2026-014,2026-10-02,2026-10-03,UNSA - Sede Central,MA,V,C,true,15532,Ransomware en servidor del Registro Académico,Ing. Marcos Huanca (OUIS - Seguridad de la Información)
+INC-2026-015,2026-10-22,2026-10-22,UNSA - Sede Central,FI,A,C,true,150,Robo de laptop con fichas de apoyo psicopedagógico,Lic. Jorge Mamani (Bienestar Universitario)
+INC-2026-016,2026-11-10,2026-11-10,UNSA - Filial Camaná,FU,M,C,true,361,Correo masivo con destinatarios visibles / lista enviada por error,Mg. Ana Cutipa (Coordinación Filial Camaná)

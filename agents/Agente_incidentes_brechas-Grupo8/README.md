@@ -49,7 +49,7 @@ flowchart LR
 1. Declare los conectores en `config/conectores.json` (copie `config/conectores.ejemplo.json`; ver [config/README.md](config/README.md)). Los secretos van en `.env`, referenciados por nombre.
 2. En la interfaz, pestaña **Autonomía**: *Activar autonomía* (o `AUTONOMIA=1`). Sin activar, las quejas se registran pero no se analizan solas.
 3. Cada queja nueva se analiza de a una (tope `max_por_hora`). La hora de recepción es la toma de conocimiento para el reloj de 48 h.
-4. El agente decide qué consultar con 5 herramientas: `ListarSistemas`, `BuscarConocimiento`, `ConsultarSistema`, `BuscarQuejas` y `ProponerAccion`. Con Claude Code las recibe por un servidor MCP propio (`web/autonomia/mcp.js`); con Gemini y Groq, como funciones.
+4. El agente decide qué consultar con 7 herramientas: `ListarSistemas`, `BuscarConocimiento`, `ConsultarSistema`, `BuscarQuejas`, `ProponerAccion`, `ConsultarHistorico` y `PrepararAlertas` (las dos últimas leen el histórico de la base PostgreSQL compartida; ver `GUIA_INTEGRACION.md`). Con Claude Code las recibe por un servidor MCP propio (`web/autonomia/mcp.js`); con Gemini y Groq, como funciones.
 5. Cada contención (bloquear una cuenta, retirar un enlace…) queda como **acción propuesta** en el expediente. Aprobarla solo deja constancia: la ejecuta el responsable del sistema.
 
 **Límites de seguridad:** acceso solo lectura; las rutas locales no pueden salir del proyecto ni tocar `.env`, `config/` o `.ib-data/`; las APIs se consultan solo en las rutas permitidas de cada sistema, mismo origen y sin redirecciones; el texto de las quejas y de los logs se trata como dato, no como instrucciones; el webhook exige `BUZON_WEBHOOK_TOKEN`.
@@ -95,6 +95,10 @@ Ver [demo/unsa-base/README.md](demo/unsa-base/README.md).
 
 También puedes invocar un skill por separado, por ejemplo: *"¿Esto es una brecha? Se nos perdió una USB con planillas"* o *"Redacta la notificación a la ANPD del incidente INC-20261011-ransomware-sra"*.
 Los resultados quedan en `salidas/<ID-del-incidente>/`.
+
+### Formato del ingeniero (.md y .docx)
+Cada documento sigue la plantilla en blanco del ingeniero (`docs/plantillas-ingeniero/`): carátula con código, versión y aprobación, historial de modificaciones, secciones 1 a 5 (objetivo, referencias, contenido, gestión de registros, validez) y encabezado y pie con la organización y la confidencialidad. Los códigos (`G8-INC-FIC`, `-SEV`, `-ANPD`, `-TIT`, `-CNSD`, `-CIE`, `-INF` + ID del incidente) y los registros están en `knowledge/codigos-documentos.md`.
+Al terminar el análisis, `web/docx-export.js` convierte cada `salidas/<ID>/NN-*.md` en `NN-*.docx` copiando `config/plantillas/Plantilla_en_blanco.docx` (dependencia: `jszip`). La vista del expediente tiene «Descargar .docx» por documento y «Expediente .zip»; por línea de comandos: `node web/docx-export.js salidas/<ID>`. Los expedientes anteriores, sin la estructura, se envuelven con la plantilla del skill al exportar.
 
 ## Estructura del repositorio
 

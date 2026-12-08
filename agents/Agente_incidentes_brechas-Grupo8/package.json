@@ -12,6 +12,8 @@
     "@google/genai": "^2.29.1",
     "groq-sdk": "^1.6.0",
     "imapflow": "^1.0.0",
-    "mailparser": "^3.7.0"
+    "jszip": "^3.10.2",
+    "mailparser": "^3.7.0",
+    "pg": "^8.23.1"
   }
 }

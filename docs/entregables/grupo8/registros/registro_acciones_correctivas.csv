@@ -1,0 +1,4 @@
+﻿codigo,n,tipo_accion,responsable,fecha_compromiso,accion,evidencia
+INC-2026-014,1,C,Ing. Marcos Huanca (OUIS - Seguridad de la Información),2026-10-03,Aislar los servidores afectados de la red,Registro INC-2026-014-A1.pdf
+INC-2026-014,2,E,Ing. Marcos Huanca (OUIS - Seguridad de la Información),2026-10-06,Erradicar el malware y rotar credenciales privilegiadas,Registro INC-2026-014-A2.pdf
+INC-2026-014,3,N,Abg. Carmen Ccori (Oficial de Datos Personales),2026-10-05,Notificar a la ANPD (art. 34 del Reglamento),Registro INC-2026-014-A3.pdf

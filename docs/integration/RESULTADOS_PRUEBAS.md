@@ -102,6 +102,14 @@ Límites: G5 y G6 no tienen receptor de handoffs.
 
 **Sigue solo en la interfaz original de G8:** activar el modo autónomo, subir contextos desde pantalla y cancelar un análisis.
 
+## Caso integral con los 8 agentes (plataforma desplegada, modo `cloud`)
+
+El flujo `caso_integral` se ejecutó dos veces en `https://pims.rvaldiviase.com` con datos ficticios. En ambas pasaron los 8 agentes: G6, G8 y G5 (en paralelo), G1 y G2 (en paralelo), G7 (dos SoA), G3 (caso, espera de decisión humana y handoffs), G4 (sobre de evidencia y paquete final) y G6 (verificación del sobre y exportación). La primera tardó 368 s; el flujo se pausó en G3 y **una persona (la cuenta `dpo`) verificó la identidad y aprobó el caso**; las dos decisiones se hicieron por API en esta prueba, no desde la pantalla de Revisión humana. En la segunda corrida se vio en la web la línea de tiempo, el aviso «Hace falta una persona» y el resultado final.
+
+Defectos que apareció en la primera corrida y se corrigieron: la severidad de G8 salía vacía porque el campo `sev` del expediente viene nulo y el dato está en el texto de su informe (ahora se lee de ahí, tanto «Nivel de severidad» como «Nivel de severidad resultante»); y las evidencias de G8 chocaban con las de G5 en los mismos controles de G7, así que ahora usan controles propios (A.5.25 y A.5.27, ambos «parcial»).
+
+Límites: la prueba automática `test_integral_case_uses_the_eight_agents_and_waits_for_a_real_human_decision` está escrita pero **no se ha ejecutado**. La severidad que se muestra depende de cómo redacte G8 su informe (el formato varía entre corridas). Los textos de G1, G2 y G8 varían en cada ejecución.
+
 ## Pendiente o no verificado
 
 - **Modo `ollama`**: solo `docker compose --profile ollama config`. Ver `docs/installation/OLLAMA_OTRA_PC.md`.

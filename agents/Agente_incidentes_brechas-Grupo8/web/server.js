@@ -8,6 +8,7 @@ const { spawn } = require('child_process');
 const conectores = require('./autonomia/conectores');
 const { crearMotor, depositar } = require('./autonomia/buzon');
 const { rutaSegura, escribirJson } = require('./autonomia/almacen');
+const docx = require('./docx-export');
 
 const ROOT = path.resolve(__dirname, '..');
 const SALIDAS = path.join(ROOT, 'salidas');
@@ -37,11 +38,12 @@ function leerAcciones(id) { try { const l = JSON.parse(read(accionesFile(id))); 
 function expedienteInfo(id) {
   const dir = path.join(SALIDAS, id);
   const files = ls(dir).filter(f => f.isFile() && f.name.endsWith('.md')).map(f => f.name).sort();
+  const exportables = docx.leerCodigos();
   let limite = null, clasif = null, sev = null;
   const inf = path.join(dir, '00-informe.md');
   if (fs.existsSync(inf)) {
     const lines = read(inf).split('\n');
-    const l = lines.find(x => /hora l[ií]mite/i.test(x));
+    const l = lines.find(x => /hora l[ií]mite/i.test(x) && /\d{4}-\d{2}-\d{2}/.test(x));
     const m = l && l.match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
     if (m) limite = `${m[1]}T${m[2]}:00`;
     const cell = re => { const x = lines.find(y => re.test(y)); return x ? (x.split('|')[2] || '').replace(/\*/g, '').trim() : null; };
@@ -49,7 +51,7 @@ function expedienteInfo(id) {
     sev = cell(/^\|\s*Severidad/i);
   }
   const acciones = leerAcciones(id);
-  return { id, files, limite, clasif, sev, accionesPendientes: acciones.filter(a => a.estado === 'pendiente').length, mtime: fs.existsSync(dir) ? fs.statSync(dir).mtimeMs : 0 };
+  return { id, files, docx: files.filter(f => exportables[f]).map(f => f.replace(/\.md$/, '.docx')), limite, clasif, sev, accionesPendientes: acciones.filter(a => a.estado === 'pendiente').length, mtime: fs.existsSync(dir) ? fs.statSync(dir).mtimeMs : 0 };
 }
 
 // ---- startJobClaude: lanza el agente usando Claude Code CLI ----
@@ -225,8 +227,8 @@ async function executeTool(name, input) {
   } catch (e) { return { error: String(e.message || e) }; }
 }
 
-const VERBOS_CONECTOR = { BuscarConocimiento: 'Consultando conocimiento:', ListarSistemas: 'Revisando sistemas disponibles', ConsultarSistema: 'Consultando sistema', BuscarQuejas: 'Buscando quejas relacionadas:', ProponerAccion: 'Proponiendo acción:' };
-const resumenConector = i => [i?.sistema, i?.consulta || i?.patron || i?.ruta || i?.accion || i?.filtro].filter(Boolean).join(' · ').slice(0, 90);
+const VERBOS_CONECTOR = { BuscarConocimiento: 'Consultando conocimiento:', ListarSistemas: 'Revisando sistemas disponibles', ConsultarSistema: 'Consultando sistema', BuscarQuejas: 'Buscando quejas relacionadas:', ProponerAccion: 'Proponiendo acción:', ConsultarHistorico: 'Consultando el histórico:', PrepararAlertas: 'Preparando alertas a responsables' };
+const resumenConector = i => [i?.sistema, i?.metrica, i?.consulta || i?.patron || i?.ruta || i?.accion || i?.filtro].filter(Boolean).join(' · ').slice(0, 90);
 
 // Emite un evento de progreso y detecta el ID del incidente.
 function makeNoteHandler(job) {
@@ -419,7 +421,18 @@ function startJobLLM({ reporte, contexto, ahora, extra }) {
 // Dispatch: elige Claude o LLM según el proveedor activo.
 function startJob(opts) {
   const p = proveedorActivo();
-  return (p === 'gemini' || p === 'groq') ? startJobLLM(opts) : startJobClaude(opts);
+  const job = (p === 'gemini' || p === 'groq') ? startJobLLM(opts) : startJobClaude(opts);
+  // Al terminar el análisis se exporta el expediente a .docx con la plantilla del ingeniero.
+  const t = setInterval(() => {
+    if (job.status === 'running') return;
+    clearInterval(t);
+    if (job.status === 'done' && job.incidente && safeId(job.incidente)) {
+      docx.exportarExpediente(path.join(SALIDAS, job.incidente), { force: true })
+        .catch(e => console.error(`No se pudo exportar ${job.incidente} a .docx: ${e.message}`));
+    }
+  }, 1000);
+  if (t.unref) t.unref();
+  return job;
 }
 
 
@@ -768,6 +781,22 @@ http.createServer((req, res) => {
         j.fin = Date.now();
       }
       return json(res, 200, { ok: true });
+    }
+    if (req.method === 'GET' && (m = p.match(/^\/api\/expediente\/([\w.-]+)\/docx\/(\d\d-[\w-]+\.docx)$/))) {
+      const dir = path.join(SALIDAS, m[1]), nombre = m[2];
+      if (!safeId(m[1]) || !fs.existsSync(path.join(dir, nombre.replace(/\.docx$/, '.md')))) return json(res, 404, { error: 'documento no encontrado' });
+      return docx.exportarExpediente(dir).then(() => {
+        res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition': `attachment; filename="${nombre}"` });
+        res.end(fs.readFileSync(path.join(dir, nombre)));
+      }).catch(e => json(res, 500, { error: 'No se pudo generar el .docx: ' + e.message }));
+    }
+    if (req.method === 'GET' && (m = p.match(/^\/api\/expediente\/([\w.-]+)\/docx\.zip$/))) {
+      const dir = path.join(SALIDAS, m[1]);
+      if (!safeId(m[1]) || !fs.existsSync(dir)) return json(res, 404, { error: 'expediente no encontrado' });
+      return docx.zipExpediente(dir).then(buf => {
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${m[1]}-docx.zip"` });
+        res.end(buf);
+      }).catch(e => json(res, 500, { error: 'No se pudo generar el .zip: ' + e.message }));
     }
     if (req.method === 'GET' && (m = p.match(/^\/api\/expediente\/([\w.-]+)$/))) {
       if (!safeId(m[1])) return json(res, 400, { error: 'id inválido' });
