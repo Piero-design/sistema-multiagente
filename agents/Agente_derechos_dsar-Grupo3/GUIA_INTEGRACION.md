@@ -159,5 +159,5 @@ Efecto en otros agentes: el agente 7 lee `core_arcorequest` para su evidencia, a
 
 ## 9. Entregables y demo
 
-Carpeta `entregables/`: base documental, un ejemplar lleno por tipo de documento (D1-D7), registros con cabecera y 3 filas
-y `preguntas_demo.md` con las dos demos (consulta histórica y acción operativa) y sus cifras reales.
+Carpeta [`docs/entregables/grupo3/`](../../docs/entregables/grupo3/base_documental.md) (issue #6): base documental, un ejemplar lleno por tipo de documento (D1-D10), registros con cabecera y 3 filas (R1-R6),
+`preguntas_demo.md` con las dos demos (consulta histórica y acción operativa) y sus cifras reales.

@@ -1,0 +1,7 @@
+codigo_caso,fecha_hora,evento,actor,tipo_actor,detalle,sha256_paquete
+G3-ARCO-2026-0168,2026-03-16 13:11,Solicitud registrada,Agente DSAR,Automático,Cancelación · videovigilancia · sede Arequipa · plazo 10 días hábiles (vence 2026-03-30),
+G3-ARCO-2026-0168,2026-03-17 09:40,Identidad verificada,Oficina del DPO,Humano,Verificación por documento de identidad presentado en la plataforma,
+G3-ARCO-2026-0168,2026-03-17 10:05,Sistemas con datos identificados,Agente DSAR,Automático (propuesta),Servidor de grabaciones sede central; copia del encargado de vigilancia,
+G3-ARCO-2026-0168,2026-03-26 16:40,Decisión aprobada,Oficina del DPO,Humano,Cancelación aprobada; se ordena supresión y aviso a terceros,9f2c4e7a1b...e81d
+G3-ARCO-2026-0168,2026-03-26 16:45,Handoffs emitidos,Agente DSAR,Automático,archivar_expediente → G4 · notificar_destinatarios → G5,9f2c4e7a1b...e81d
+G3-ARCO-2026-0168,2026-03-26 16:57,Respuesta enviada al titular,Oficina del DPO,Humano,Carta de respuesta (D2) dentro del plazo,9f2c4e7a1b...e81d

@@ -1,5 +1,14 @@
 # D4 · Formato de revocación de consentimiento (ejemplar lleno)
 
+| Control del documento (ISO/IEC 27701:2025, 7.5.2) | |
+|---|---|
+| Código | UNSA-PIMS-G3-D4 |
+| Versión / fecha | 1.0 · 2026-12-07 |
+| Elaborado por | Grupo 3 · Agente DSAR (borrador con IA) |
+| Revisado y aprobado por | Oficina del DPO · UNSA |
+| Controles que soporta | A.1.3.5 |
+| Clasificación | Uso interno · datos sintéticos |
+
 > Datos sintéticos. Consentimiento `G3-CONS-2025-0008`, revocado el 2026-02-24.
 
 | Campo | Valor |

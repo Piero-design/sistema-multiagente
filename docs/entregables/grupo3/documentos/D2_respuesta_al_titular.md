@@ -1,5 +1,14 @@
 # D2 · Carta de respuesta al titular (ejemplar lleno)
 
+| Control del documento (ISO/IEC 27701:2025, 7.5.2) | |
+|---|---|
+| Código | UNSA-PIMS-G3-D2 |
+| Versión / fecha | 1.0 · 2026-12-07 |
+| Elaborado por | Grupo 3 · Agente DSAR (borrador con IA) |
+| Revisado y aprobado por | Oficina del DPO · UNSA |
+| Controles que soporta | A.1.3.7, A.1.3.9, A.1.3.10 |
+| Clasificación | Uso interno · datos sintéticos |
+
 > Documento de salida. Caso `G3-ARCO-2024-0001` (rectificación). Datos sintéticos de demostración.
 > El agente prepara el borrador; **una persona lo revisa, aprueba y envía**.
 

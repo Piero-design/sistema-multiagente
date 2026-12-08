@@ -1,5 +1,14 @@
 # D3 · Constancia de consentimiento (ejemplar lleno)
 
+| Control del documento (ISO/IEC 27701:2025, 7.5.2) | |
+|---|---|
+| Código | UNSA-PIMS-G3-D3 |
+| Versión / fecha | 1.0 · 2026-12-07 |
+| Elaborado por | Grupo 3 · Agente DSAR (borrador con IA) |
+| Revisado y aprobado por | Oficina del DPO · UNSA |
+| Controles que soporta | A.1.2.4, A.1.2.5 |
+| Clasificación | Uso interno · datos sintéticos |
+
 > Datos sintéticos. Consentimiento `G3-CONS-2025-0001`, vigente.
 
 | Campo | Valor |
