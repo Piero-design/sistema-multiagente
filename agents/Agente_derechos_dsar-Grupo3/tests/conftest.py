@@ -64,7 +64,7 @@ def build(profiles, records):
 
 @pytest.fixture
 def service_ctx(tmp_path):
-    """Contexto con BD, handoffs, exportaciones y política en directorios temporales; LLM simulados."""
+    """Contexto con BD y política en directorios temporales; LLM simulados."""
     import shutil
     from datetime import datetime, timezone
 
@@ -78,7 +78,7 @@ def service_ctx(tmp_path):
     shutil.copyfile(CONFIG.parent / "knowledge" / "references" / "organizacion-politica-interna.md",
                     config / "organizacion-politica-interna.md")
     settings = Settings(
-        db_path=tmp_path / "data" / "dsar.sqlite3", handoff_dir=tmp_path / "handoffs", export_dir=tmp_path / "exports",
+        db_path=tmp_path / "data" / "dsar.sqlite3",
         org_policy_path=config / "politica-organizacion.json", org_text_path=config / "organizacion-politica-interna.md",
         org_history_dir=config / "historial", warmup=False,
     )

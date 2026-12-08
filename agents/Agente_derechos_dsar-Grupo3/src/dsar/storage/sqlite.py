@@ -126,6 +126,17 @@ CREATE TABLE IF NOT EXISTS reminders (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS exports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id TEXT NOT NULL REFERENCES cases(case_id),
+    reviewer TEXT,
+    package_sha256 TEXT NOT NULL,
+    draft TEXT NOT NULL,
+    conversation_json TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS exports_case ON exports (case_id, id);
 """
 OUTBOX_FIELDS = frozenset({"subject", "body", "status", "message_id", "sha256", "decided_by", "reason", "sent_at"})
 REMINDER_FIELDS = frozenset({"subject", "body", "to_address", "status", "decided_by", "reason", "sent_at"})
@@ -422,6 +433,26 @@ class SqliteRepository:
                 (item["responsible"], item["situation"], item["to_address"], item["subject"], item["body"],
                  _dumps(item["cases"]), stamp, stamp))
             return int(cursor.lastrowid)
+
+    def add_export(self, item: dict[str, Any]) -> int:
+        """Exportación del expediente: borrador, conversación y hashes (el expediente ya está en `cases`)."""
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT INTO exports (case_id, reviewer, package_sha256, draft, conversation_json, sha256, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (item["case_id"], item.get("reviewer"), item["package_sha256"], item["draft"],
+                 _dumps(item["conversation"]), item["sha256"], _now()))
+            return int(cursor.lastrowid)
+
+    def list_exports(self, case_id: str) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT * FROM exports WHERE case_id = ? ORDER BY id", (case_id,)).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["conversation"] = json.loads(item.pop("conversation_json"))
+            result.append(item)
+        return result
 
     def get_reminder(self, reminder_id: int) -> dict[str, Any] | None:
         with self.connect() as conn:

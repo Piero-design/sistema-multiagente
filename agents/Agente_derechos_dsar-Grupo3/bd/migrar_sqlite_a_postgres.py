@@ -18,7 +18,7 @@ import psycopg
 
 from dsar.storage.postgres import PgRepository
 
-TABLES = ["cases", "decisions", "handoffs", "llm_calls", "inbound_messages", "outbox", "dpo_alerts", "reminders"]
+TABLES = ["cases", "decisions", "handoffs", "llm_calls", "inbound_messages", "outbox", "dpo_alerts", "reminders", "exports"]
 KEYS = {"cases": "case_id"}
 
 

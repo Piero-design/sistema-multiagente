@@ -53,6 +53,7 @@ class Draft(BaseModel):
 
 class Export(BaseModel):
     draft: str
+    reviewer: str = ""        # set by the backend to the signed-in person
 
 
 class Confirm(Reviewer):
@@ -121,9 +122,9 @@ def resume(case_id: str, body: Note):
 
 @gestion.post("/casos/{case_id}/exportar")
 def export_case(case_id: str, body: Export):
-    # The files stay in the agent volume; the DPO also gets their content to download from the browser.
-    out = _run(export.export_case, case_id, body.draft, [])
-    return out | {"package": _run(cases.get, case_id), "draft": body.draft}
+    # Recorded in the agent's database (no files in the volume); the DPO downloads the bundle from the browser.
+    out = _run(export.export_case, case_id, body.draft, [], body.reviewer)
+    return out | {"package": out["bundle"]["case-package.json"], "draft": body.draft}
 
 
 @gestion.get("/correos")
