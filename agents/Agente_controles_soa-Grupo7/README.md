@@ -62,45 +62,20 @@ mismo resultado, y escribe también el respaldo JSON). El catálogo del motor de
 
 A mano (fuera de Docker): `psql -v ON_ERROR_STOP=1 -f database/seeds/g7_01_indicadores_2024_2026.sql`.
 
-### Conectarlo en Docker (pendiente de la coordinación)
+### Conexión en Docker (ya integrada en `main`)
 
-Los datos ya entran solos, pero el servicio `agent-g7` todavía no recibe variables de base de datos y el rol
-`agente_g7` que crea `database/roles/00_agent_roles.sql` no tiene login. Mientras tanto el agente usa el respaldo local
-(la pantalla muestra "respaldo local"). La coordinación tiene que hacer **dos** cambios:
+`docker-compose.yml` y `docker/scripts/db-init.sh` ya conectan el G7 al PostgreSQL compartido:
 
-**1. Login de solo lectura.** En `docker-compose.yml`, servicio `db-init`, montar la carpeta `bd/` del G7 (junto a la
-línea `/g3bd`) y, en `docker/scripts/db-init.sh`, ejecutar el script del rol (debajo del bloque del Grupo 3):
+- `db-init` monta `bd/` en `/g7bd` y, **después de los seeds**, ejecuta `bd/rol_lectura_g7.sql`. Ese script le da login
+  al rol `agente_g7` con `default_transaction_read_only` y sin acceso a `auth_user`. Si el archivo no existe, el paso
+  se omite.
+- `agent-g7` recibe `G7_DB_HOST/NAME/USER/PASSWORD` (clave: `AGENTE_G7_DB_PASSWORD`, por defecto
+  `agente_g7_dev_pw`) y espera a que `db-init` termine.
 
-```yaml
-      - ./agents/Agente_controles_soa-Grupo7/bd:/g7bd:ro
-```
-
-```sh
-# Group 7: login de solo lectura agente_g7 (default_transaction_read_only, sin auth_user)
-if [ -f /g7bd/rol_lectura_g7.sql ]; then
-  echo "[db-init] Group 7: read-only role agente_g7"
-  psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}" -f /g7bd/rol_lectura_g7.sql
-fi
-```
-
-**2. `docker-compose.yml`, servicio `agent-g7`**: añadir las variables de conexión **sin quitar** las `OLLAMA_*`
-ni la dependencia de `llm-gateway` que ya tiene:
-
-```yaml
-    environment:
-      # ... OLLAMA_* existentes ...
-      G7_DB_HOST: postgres
-      G7_DB_NAME: ${POSTGRES_DB:-gestitel}
-      G7_DB_USER: agente_g7
-      G7_DB_PASSWORD: ${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}
-    depends_on:
-      llm-gateway: {condition: service_healthy}
-      db-init: {condition: service_completed_successfully}
-```
-
-Después basta con `docker compose up -d --build`; **no hace falta borrar el volumen**. Para comprobarlo, la pantalla
-del G7 debe mostrar "Fuente: PostgreSQL" y `SELECT count(*) FROM demo.core_dashboardsnapshot;` debe devolver al
-menos 1400.
+Basta con `docker compose up -d --build`; **no hace falta borrar el volumen**. Para comprobarlo, la pantalla del G7
+debe mostrar "Fuente: PostgreSQL" y `SELECT count(*) FROM demo.core_dashboardsnapshot;` debe devolver al menos 1400.
+Se probó con `db-init` dos veces sobre una base nueva: `agente_g7` lee los KPIs, la vista del G5 y los contratos DPA, y
+cualquier `DELETE` o lectura de `auth_user` se rechaza.
 
 ### Qué lee el G7 de los otros grupos
 
