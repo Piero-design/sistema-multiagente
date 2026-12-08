@@ -50,23 +50,32 @@ if [ -f /database/roles/05_g5_documental.sql ]; then
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}" -f /database/roles/05_g5_documental.sql
 fi
 
-# Group 3 (Agente 3, DSAR + consentimientos): synthetic anonymized data 2024-2026 for core_arcorequest / core_consent /
-# core_consenthistory (idempotent) and a read-only login role. G3_SEED_DATA=false skips the data.
+# Group 3 (Agente 3, DSAR + consentimientos): login roles agente_g3 (own schema dsar_g3) and agente_g3_lectura
+# (read-only). Its synthetic data is the seed database/seeds/g3_01_arco_consentimientos.sql (loop below).
 if [ -f /g3bd/rol_lectura_g3.sql ]; then
-  echo "[db-init] Group 3: read-only role agente_g3_lectura"
+  echo "[db-init] Group 3: roles agente_g3 and agente_g3_lectura"
   psql -v ON_ERROR_STOP=1 -q -v schema=demo -v pw="${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}" -v pw_rw="${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}" -f /g3bd/rol_lectura_g3.sql
 fi
-if [ "${G3_SEED_DATA:-true}" = "true" ] && [ -f /g3bd/datos_g3_unsa_2024_2026.sql ]; then
-  echo "[db-init] Group 3: synthetic data 2024-2026"
-  psql -v ON_ERROR_STOP=1 -q -v schema=demo -f /g3bd/datos_g3_unsa_2024_2026.sql
-fi
 
-# Shared synthetic data of the Grupo B (issue #5): one idempotent script per group, run in file-name order
-# (g5_00, g5_01, g5_02, g6_..., ...). A group's script must skip itself if what it needs is not installed.
-for f in /database/seeds/*.sql; do
+# Shared synthetic data of the Grupo B (issue #5): one idempotent script per group (gN_*.sql), in two steps.
+# Step 1: G6 (processes, assets, ROPA) and G5 (documents), whose ids the others may reference. Step 2: everyone else.
+# Inside a step, file-name order. A group's script must skip itself if what it needs is not installed.
+# G3_SEED_DATA=false skips the Group 3 seed.
+seed() {
+  case "$(basename "$1")" in
+    g3_*) [ "${G3_SEED_DATA:-true}" = "true" ] || { echo "[db-init] seed $1 skipped (G3_SEED_DATA=false)"; return; } ;;
+  esac
+  echo "[db-init] seed $1"
+  psql -v ON_ERROR_STOP=1 -q -f "$1"
+}
+for f in /database/seeds/g6_*.sql /database/seeds/g5_*.sql; do
   [ -e "$f" ] || continue
-  echo "[db-init] seed $f"
-  psql -v ON_ERROR_STOP=1 -q -f "$f"
+  seed "$f"
+done
+for f in /database/seeds/*.sql; do
+  case "$(basename "$f")" in g6_*|g5_*) continue ;; esac
+  [ -e "$f" ] || continue
+  seed "$f"
 done
 
 # Group 7 (Indicadores del PIMS + SoA): read-only login for agente_g7 (default_transaction_read_only, no auth_user).
