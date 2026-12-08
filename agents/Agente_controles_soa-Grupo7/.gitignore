@@ -44,3 +44,11 @@ ENV/
 .ollama/
 models/
 
+
+# Borradores de alertas generados por el agente (Demo 2)
+tif-pims-controles/runtime/alertas/
+.pytest_cache/
+tif-pims-controles/runtime/SoA_UNSA_*.docx
+
+# Entregables de la tarea (se entregan aparte, no se versionan)
+entregables/

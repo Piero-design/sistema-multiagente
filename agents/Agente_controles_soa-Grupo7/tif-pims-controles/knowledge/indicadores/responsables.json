@@ -1,0 +1,132 @@
+[
+ {
+  "id": "opd",
+  "label": "Oficial de Datos Personales (DPO)",
+  "nombre": "Oficial de Datos Personales (DPO)",
+  "cargo": "Oficial de Datos Personales (DPO)",
+  "area": "Comité de Gobierno y Transformación Digital",
+  "sede": "Central",
+  "correo": "g7.oficial.datos@unsa.example",
+  "clave_comun": "oficial.datos"
+ },
+ {
+  "id": "ciso",
+  "label": "Oficial de Seguridad y Confianza Digital",
+  "nombre": "Oficial de Seguridad y Confianza Digital",
+  "cargo": "Oficial de Seguridad y Confianza Digital",
+  "area": "Oficina de Tecnologías de la Información",
+  "sede": "Central",
+  "correo": "g7.oficial.seguridad@unsa.example",
+  "clave_comun": "oficial.seguridad"
+ },
+ {
+  "id": "infra",
+  "label": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+  "nombre": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+  "cargo": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
+  "area": "Oficina de Tecnologías de la Información",
+  "sede": "Central",
+  "correo": "g7.jefe.oti@unsa.example",
+  "clave_comun": "jefe.oti"
+ },
+ {
+  "id": "calidad",
+  "label": "Jefe de la Oficina de Gestión de la Calidad",
+  "nombre": "Jefe de la Oficina de Gestión de la Calidad",
+  "cargo": "Jefe de la Oficina de Gestión de la Calidad",
+  "area": "Oficina de Gestión de la Calidad",
+  "sede": "Central",
+  "correo": "g7.jefe.calidad@unsa.example",
+  "clave_comun": null
+ },
+ {
+  "id": "orh",
+  "label": "Jefa de la Subdirección de Recursos Humanos",
+  "nombre": "Jefa de la Subdirección de Recursos Humanos",
+  "cargo": "Jefa de la Subdirección de Recursos Humanos",
+  "area": "Dirección General de Administración",
+  "sede": "Central",
+  "correo": "g7.jefe.rrhh@unsa.example",
+  "clave_comun": "jefe.rrhh"
+ },
+ {
+  "id": "secgen",
+  "label": "Secretaria General",
+  "nombre": "Secretaria General",
+  "cargo": "Secretaria General",
+  "area": "Secretaría General",
+  "sede": "Central",
+  "correo": "g7.secretaria.general@unsa.example",
+  "clave_comun": "secretaria.general"
+ },
+ {
+  "id": "legal",
+  "label": "Jefe de la Oficina de Asesoría Jurídica (Legal)",
+  "nombre": "Jefe de la Oficina de Asesoría Jurídica (Legal)",
+  "cargo": "Jefe de la Oficina de Asesoría Jurídica (Legal)",
+  "area": "Oficina de Asesoría Jurídica",
+  "sede": "Central",
+  "correo": "g7.jefe.oaj@unsa.example",
+  "clave_comun": "jefe.oaj"
+ },
+ {
+  "id": "abast",
+  "label": "Jefe de la Unidad de Abastecimiento",
+  "nombre": "Jefe de la Unidad de Abastecimiento",
+  "cargo": "Jefe de la Unidad de Abastecimiento",
+  "area": "Dirección General de Administración",
+  "sede": "Central",
+  "correo": "g7.jefe.abastecimiento@unsa.example",
+  "clave_comun": "jefe.abastecimiento"
+ },
+ {
+  "id": "planif",
+  "label": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+  "nombre": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+  "cargo": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
+  "area": "Oficina de Planeamiento, Presupuesto y Modernización",
+  "sede": "Central",
+  "correo": "g7.jefe.oppm@unsa.example",
+  "clave_comun": "jefe.oppm"
+ },
+ {
+  "id": "comite",
+  "label": "Coordinadora del Comité de Gobierno y Transformación Digital",
+  "nombre": "Coordinadora del Comité de Gobierno y Transformación Digital",
+  "cargo": "Coordinadora del Comité de Gobierno y Transformación Digital",
+  "area": "Comité de Gobierno y Transformación Digital",
+  "sede": "Central",
+  "correo": "g7.coord.gtd@unsa.example",
+  "clave_comun": "coord.gtd"
+ },
+ {
+  "id": "camana",
+  "label": "Coordinador de la Filial Camaná",
+  "nombre": "Coordinador de la Filial Camaná",
+  "cargo": "Coordinador de la Filial Camaná",
+  "area": "Filial Camaná",
+  "sede": "Camaná",
+  "correo": "g7.coord.camana@unsa.example",
+  "clave_comun": "coord.camana"
+ },
+ {
+  "id": "mollendo",
+  "label": "Coordinadora de la Filial Mollendo",
+  "nombre": "Coordinadora de la Filial Mollendo",
+  "cargo": "Coordinadora de la Filial Mollendo",
+  "area": "Filial Mollendo",
+  "sede": "Mollendo",
+  "correo": "g7.coord.mollendo@unsa.example",
+  "clave_comun": "coord.mollendo"
+ },
+ {
+  "id": "pedregal",
+  "label": "Coordinador de la Filial El Pedregal",
+  "nombre": "Coordinador de la Filial El Pedregal",
+  "cargo": "Coordinador de la Filial El Pedregal",
+  "area": "Filial El Pedregal",
+  "sede": "El Pedregal",
+  "correo": "g7.coord.pedregal@unsa.example",
+  "clave_comun": "coord.pedregal"
+ }
+]

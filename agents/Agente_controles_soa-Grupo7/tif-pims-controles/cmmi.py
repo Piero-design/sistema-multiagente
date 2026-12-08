@@ -54,20 +54,20 @@ NIVEL_LABELS = {
 # Responsables institucionales por grupo del Anexo A. No son placeholders:
 # son las áreas que la UNSA designa para cada dominio de control.
 DEFAULT_RESPONSIBLES: dict[str, str] = {
-    "A.5": "Dirección Universitaria de TIC (DUTIC)",
-    "A.6": "Oficina de Seguridad de la Información (OSI)",
-    "A.7": "Dirección de Recursos Humanos",
-    "A.8": "DUTIC — Infraestructura y Operaciones",
-    "A.1.2": "Oficialía de Protección de Datos (OPD)",
-    "A.1.3": "OPD — Derechos ARCO",
-    "A.1.4": "OPD — Gestión de Riesgos de Privacidad",
-    "A.1.5": "OPD — Relaciones con Terceros",
-    "A.2.2": "OPD — Encargados del Tratamiento",
-    "A.2.3": "OPD — Contratos y Transferencias",
-    "A.2.4": "OPD — Subcontratistas",
-    "A.2.5": "OPD — Supervisión de Encargados",
+    "A.5": "Oficial de Seguridad y Confianza Digital (OTI)",
+    "A.6": "Subdirección de Recursos Humanos",
+    "A.7": "Unidad de Servicios Generales",
+    "A.8": "Oficina de Tecnologías de la Información (OTI)",
+    "A.1.2": "Oficial de Datos Personales (DPO)",
+    "A.1.3": "DPO — Derechos ARCO",
+    "A.1.4": "DPO — Gestión de Riesgos de Privacidad",
+    "A.1.5": "DPO — Relaciones con Terceros",
+    "A.2.2": "DPO — Encargados del Tratamiento",
+    "A.2.3": "DPO — Contratos y Transferencias",
+    "A.2.4": "DPO — Subcontratistas",
+    "A.2.5": "DPO — Supervisión de Encargados",
 }
-DEFAULT_RESPONSIBLE = "Oficialía de Protección de Datos (OPD)"
+DEFAULT_RESPONSIBLE = "Oficial de Datos Personales (DPO)"
 
 _ESTADOS_IMPLEMENTADO = {
     "implementado", "implementada", "cumple", "conforme", "aprobado",

@@ -3,8 +3,8 @@ Generador Formal de Declaración de Aplicabilidad (SoA)
 Norma Técnica Internacional ISO/IEC 27701:2025 (PIMS) & Ley N° 29733
 
 Universidad Nacional de San Agustín de Arequipa (UNSA)
-Dirección Universitaria de Tecnologías de la Información y Comunicación (DUTIC)
-Oficialía de Protección de Datos Personales (OPD)
+Oficina de Tecnologías de la Información (OTI)
+Oficial de Datos Personales (DPO)
 """
 
 import os
@@ -54,7 +54,7 @@ def generar_documento_soa(datos_soa, ruta_salida=None):
     p_meta = doc.add_paragraph()
     p_meta.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     r_meta = p_meta.add_run(
-        "CÓDIGO: DUTIC-OPD-SOA-27701-2026\n"
+        "CÓDIGO: OTI-DPO-SOA-27701-2026\n"
         "VERSIÓN: 2.0 (REVISIÓN FINAL DE AUDITORÍA)\n"
         "CLASIFICACIÓN: CONFIDENCIAL / USO INSTITUCIONAL EXCLUSIVO"
     )
@@ -101,7 +101,7 @@ def generar_documento_soa(datos_soa, ruta_salida=None):
         ("Alcance Institucional:", "Sistemas SISUNSA, Comedor Biométrico, Plataforma de Matrícula y Admisión", "Vigencia Documental:", "Periodo Académico 2026 - 2027"),
         ("Rol Normativo PIMS:", "Responsable del Tratamiento de PII (PII Controller - Anexo A.1)", "Cláusula Marco:", "Cláusula 6.1.3 d) ISO/IEC 27701:2025"),
         ("Marco Jurídico Base:", "Ley N° 29733 y D.S. N° 003-2013-JUS (ANPD)", "Directiva Interna:", "DIR-OTIC-004-UNSA (RAT Institucional)"),
-        ("Responsable Técnico:", "Comité de Auditoría de Sistemas y Seguridad de la Información", "Aprobación Formal:", "Oficial de Protección de Datos (DPO) & DUTIC")
+        ("Responsable Técnico:", "Comité de Auditoría de Sistemas y Seguridad de la Información", "Aprobación Formal:", "Oficial de Datos Personales (DPO) y Jefe de la OTI")
     ]
 
     for i, row in enumerate(meta_info):
@@ -352,7 +352,7 @@ def generar_documento_soa(datos_soa, ruta_salida=None):
     t_firmas.autofit = False
 
     t_firmas.cell(0, 0).text = "____________________________________\nMg. Edward Vicente Zárate Carlos\nAuditor Líder / Cátedra de Auditoría\nEPIS — UNSA"
-    t_firmas.cell(0, 1).text = "____________________________________\nOficial de Protección de Datos (DPO)\nOficialía de Privacidad\nUNSA"
+    t_firmas.cell(0, 1).text = "____________________________________\nOficial de Datos Personales (DPO)\nComité de Gobierno y Transformación Digital\nUNSA"
     t_firmas.cell(0, 2).text = "____________________________________\nDirector General de OTIC\nDirección Universitaria de TIC\nUNSA"
     
     t_firmas.cell(1, 0).text = "Fecha: ____ / ____ / 2026"

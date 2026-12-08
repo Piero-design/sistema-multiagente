@@ -417,7 +417,7 @@ def _fill_metadata(doc: Any, metadata: Mapping[str, Any], *, today: date) -> Non
         "código": metadata.get("codigo") or metadata.get("code") or "SoA-UNSA-2026",
         "versión": metadata.get("version") or metadata.get("versión") or "1.0",
         "fecha de la versión": metadata.get("fecha") or today.strftime("%d/%m/%Y"),
-        "creado por": metadata.get("creado_por") or "Oficialía de Protección de Datos (OPD)",
+        "creado por": metadata.get("creado_por") or "Oficial de Datos Personales (DPO)",
         "aprobado por": metadata.get("aprobado_por") or "Comité de Gobierno Digital y DPO - UNSA",
         "nivel de confidencialidad": metadata.get("confidencialidad") or "Uso interno",
     }
@@ -447,18 +447,18 @@ def _fill_history(doc: Any, metadata: Mapping[str, Any], *, today: date) -> None
         values_v01 = [
             "15/10/2026",
             "0.1",
-            "Dirección Universitaria de TIC (DUTIC)",
+            "Oficina de Tecnologías de la Información (OTI)",
             "Elaboración del borrador inicial del alcance SGSI y PIMS institucional.",
         ]
         for cell, value in zip(table.rows[1].cells, values_v01):
             _set_cell(cell, value)
 
-    # Fila 2: Versión oficial actual (1.0) emitida por la OPD
+    # Fila 2: Versión oficial actual (1.0) emitida por el DPO
     if len(table.rows) > 2:
         values_v10 = [
             today.strftime("%d/%m/%Y"),
             str(metadata.get("version") or metadata.get("versión") or "1.0"),
-            str(metadata.get("creado_por") or "Oficialía de Protección de Datos (OPD)"),
+            str(metadata.get("creado_por") or "Oficial de Datos Personales (DPO)"),
             "Emisión oficial de la Declaración de Aplicabilidad (SoA) bajo ISO/IEC 27701:2025 y Ley N° 29733 (142 controles).",
         ]
         for cell, value in zip(table.rows[2].cells, values_v10):
@@ -474,7 +474,7 @@ def _replace_placeholders(doc: Any, organization: str, *, today: date, has_risks
     replacements = {
         "[nombre de la organización]": organization,
         "[fecha]": today.strftime("%d/%m/%Y"),
-        "[cargo]": "Oficial de Protección de Datos (DPO) / Director de DUTIC",
+        "[cargo]": "Oficial de Datos Personales (DPO) / Jefe de la OTI",
         "[nombre]": "Universidad Nacional de San Agustín de Arequipa (UNSA)",
         "[firma]": "Firma Digital y Certificación Institucional",
         "Anexo A de la norma ISO 27001": "Anexo A de las normas ISO/IEC 27001:2022 e ISO/IEC 27701:2025 (PIMS) y la Ley N° 29733",
@@ -511,6 +511,41 @@ def _replace_placeholders(doc: Any, organization: str, *, today: date, has_risks
             for cell in row.cells:
                 for paragraph in cell.paragraphs:
                     replace_in_paragraph(paragraph)
+
+    # Cabeceras, pies y cuadros de texto de la plantilla docente (python-docx no los recorre arriba).
+    reemplazar_en_xml(doc, {
+        "[nombre de la organización]": organization,
+        "[nivel de confidencialidad]": "Uso interno",
+        "[logo de la organización]": "UNSA",
+        "[versión]": "1.0",
+        "[fecha]": today.strftime("%d/%m/%Y"),
+    })
+
+
+def reemplazar_en_xml(doc: Any, mapa: Mapping[str, str]) -> None:
+    """Reemplaza marcadores en el cuerpo, las cabeceras, los pies y los cuadros de texto de un .docx.
+
+    Trabaja por párrafo (``w:p``) sobre el XML, así que encuentra marcadores repartidos en varias
+    ejecuciones; el texto resultante queda en la primera ejecución del párrafo.
+    """
+    p_tag, t_tag = qn("w:p"), qn("w:t")
+    partes = [doc.part] + [rel.target_part for rel in doc.part.rels.values()
+                           if rel.reltype.endswith(("/header", "/footer"))]
+    for parte in partes:
+        for parrafo in parte.element.iter(p_tag):
+            # Solo los w:t de este párrafo (no los de párrafos anidados en cuadros de texto).
+            textos = [t for t in parrafo.iter(t_tag)
+                      if next(t.iterancestors(p_tag), None) is parrafo]
+            original = "".join(t.text or "" for t in textos)
+            nuevo = original
+            for viejo, valor in mapa.items():
+                nuevo = nuevo.replace(viejo, valor)
+            if not textos or nuevo == original:
+                continue
+            textos[0].text = nuevo
+            textos[0].set("{http://www.w3.org/XML/1998/namespace}space", "preserve")
+            for t in textos[1:]:
+                t.text = ""
 
 
 # ---------------------------------------------------------------------------

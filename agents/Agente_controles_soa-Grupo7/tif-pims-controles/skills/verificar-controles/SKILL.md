@@ -103,7 +103,7 @@ tools:
   │     └── Si no existe: Abortar con estado="rechazada" ("Control no reconocido en catálogo").
   └── Validar que perfil.rol ∈ {"responsable", "encargado", "ambos"}.
 [Paso 2: Evaluación de Aplicabilidad]
-  └── Aplicar regla: A.1 (Responsable), A.2 (Encargado), A.3 (Universal).
+  └── Aplicar regla por rol_aplicable del catálogo de 142 controles: C = A.1 (Responsable), P = A.2 (Encargado), A = común (A.3 de 27701 y A.5 a A.8 de 27001).
 [Paso 3: Búsqueda y Filtrado de Evidencias Propias]
   └── Filtrar Evidencias(control_id).
 [Paso 4: Determinación de Estado Probatorio]

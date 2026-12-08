@@ -110,7 +110,7 @@ tools:
 ## 4. Recursos del Conocimiento (Knowledge Base & RAG)
 
 El Skill consume recursos locales blindados sin dependencia de internet ni servicios de terceros:
-1. `knowledge/catalogo_controles.json`: Catálogo normativo con 10 controles representativos del Anexo A y su agente responsable asignado.
+1. `knowledge/catalogo_controles.json`: Catálogo normativo ampliado a 142 controles (93 de ISO/IEC 27001:2022 Anexo A + 49 de ISO/IEC 27701:2025 A.1/A.2), con su rol aplicable (A/C/P) y el agente responsable asignado. Se regenera con `bd/generar_catalogo_controles.py` desde `catalogo_142.json`.
 2. `knowledge/politicas/`: Repositorio de políticas institucionales (Directiva `DIR-OTIC-004-UNSA`).
 3. **Índice Vectorial Local:** Modelo `paraphrase-multilingual-MiniLM-L12-v2` con índice `FAISS IndexFlatIP` (similitud coseno normalizada).
 
