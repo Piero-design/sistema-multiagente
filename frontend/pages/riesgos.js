@@ -8,7 +8,8 @@
 // The chat goes through the orchestrator (action "chat"), so every question is recorded in the execution history.
 // Exports use /api/g2/* (backend/api/riesgos_ui.py). Markdown/Mermaid libraries are served locally from /vendor/.
 import { h, badge, fmtTime, alertBox, spinner } from '../components/ui.js';
-import { api, session } from '../services/api.js';
+import { api, session, whoami } from '../services/api.js';
+import { loginForm } from './revision.js';
 import { AGENTS } from '../services/agents-config.js';
 import { table } from './dashboard.js';
 
@@ -362,11 +363,19 @@ export async function riesgosPage(root) {
   const avisosBox = h('div');
   let avisosFiltro = 'pendiente';
   async function avisosView() {
-    if (!session.token) {
-      avisosBox.replaceChildren(alertBox('info', 'Preparar y decidir avisos es una tarea del DPO. Inicia sesión en «Revisión humana» y vuelve a esta pestaña.'));
+    avisosBox.replaceChildren(h('div', { class: 'card' }, spinner('Cargando avisos…')));
+    const me = session.token ? await whoami().catch(() => null) : null;
+    if (!me) {
+      avisosBox.replaceChildren(h('p', { class: 'sub' }, 'Inicia sesión con un usuario de rol DPO para preparar y decidir los avisos. Ninguna decisión la toma un modelo y no se envía ningún correo.'));
+      loginForm(avisosBox, avisosView);
       return;
     }
-    avisosBox.replaceChildren(h('div', { class: 'card' }, spinner('Cargando avisos…')));
+    const sesion = h('div', { class: 'row', style: 'margin-bottom:14px' }, h('span', { class: 'badge b-operativo' }, `${me.user} · ${me.role}`),
+      h('button', { class: 'ghost', onclick: () => { session.token = null; session.user = null; avisosView(); } }, 'Cerrar sesión'));
+    if (me.role !== 'DPO') {
+      avisosBox.replaceChildren(sesion, alertBox('warn', `Esta tarea requiere el rol DPO; tu sesión es de ${me.role}.`));
+      return;
+    }
     const msg = h('div');
     const checks = Object.entries(SIT).map(([k, [label]]) => h('label', { class: 'small', style: 'margin-right:12px' },
       h('input', { type: 'checkbox', value: k, checked: k !== 'al_dia' }), ' ' + label));
@@ -403,7 +412,7 @@ export async function riesgosPage(root) {
           : h('p', { class: 'small' }, `${a.estado === 'aprobado' ? 'Aprobado' : 'Rechazado'} por ${a.decidido_por} · ${fmtTime(a.decidido_en)}${a.nota ? ` · ${a.nota}` : ''}`),
         out);
     };
-    avisosBox.replaceChildren(
+    avisosBox.replaceChildren(sesion,
       h('div', { class: 'card' }, h('h2', {}, 'Avisos a Risk Owners (Demo 2)'),
         h('p', { class: 'small mute' }, 'El agente redacta un borrador por Risk Owner según la situación de sus actividades de tratamiento. ',
           'Nada se envía: el DPO revisa, aprueba o rechaza, y la decisión queda registrada con su usuario.'),
