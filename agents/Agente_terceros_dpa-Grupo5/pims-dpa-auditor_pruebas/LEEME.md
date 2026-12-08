@@ -8,7 +8,7 @@ Contratos ficticios, resultados de referencia y pruebas automáticas. Los contra
 python pims-dpa-auditor_pruebas/ejecutar_pruebas.py
 ```
 
-28 pruebas sobre la parte determinista: regresión exacta contra la v1.1 (el desglose por sección del Anexo A se verifica aparte), jurisdicciones, coherencia de política, perfil, validador de perfiles y compatibilidad. Deben salir **27/27 correctas**.
+28 pruebas sobre la parte determinista: regresión exacta contra la v1.1 (el desglose por sección del Anexo A se verifica aparte), jurisdicciones, coherencia de política, perfil, validador de perfiles y compatibilidad. Deben salir **28/28 correctas**.
 
 ## Todas las pruebas del proyecto
 
@@ -16,9 +16,9 @@ python pims-dpa-auditor_pruebas/ejecutar_pruebas.py
 |---|---|---|
 | `python pims-dpa-auditor_pruebas/ejecutar_pruebas.py` | Solo Python | 28/28 |
 | `python n8n/pruebas/equivalencia_py_js.py` y `equivalencia_perfil.py` | Python y Node | IDÉNTICOS |
-| `python n8n/pruebas/probar_flujos.py --raiz <copia>` | n8n y el modelo simulado | 30/30 |
+| `python n8n/pruebas/probar_flujos.py --raiz <copia>` | n8n y el modelo simulado | 30/30 (29/29 con `--sin-claude`; en Docker, ver `bd/LEEME.md`) |
 | `python web/pruebas/probar_pagina.py --raiz <copia>` | n8n y Playwright | 10/10 |
-| `python pims-dpa-auditor_pruebas/unsa/ejecutar_casos_unsa.py` | n8n y un modelo | Con el simulado, 120/120; con un modelo real, mide su calidad |
+| `python pims-dpa-auditor_pruebas/unsa/ejecutar_casos_unsa.py` | n8n y un modelo | Con el simulado, 130/130 controles (5 contratos × 26); con un modelo real, mide su calidad |
 
 Detalle de las de n8n en `n8n/INSTALACION_N8N.md` §6 y de la página en `web/LEEME.md`.
 

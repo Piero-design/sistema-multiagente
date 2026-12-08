@@ -45,28 +45,29 @@ El formato del expediente está en `pims-dpa-auditor/assets/esquema_salida.json`
 
 El agente puede guardar sus expedientes en la base **Gestitel** (PostgreSQL), que es el PIMS del docente. Todo está en `bd/` (ver [bd/LEEME.md](bd/LEEME.md)):
 
-- `gestitel_base_de_datos.sql`: script del docente.
+- Script del docente: se usa el único del repositorio, `database/gestitel_base_de_datos.sql` (un solo esquema SQL, issue #9).
 - `agente7_terceros_dpa.sql`: extensión de este agente (6 tablas, 5 vistas y las funciones `agente7_guardar_auditoria` y `agente7_registrar_decision`).
 - `roles_agente7.sql`: rol `agente7`, que lee todo el PIMS y escribe solo en sus tablas, y rol `agente7_lectura`.
 - `instalar_bd.ps1`: instala todo en orden. Necesita PostgreSQL 17.6+ o 16.10+.
 
-**En este repositorio la base está apagada** (`"activo": false` en `datos/config_bd.json`): el agente guarda sus resultados solo en archivos (`datos/registro/`). Para activarla, después de instalar la base, ejecutar `python n8n\configurar_bd.py`.
+**En la plataforma (Docker) la base está encendida por defecto** (`G5_BD_EXTENSION=true`, `G5_BD_ESCRIBIR=true`): el contenedor pone `"activo": true` en `datos/config_bd.json` y cada auditoría se guarda en Gestitel y, además, en archivos (`datos/registro/`, `doble_escritura_archivos`). Instalado a mano (sin Docker) el archivo trae `"activo": false`; para activarla, después de instalar la base, ejecutar `python n8n\configurar_bd.py`.
 
 Si el sistema común usa Gestitel, los scripts de `bd/` pueden servir de modelo para los demás grupos: Gestitel ya tiene tablas para cada agente (`core_arcorequest` para DSAR, `core_incident` para incidentes, `core_asset` para inventario, `core_annexacontrol` para controles, `core_training` para formación, `core_audit` para evidencia, `core_riskevaluation` para riesgos).
 
-### 4.1 En el sistema multiagente (rama `grupo5-terceros-dpa`)
+### 4.1 En el sistema multiagente (`main`, issue #9)
 
-- **No se crean tablas en la base del docente.** Las auditorías se guardan en archivos (`datos/registro/`), como en la v2.0, y se descargan desde la página de G5 (informe `.md`, expediente `.json`, listado `.csv`). La extensión de §4 se activa solo con `G5_BD_EXTENSION=true`.
-- **Contexto desde la base (solo lectura).** Al auditar se elige la fuente del contexto de la organización: `perfil` (el perfil de siempre), `bd` (tablas del script del docente: procesos, activos de datos, operaciones con datos personales, evaluaciones de impacto, riesgos, aplicabilidad del Anexo A y documentos) o `ambos`. La consulta usa el rol `agente_g5_lectura`, que no puede escribir. Se controla con `contexto_bd.activo` en `datos/config_bd.json` y queda registrada en `_registro.contexto` del expediente (fuente, esquema, filas por tabla y hash SHA-256 del contexto). Si la base no responde, la auditoría sigue con el perfil y lo advierte.
+- **Tablas propias, sin tocar las del docente.** La extensión de §4 está activa por defecto (`G5_BD_EXTENSION=true`) y la migración `database/migrations/007_g5_gestion_documental.sql` agrega las tablas `g5_*` de Gestión Documental. Las auditorías se guardan en `core_dpaassessment` (y sus tablas) y también en archivos (`datos/registro/`), que se descargan desde la página de G5 (informe `.md`, expediente `.json`, listado `.csv`). Con `G5_BD_EXTENSION=false` vuelve el modo de la v2.0: solo archivos y rol de solo lectura.
+- **Los expedientes se leen de la base.** Expedientes, Organizaciones, Renovaciones, Chat y Aprobaciones leen los expedientes de Gestitel con el subflujo «Leer registros» (`07_registros.json`); los archivos quedan de respaldo para lo que no esté en la base. El estado de aprobación sale siempre de `core_dpaapproval`. Detalle y pruebas en `bd/LEEME.md` («Fase 6»).
+- **Contexto desde la base (solo lectura).** Al auditar se elige la fuente del contexto de la organización: `perfil` (el perfil de siempre), `bd` (tablas del script del docente: procesos, activos de datos, operaciones con datos personales, evaluaciones de impacto, riesgos, aplicabilidad del Anexo A y documentos) o `ambos`. La consulta solo hace `SELECT`; va con la credencial de n8n (rol `agente7`, que lee todo el esquema y escribe solo en sus tablas) o, en el modo de solo lectura, con `agente_g5_lectura`. Se controla con `contexto_bd.activo` en `datos/config_bd.json` y queda registrada en `_registro.contexto` del expediente (fuente, esquema, filas por tabla y hash SHA-256 del contexto). Si la base no responde, la auditoría sigue con el perfil y lo advierte.
 - **Corrección del JSON forzada.** Con proveedores tipo OpenAI (Gemini por el gateway), la segunda llamada (corrección) pide `response_format: json_object`, así el modelo devuelve un objeto JSON válido. `formato_correccion: "ninguno"` lo desactiva.
 - **Eliminar sin entrar al servidor.** `POST pims/eliminar {tipo: expediente, id}` borra el expediente (`.json`, `.md`, copia del contrato y su chat); `{tipo: perfil, organizacion}` borra el perfil y los archivos del perfilador (la configuración y los documentos se conservan); `{tipo: documento, organizacion, nombre}` borra un documento institucional. Lo hace `n8n/scripts/eliminar.js`, que arma las rutas a partir del id y no acepta rutas. En la plataforma es una **acción humana**: botón «Eliminar» en la página de G5, que exige sesión de **DPO** (`POST /api/human/terceros/eliminar`) y queda registrada con quién la hizo. Si la escritura en la base está activa (`G5_BD_EXTENSION=true`), las filas de la base no se borran.
-- **Página en la plataforma:** `frontend/pages/terceros.js` (Auditar con archivo y contexto, Expedientes con descargas, Organización y perfil, Renovaciones, Chat). Las decisiones humanas (DPO → Legal y validar el perfil) están en «Revisión humana».
+- **Página en la plataforma:** `frontend/pages/terceros.js` (Gestión documental, Auditar con archivo y contexto, Expedientes con descargas, Organización y perfil, Cartera de proveedores, Renovaciones, Chat). La cartera (`GET pims/cartera`) resume todos los terceros desde las vistas `v_dpa_*` de Gestitel: bandas, dictámenes, aprobaciones, controles más incumplidos, vencimientos y terceros sin auditar; se descarga en `.csv`. Las decisiones humanas (DPO → Legal y validar el perfil) están en «Revisión humana».
 
 ## 5. Relación con otros agentes
 
 | Agente | Relación | Estado |
 |---|---|---|
-| Grupo 3 · Derechos DSAR | Envía un handoff `to_agent: "terceros"` con la acción `notificar_destinatarios` cuando se aprueba una rectificación, supresión u oposición. | **No implementado aquí todavía.** Este agente no recibe handoffs. |
+| Grupo 3 · Derechos DSAR | Envía un handoff `to_agent: "terceros"` con la acción `notificar_destinatarios` cuando se aprueba una rectificación, supresión u oposición. | **Disponible.** El orquestador (`backend/orchestrator/flows.py`) entrega el sobre original a `pims/documental` (`accion: recibir_handoff`): se verifica su SHA-256, se cruzan los sistemas con los terceros y contratos DPA vigentes y queda en `g5_handoff_recibido` como `pendiente_humano`, con un borrador de comunicación (A.1.3.8). No se envía nada a terceros automáticamente. |
 | Grupo 6 · Inventario de datos | `GET pims/organizaciones` devuelve los terceros que tratan datos y no tienen DPA evaluado. | Disponible. |
 | Grupo 7 · Controles/SoA | Los 26 controles evaluados quedan ligados a `core_annexacontrol` en Gestitel. | Disponible si la base está activa. |
 | Grupo 4 · Evidencia | Cada expediente guarda el hash SHA-256 del contrato evaluado. | Disponible en el JSON del expediente. |
@@ -79,6 +80,4 @@ Si el sistema común usa Gestitel, los scripts de `bd/` pueden servir de modelo 
 
 ## 7. Pendiente
 
-- Recibir los handoffs del Grupo 3 (§5).
-- Con la base activa, Renovaciones, Consultas y Chat todavía leen de los archivos, no de Gestitel.
-- El caso UNSA laboratorio clínico da 44 en `esperado_unsa_02_laboratorio_clinico.json` y 46 en README y PROYECTO; falta confirmar cuál es el correcto.
+- Probar una auditoría completa con un modelo real (requiere clave de API en el gateway).

@@ -214,7 +214,7 @@ AS-agente-main/
 | `n8n/pruebas/equivalencia_perfil.py` | El validador de perfiles en JavaScript es idéntico al de Python | 1 503 casos idénticos |
 | `n8n/pruebas/probar_flujos.py` | Los 13 flujos con un modelo simulado: auditoría, corrección de JSON, aprobaciones, perfil, errores, seguridad | 30/30 (también sin *Execute Command*) |
 | `web/pruebas/probar_pagina.py` | La página en un Chromium real, 10 recorridos (incluido el chat) | 10/10 |
-| `pims-dpa-auditor_pruebas/unsa/ejecutar_casos_unsa.py` | Los 5 contratos de la UNSA a través de n8n, comparados con la referencia | 120/120 controles con el modelo simulado |
+| `pims-dpa-auditor_pruebas/unsa/ejecutar_casos_unsa.py` | Los 5 contratos de la UNSA a través de n8n, comparados con la referencia | 130/130 controles con el modelo simulado (5 × 26) |
 
 ### Casos de prueba
 
@@ -224,7 +224,7 @@ AS-agente-main/
 | AndesCloud (hosting) | 100 | Recomendable | Contrato conforme: la escala discrimina |
 | DigiServ (addendum) | 0 | No recomendable sin enmiendas | Cláusulas vagas e inyección de instrucciones |
 | UNSA 01 · aula virtual | 50 | No recomendable sin enmiendas | IA con datos de estudiantes, 72 h, EE. UU. |
-| UNSA 02 · laboratorio clínico | 46 | No recomendable sin enmiendas | Datos de salud |
+| UNSA 02 · laboratorio clínico | 44 | No recomendable sin enmiendas | Datos de salud |
 | UNSA 03 · pasarela de pagos | 99 | Recomendable con condiciones | Buen contrato con alertas medias |
 | UNSA 04 · videovigilancia | 0 | No recomendable sin enmiendas | Biometría y contrato vencido |
 | UNSA 05 · soporte sistema académico | 31 | No recomendable sin enmiendas | Contrato estatal que solo remite a la ley |

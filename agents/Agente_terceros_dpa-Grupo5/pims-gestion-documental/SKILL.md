@@ -1,6 +1,6 @@
 ---
 name: pims-gestion-documental
-description: Control de la información documentada del PIMS de la UNSA (ISO/IEC 27701:2025 §7.5 y §4.3) sobre PostgreSQL Gestitel — vigencias por sede, historial y comparación de versiones (Alcance), lista maestra (Anexo II de la Directiva 008-2026), cobertura de requisitos y citaciones diferenciadas a responsables. Solo lectura.
+description: Control de la información documentada del PIMS de la UNSA (ISO/IEC 27701:2025 §7.5 y §4.3) sobre PostgreSQL Gestitel — vigencias por sede, historial y comparación de versiones (Alcance), lista maestra (Anexo II de la Directiva 008-2026), cobertura de requisitos y citaciones diferenciadas a responsables. Las consultas solo leen; lo único que escribe es el registro de los sobres del G3 (g5_handoff_recibido).
 ---
 
 # Gestión documental del PIMS (Agente G5)
@@ -12,7 +12,10 @@ vencimientos** (documentos y contratos) y prepara la **acción operativa** de la
 
 `scripts/documental.py <accion> <json %-codificado>` — lo llama el flujo n8n **PIMS · Gestión documental**
 (`POST /webhook/pims/documental {accion, entrada}`) y, desde la plataforma, el adaptador G5 (`backend/adapters/agents.py`).
-Conexión: variables `G5_DB_*` del contenedor (rol `agente_g5_lectura`, sesiones de solo lectura) o `G5_DSN`.
+Conexión: variables `G5_DB_*` del contenedor o `G5_DSN`. Por defecto la plataforma usa el rol `agente7`, que lee todo
+el esquema `demo` pero solo puede escribir en sus tablas (terceros/DPA y `g5_handoff_recibido`): no puede modificar
+`core_document` ni `core_documentversion`, que carga el seed. Con `G5_DB_USER=agente_g5_lectura` (sesiones de solo
+lectura) todo funciona igual, salvo registrar sobres del G3, que responde que el modo es de solo lectura.
 
 | Acción | Entrada | Qué devuelve |
 |---|---|---|

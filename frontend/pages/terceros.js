@@ -461,6 +461,52 @@ async function tabRenovaciones(box) {
   } catch (err) { fail(box, err); }
 }
 
+// ---- Cartera de proveedores: panorama de todos los terceros, desde las vistas de Gestitel (solo lectura) ----
+const BANDA = { 'Riesgo bajo': 'ok', 'Riesgo medio': 'warn', 'Riesgo alto': 'bad' };
+const APROB = { Aprobado: 'ok', Rechazado: 'bad', 'Pendiente DPO': 'warn', 'Pendiente Legal': 'warn' };
+const tag = (mapa, txt) => h('span', { class: `tag-${mapa[txt] || 'mute'}` }, txt || '—');
+const conteos = (titulo, obj, mapa) => h('div', { class: 'card' }, h('div', { class: 'small mute' }, titulo),
+  h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap;margin-top:4px' },
+    Object.entries(obj || {}).map(([k, v]) => h('span', {}, mapa ? tag(mapa, k) : h('span', { class: 'small' }, k), ' ', h('strong', {}, String(v))))));
+
+async function tabCartera(box) {
+  busy(box, 'Leyendo la cartera desde Gestitel…');
+  try {
+    const { out } = await run('cartera', {});
+    const r = out.resumen || {}, prov = out.proveedores || [];
+    const kpi = (t, v) => h('div', { class: 'card' }, h('div', { class: 'small mute' }, t), h('div', { style: 'font-size:26px;font-weight:700' }, v ?? '—'));
+    box.replaceChildren(
+      card(h('div', { class: 'row', style: 'justify-content:space-between' },
+        h('h2', {}, `Cartera de proveedores al ${out.fecha}`),
+        prov.length ? h('button', { class: 'ghost', onclick: () => dlCSV(`cartera_proveedores_${out.fecha}.csv`, prov,
+          [['tercero', 'Tercero'], ['contrato', 'Contrato'], ['id_registro', 'Expediente'], ['puntaje', 'Puntaje'], ['banda', 'Banda'], ['dictamen', 'Dictamen'],
+            ['aprobacion', 'Aprobación'], ['incumplimientos', 'Controles no cumplidos'], ['criticos_sin_cumplir', 'Críticos sin cumplir'], ['fin_vigencia', 'Fin de vigencia'], ['evaluado', 'Evaluado']]) }, 'Descargar (.csv)') : null),
+        h('p', { class: 'small mute' }, 'Última evaluación de cada contrato DPA (vistas v_dpa_* de Gestitel). El puntaje y el dictamen los calcula el código; la aprobación es la decisión humana DPO → Legal.'),
+        h('div', { class: 'grid', style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px' },
+          kpi('Terceros activos', r.terceros_activos), kpi('Contratos evaluados', r.contratos_evaluados), kpi('Puntaje promedio', r.puntaje_promedio),
+          kpi('Terceros sin auditar', (out.terceros_sin_auditoria || []).length)),
+        h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px' },
+          conteos('Por banda de riesgo', r.por_banda, BANDA), conteos('Por dictamen', r.por_dictamen), conteos('Por aprobación', r.por_aprobacion, APROB))),
+      card(h('h3', {}, `Proveedores (${prov.length}), de mayor a menor riesgo`),
+        prov.length ? table(['Tercero / contrato', 'Puntaje', 'Banda', 'Dictamen', 'Aprobación', 'No cumple', 'Críticos', 'Fin de vigencia'],
+          prov.map((p) => [h('span', {}, p.tercero, h('br'), h('span', { class: 'small mute' }, `${p.contrato} · ${p.id_registro}`)), p.puntaje ?? '—',
+            tag(BANDA, p.banda), p.dictamen, tag(APROB, p.aprobacion), p.incumplimientos, p.criticos_sin_cumplir, p.fin_vigencia || '—']))
+          : h('p', { class: 'mute' }, 'Aún no hay contratos evaluados.')),
+      card(h('h3', {}, 'Controles más incumplidos en la cartera'),
+        (out.controles_mas_incumplidos || []).length ? table(['Control', 'No cumple', 'Parcial o sin evidencia', 'Cumple', '% cumplimiento'],
+          out.controles_mas_incumplidos.map((c) => [c.control_code, c.no_cumple, c.parcial_o_sin_evidencia, c.cumple, c.pct_cumplimiento ?? '—']))
+          : h('p', { class: 'mute' }, 'Ningún control incumplido.')),
+      card(h('h3', {}, 'Contratos vencidos, por vencer o sin fecha de fin'),
+        (out.vencimientos || []).length ? table(['Contrato', 'Tercero', 'Fin', 'Días', 'Situación'],
+          out.vencimientos.map((v) => [v.contract_code, v.third_party, v.end_date || '—', v.dias_para_vencer ?? '—', v.situacion]))
+          : h('p', { class: 'mute' }, 'Todos los contratos están vigentes.')),
+      card(h('h3', {}, 'Terceros activos sin contrato auditado'),
+        (out.terceros_sin_auditoria || []).length ? table(['Código', 'Tercero', 'Rol', 'Riesgo PII'],
+          out.terceros_sin_auditoria.map((t) => [t.codigo, t.tercero, t.rol, t.riesgo_pii]))
+          : h('p', { class: 'mute' }, 'Todos los terceros activos tienen al menos una auditoría.')));
+  } catch (err) { fail(box, err); }
+}
+
 // ---- Gestión documental (ISO/IEC 27701:2025 §7.5): vigencias por sede, versiones, citaciones y cobertura ----
 const SIT = { vencido: ['bad', 'Vencido'], por_vencer: ['warn', 'Por vencer'], al_dia: ['ok', 'Al día'], obsoleto: ['mute', 'Obsoleto'] };
 const sitTag = (s) => h('span', { class: `tag-${(SIT[s] || ['mute'])[0]}` }, (SIT[s] || [s, s])[1]);
@@ -679,7 +725,7 @@ export async function tercerosPage(root) {
 
   const TABS = [['Gestión documental', (b) => tabDocumental(b)], ['Auditar', conOrgs((b) => tabAuditar(b, orgs))], ['Expedientes', conOrgs((b) => tabExpedientes(b, orgs))],
     ['Organización y perfil', conOrgs((b) => tabOrganizacion(b, orgs, async () => { orgsP = loadOrgs(); await orgsP; }))],
-    ['Renovaciones', (b) => tabRenovaciones(b)], ['Chat', conOrgs((b) => tabChat(b, orgs))], ['Historial', (b) => tabHistorial(b, detail.id)]];
+    ['Cartera de proveedores', (b) => tabCartera(b)], ['Renovaciones', (b) => tabRenovaciones(b)], ['Chat', conOrgs((b) => tabChat(b, orgs))], ['Historial', (b) => tabHistorial(b, detail.id)]];
   const pedida = new URLSearchParams(location.search).get('tab');          // e.g. /agentes/terceros?tab=Expedientes
   let current = (TABS.find(([t]) => t === pedida) || TABS[0])[0];
   const tabs = h('div', { class: 'tabs' }), box = h('div');

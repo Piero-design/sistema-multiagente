@@ -96,7 +96,7 @@ Todos los contratos son **ficticios** y no contienen datos personales reales.
 | AndesCloud · hosting | 100 | Recomendable | La escala discrimina |
 | DigiServ · addendum | 0 | No recomendable sin enmiendas | Cláusulas vagas e inyección de instrucciones |
 | UNSA · aula virtual | 50 | No recomendable sin enmiendas | IA entrenada con datos de estudiantes |
-| UNSA · laboratorio clínico | 46 | No recomendable sin enmiendas | Datos de salud |
+| UNSA · laboratorio clínico | 44 | No recomendable sin enmiendas | Datos de salud |
 | UNSA · pasarela de pagos | 99 | Recomendable con condiciones | Buen contrato con alertas medias |
 | UNSA · videovigilancia | 0 | No recomendable sin enmiendas | Biometría y contrato vencido |
 | UNSA · soporte del sistema académico | 31 | No recomendable sin enmiendas | Contrato estatal que solo remite a la ley |

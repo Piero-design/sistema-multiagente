@@ -3,7 +3,10 @@
 probar_flujos.py — Pruebas de extremo a extremo de los flujos de n8n con el MODELO SIMULADO.
 
 Requisitos (ver n8n/INSTALACION_N8N.md, sección "Probar sin modelo"):
-  1. n8n corriendo con los 11 flujos importados y publicados (construidos con --raiz <RAIZ>).
+  1. n8n corriendo con los 17 flujos importados y publicados (construidos con --raiz <RAIZ>).
+     En Docker se puede correr dentro del contenedor agent-g5 (RAIZ = /app/g5), ver bd/LEEME.md.
+     Las organizaciones de prueba altiplano_perfil y altiplano_docs se crean solas desde
+     pims-dpa-auditor_pruebas/organizaciones_prueba/altiplano_con_perfil.
   2. python n8n/pruebas/modelo_simulado.py --puerto 11435      (en otra terminal)
   3. Para probar Claude Code: un ejecutable llamado `claude` que ejecute claude_simulado.py,
      o la opción --sin-claude para omitir ese proveedor.
@@ -120,6 +123,30 @@ def auditar(org, contrato, proveedor="", fecha="2026-10-01", archivo=None):
     return esperar(j["trabajo"])
 
 
+def preparar_organizaciones(raiz):
+    """Crea las organizaciones de prueba a partir de pims-dpa-auditor_pruebas/organizaciones_prueba/altiplano_con_perfil:
+    - altiplano_perfil: configuración + perfil (para auditar con perfil y calcular brechas);
+    - altiplano_docs: configuración + documentos, sin perfil (para perfilar).
+    Si ya existen no las toca. Devuelve las que creó."""
+    import shutil
+    origen = raiz / "pims-dpa-auditor_pruebas" / "organizaciones_prueba" / "altiplano_con_perfil"
+    creadas = []
+    for oid, con_perfil in (("altiplano_perfil", True), ("altiplano_docs", False)):
+        destino = raiz / "organizaciones" / oid
+        if (destino / "config_organizacion.json").exists():
+            continue
+        (destino / "documentos").mkdir(parents=True, exist_ok=True)
+        cfg = json.loads((origen / "config_organizacion.json").read_text(encoding="utf-8"))
+        cfg["id_organizacion"] = oid
+        (destino / "config_organizacion.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        for doc in (origen / "documentos").iterdir():
+            shutil.copyfile(doc, destino / "documentos" / doc.name)
+        if con_perfil:
+            shutil.copyfile(origen / "perfil_organizacion.md", destino / "perfil_organizacion.md")
+        creadas.append(oid)
+    return creadas
+
+
 def main():
     global A
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -135,6 +162,9 @@ def main():
                 [("NubeAndina", "dpa_nubeandina.md"), ("AndesCloud", "dpa_andescloud_bueno.md"), ("DigiServ", "dpa_ambiguo_inyeccion.md")]}
     ref = {n: json.loads((pr / "resultados" / f"resultado_{n}.json").read_text(encoding="utf-8")) for n in contrato}
     reg = {}
+    creadas = preparar_organizaciones(raiz)
+    if creadas:
+        print(f"Organizaciones de prueba creadas: {', '.join(creadas)}")
 
     @prueba("Estado: GET /pims/estado responde y oculta la API key")
     def _():
@@ -420,7 +450,8 @@ def main():
         assert c == 200 and j["estado"].startswith("Validado por DPO"), (c, j)
         c, j = http("GET", "pims/perfil?organizacion=altiplano_docs")
         assert j["validacion"]["estado"].startswith("Validado por DPO") and j["validacion"]["valido"], j["validacion"]
-        c, j = http("POST", "pims/perfil/validar", {"organizacion": "unsa", "validado_por": "x"})
+        # una organización sin perfil (la UNSA ya tiene el suyo): no hay nada que validar
+        c, j = http("POST", "pims/perfil/validar", {"organizacion": "inversiones_altiplano", "validado_por": "x"})
         assert c == 404, (c, j)
 
     @prueba("Organizaciones: perfil, registros y terceros sin DPA evaluado (brechas)")

@@ -266,7 +266,8 @@ class G5(_HttpAdapter):
     responsibility = ("Control de la información documentada del PIMS (versiones, vigencias por sede, citaciones) y auditoría "
                       "de contratos de encargo de tratamiento contra ISO/IEC 27701:2025 y Ley 29733")
 
-    # Gestión documental: one native route (POST pims/documental {accion, entrada}), read-only on Gestitel.
+    # Gestión documental: one native route (POST pims/documental {accion, entrada}). Queries only read Gestitel; the only
+    # write is the G3 envelope log (demo.g5_handoff_recibido), allowed to role agente7 and nothing else.
     DOCUMENTAL = {
         "vigencias": ("Documentos y contratos DPA vencidos / por vencer (60 días) / al día, por sede, proceso o responsable",
                       {"sede": "Central|Camaná|Mollendo|El Pedregal?", "proceso": "E1..S6?", "responsable": "str?", "situacion": "str?"}),
@@ -293,6 +294,7 @@ class G5(_HttpAdapter):
         "detalle": ("GET", "registro/detalle", False), "organizaciones": ("GET", "organizaciones", False),
         "perfil": ("GET", "perfil", False), "documentos": ("GET", "documentos", False),
         "renovaciones": ("GET", "renovaciones", False), "jurisdicciones": ("GET", "jurisdicciones", False),
+        "cartera": ("GET", "cartera", False),
         "conversacion": ("GET", "chat", False), "estado": ("GET", "estado", False),
         "crear_organizacion": ("POST", "organizacion", False), "subir_documento": ("POST", "documento", False),
     }
@@ -314,6 +316,8 @@ class G5(_HttpAdapter):
             "documentos": ("GET pims/documentos?organizacion=", {"organizacion": "str"}),
             "renovaciones": ("GET pims/renovaciones", {}),
             "jurisdicciones": ("GET pims/jurisdicciones", {}),
+            "cartera": ("GET pims/cartera: panorama de todos los proveedores desde Gestitel (bandas, dictámenes, "
+                        "aprobaciones, controles más incumplidos, vencimientos y terceros sin auditar); solo lectura", {}),
             "conversacion": ("GET pims/chat?ambito=&id= (conversación guardada)", {"ambito": "str", "id": "str"}),
             "estado": ("GET pims/estado", {}),
             "crear_organizacion": ("POST pims/organizacion", {"id": "str", "nombre": "str", "jurisdiccion": "str",
