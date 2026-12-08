@@ -97,8 +97,38 @@ CREATE TABLE IF NOT EXISTS outbox (
     updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS outbox_case ON outbox (case_id, id);
+CREATE TABLE IF NOT EXISTS dpo_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    signature TEXT NOT NULL UNIQUE,
+    day TEXT NOT NULL,
+    overdue INTEGER NOT NULL,
+    due_soon INTEGER NOT NULL,
+    on_time INTEGER NOT NULL,
+    detail_json TEXT NOT NULL,
+    drafts INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'nueva',
+    read_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    responsible TEXT NOT NULL,
+    situation TEXT NOT NULL,
+    to_address TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    cases_json TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'borrador',
+    decided_by TEXT,
+    reason TEXT,
+    sent_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 OUTBOX_FIELDS = frozenset({"subject", "body", "status", "message_id", "sha256", "decided_by", "reason", "sent_at"})
+REMINDER_FIELDS = frozenset({"subject", "body", "to_address", "status", "decided_by", "reason", "sent_at"})
 INBOUND_FIELDS = frozenset({"status", "reason", "proposal", "case_id", "attempts", "claimed_at", "analysis_s",
                             "decided_by"})
 
@@ -351,6 +381,68 @@ class SqliteRepository:
         with self.connect() as conn:
             conn.execute(f"UPDATE outbox SET {columns}, updated_at = ? WHERE id = ?", (*fields.values(), _now(), outbox_id))
 
+    def add_alert(self, item: dict[str, Any]) -> int | None:
+        """Guarda la alerta; None si ya existe una igual (misma firma) para no repetirla."""
+        stamp = _now()
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT OR IGNORE INTO dpo_alerts (signature, day, overdue, due_soon, on_time, detail_json, drafts,
+                   created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item["signature"], item["day"], item["overdue"], item["due_soon"], item["on_time"],
+                 _dumps(item["detail"]), item.get("drafts", 0), stamp, stamp))
+            return int(cursor.lastrowid) if cursor.rowcount else None
+
+    def list_alerts(self, status: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT * FROM dpo_alerts" + (" WHERE status = ?" if status else "")
+                                + " ORDER BY id DESC LIMIT ?", ((status, limit) if status else (limit,))).fetchall()
+        out = []
+        for row in rows:
+            item = dict(row)
+            item["detail"] = json.loads(item.pop("detail_json"))
+            out.append(item)
+        return out
+
+    def set_alert_drafts(self, alert_id: int, drafts: int) -> None:
+        with self.connect() as conn:
+            conn.execute("UPDATE dpo_alerts SET drafts = ?, updated_at = ? WHERE id = ?", (drafts, _now(), alert_id))
+
+    def mark_alert_read(self, alert_id: int, reader: str) -> bool:
+        with self.connect() as conn:
+            cursor = conn.execute("UPDATE dpo_alerts SET status = 'leida', read_by = ?, updated_at = ? WHERE id = ?",
+                                  (reader, _now(), alert_id))
+        return cursor.rowcount > 0
+
+    def add_reminder(self, item: dict[str, Any]) -> int:
+        stamp = _now()
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT INTO reminders (responsible, situation, to_address, subject, body, cases_json, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item["responsible"], item["situation"], item["to_address"], item["subject"], item["body"],
+                 _dumps(item["cases"]), stamp, stamp))
+            return int(cursor.lastrowid)
+
+    def get_reminder(self, reminder_id: int) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM reminders WHERE id = ?", (reminder_id,)).fetchone()
+        return _reminder(row) if row else None
+
+    def list_reminders(self, status: str | None = None) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT * FROM reminders" + (" WHERE status = ?" if status else "") + " ORDER BY id DESC",
+                                (status,) if status else ()).fetchall()
+        return [_reminder(row) for row in rows]
+
+    def update_reminder(self, reminder_id: int, **fields: Any) -> None:
+        unknown = set(fields) - REMINDER_FIELDS
+        if unknown:
+            raise ValueError(f"Campos desconocidos: {sorted(unknown)}")
+        columns = ", ".join(f"{name} = ?" for name in fields)
+        with self.connect() as conn:
+            conn.execute(f"UPDATE reminders SET {columns}, updated_at = ? WHERE id = ?",
+                         (*fields.values(), _now(), reminder_id))
+
     def outbox_case(self, message_ids: list[str]) -> str | None:
         """Expediente del correo enviado con alguno de esos Message-ID (para asociar las respuestas)."""
         if not message_ids:
@@ -360,6 +452,12 @@ class SqliteRepository:
             row = conn.execute(f"SELECT case_id FROM outbox WHERE message_id IN ({marks}) LIMIT 1",
                                message_ids).fetchone()
         return row["case_id"] if row else None
+
+
+def _reminder(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    item["cases"] = json.loads(item.pop("cases_json"))
+    return item
 
 
 def _inbound(row: sqlite3.Row) -> dict[str, Any]:

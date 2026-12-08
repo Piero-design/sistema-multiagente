@@ -2,9 +2,8 @@
 // Every call goes to /api/human/dsar/gestion/* (backend → G3 bridge), or to the same identity/decision endpoints
 // /revision uses; the backend sets the reviewer to the signed-in person. Nothing here runs a right.
 import { api, authed, session, whoami } from '../services/api.js';
-import { h, alertBox, badge, spinner } from '../components/ui.js';
+import { h, alertBox, badge, spinner, fmtTime } from '../components/ui.js';
 import { AGENTS } from '../services/agents-config.js';
-import { agentPage } from './agent.js';
 import { table } from './dashboard.js';
 import { loginForm } from './revision.js';
 
@@ -26,6 +25,9 @@ const json = (o, open = false) => h('details', { open }, h('summary', {}, 'Detal
 const input = (name, ph, value = '') => h('input', { name, placeholder: ph, value, style: 'max-width:260px' });
 const select = (name, options, multiple = false, chosen = []) => h('select', { name, multiple, size: multiple ? options.length : undefined },
   options.map((o) => h('option', { value: o, selected: chosen.includes(o) }, o)));
+// A full-width field with a visible label (subject, recipient, body of a draft).
+let labelSeq = 0;
+const labeled = (text, el) => { el.id = el.id || `g3-in-${++labelSeq}`; el.style.maxWidth = 'none'; return h('div', {}, h('label', { for: el.id }, text), el); };
 const picked = (el) => [...el.selectedOptions].map((o) => o.value);
 
 // A button that runs an action and shows its outcome next to it.
@@ -65,28 +67,41 @@ function showCase(view, p, reload) {
   const id = p.case_id;
   const deadlines = Object.entries(p.deadlines || {});
   const records = p.discovered_records || [];
+  const dayCount = (n, type) => `${n} ${type === 'business' ? plural(n, 'día hábil', 'días hábiles') : plural(n, 'día natural', 'días naturales')}`;
+  // Order follows the DPO's work: who and what, decide, deadlines, what was found and proposed, then reply.
   view.replaceChildren(
-    card(`${id} · ${p.status}`,
-      h('p', { class: 'small mute' }, `Derechos: ${(p.request_types || []).join(', ')} · perfil ${p.policy?.policy_id} · recibido ${p.received_at} · identidad ${p.identity_verification?.status}`),
+    h('div', { class: 'card', style: 'margin-top:14px' },
+      h('div', { class: 'g3-casehead' }, h('h2', { style: 'margin:0' }, id), h('span', { class: `badge ${STATE_BADGE[p.status] || 'b-off'}` }, label(p.status))),
+      h('p', { class: 'small mute' }, `Derechos: ${(p.request_types || []).map(label).join(', ')} · perfil ${p.policy?.policy_id} · recibido ${p.received_at} · identidad ${p.identity_verification?.status}`),
       (p.hitl?.reasons || []).length ? h('div', {}, h('strong', {}, 'Motivos de revisión humana'), h('ul', {}, p.hitl.reasons.map((r) => h('li', { class: 'small' }, r)))) : null,
       decisionBox(p, reload)),
-    card('Plazos por derecho', table(['Derecho', 'Días', 'Vence', 'Tope legal', 'Base legal', 'Prórroga'],
-      deadlines.map(([right, d]) => [right, `${d.days} ${d.day_type === 'business' ? 'hábiles' : 'naturales'}`, d.deadline_at,
+    card('Plazos por derecho', table(['Derecho', 'Plazo', 'Vence', 'Tope legal', 'Base legal', 'Prórroga'],
+      deadlines.map(([right, d]) => [label(right), dayCount(d.days, d.day_type), d.deadline_at,
         d.legal_deadline_at || '—', d.legal_basis || '', d.extension ? `+${d.extension.days} · ${d.extension.decided_by || ''}` : '—']))),
-    card('Línea de tiempo', table(['#', 'Estado', 'Descripción'], (p.audit_trail || []).map((e) => [e.sequence, e.state, e.description]))),
     card('Registros encontrados', records.length ? table(['Registro', 'Sistema', 'Categoría', 'Campos entregables', 'Retirados (terceros/confidenciales)', 'Restricciones'],
       records.map((r) => [r.record_id, r.source_system, r.category + (r.sensitive ? ' (sensible)' : ''), Object.keys(r.data || {}).join(', '),
         (r.redacted_fields || []).join(', ') || '—', (r.restrictions || []).join(', ') || '—']))
       : h('p', { class: 'mute' }, p.status === 'IDENTITY_PENDING' ? 'Sin registros: la identidad no está verificada (no se busca nada).' : 'Sin registros.'),
       p.coverage ? h('p', { class: 'small' }, `Sistemas esperados: ${(p.coverage.expected_systems || []).join(', ')} · faltantes: ${(p.coverage.missing_systems || []).join(', ') || 'ninguno'}`) : null),
     card('Acciones propuestas (no ejecutadas)', table(['Derecho', 'Acción', 'Ejecutada'],
-      (p.proposed_actions || []).map((a) => [a.type, a.description, a.executed ? 'sí' : 'no']))),
+      (p.proposed_actions || []).map((a) => [label(a.type), a.description, a.executed ? 'sí' : 'no']))),
+    draftCard(p),
+    extensionCard(id, deadlines.map(([r]) => r), reload),
     card('Controles y cláusulas ISO/IEC 27701 aplicados', table(['Control', 'Título', 'Motivo'],
       (p.controls || []).map((c) => [c.control, c.title, c.reason]))),
-    extensionCard(id, deadlines.map(([r]) => r), reload),
-    draftCard(p),
+    card('Línea de tiempo', table(['#', 'Estado', 'Descripción'], (p.audit_trail || []).map((e) => [e.sequence, label(e.state), e.description]))),
     json(p));
 }
+
+// Status as text plus color, never color alone.
+const STATE_BADGE = { APPROVED: 'b-operativo', REJECTED: 'b-caido', CANCELLED: 'b-off', IDENTITY_PENDING: 'b-degradado', ON_HOLD: 'b-degradado',
+  APPROVAL_REQUIRED: 'b-degradado', REVIEW: 'b-degradado' };
+const ITEM_BADGE = { nueva: 'b-degradado', leida: 'b-off', borrador: 'b-off', aprobado: 'b-operativo', enviado: 'b-operativo', descartado: 'b-off' };
+const ITEM_TEXT = { nueva: 'Nueva', leida: 'Leída', borrador: 'Borrador', aprobado: 'Aprobado', enviado: 'Enviado', descartado: 'Descartado' };
+const itemBadge = (s) => h('span', { class: `badge ${ITEM_BADGE[s] || 'b-off'}` }, ITEM_TEXT[s] || s);
+// A card whose title row carries a status badge.
+const statusCard = (title, status, ...kids) => h('div', { class: 'card', style: 'margin-top:14px' },
+  h('div', { class: 'g3-casehead', style: 'margin-bottom:10px' }, h('h2', { style: 'margin:0' }, title), itemBadge(status)), ...kids);
 
 // Same endpoints as /revision: the agent itself refuses deciding before the identity is verified.
 const DECIDED = ['APPROVED', 'REJECTED', 'CANCELLED'];
@@ -184,14 +199,57 @@ async function salida(box) {
       const text = h('textarea', { rows: 8 }, o.body);
       const reason = input('reason', 'Motivo del descarte');
       const open = o.status === 'borrador';
-      return card(`#${o.id} · ${o.case_id} · ${o.kind} → ${o.to_address} · ${o.status}`,
-        open ? h('div', {}, subject, text,
+      return statusCard(`#${o.id} · ${o.case_id} · ${o.kind} → ${o.to_address}`, o.status,
+        open ? h('div', {}, labeled('Asunto', subject), labeled('Mensaje', text),
           h('div', { class: 'row', style: 'margin-top:10px' },
             act('Guardar cambios', () => g3(`salida/${o.id}`, 'PUT', { subject: subject.value, body: text.value }), reload),
             act('Enviar', () => g3(`salida/${o.id}/enviar`, 'POST', {}), reload), reason,
             act('Descartar', () => g3(`salida/${o.id}/descartar`, 'POST', { reason: reason.value }), reload)))
           : h('pre', {}, o.body));
     }) : [h('p', { class: 'mute' }, 'La bandeja de salida está vacía. Prepara un correo desde un expediente.')]));
+}
+
+// ---------------------------------------------------------------- alertas automáticas de plazos al DPO
+async function alertas(box) {
+  const items = await g3('alertas');
+  const reload = () => alertas(box);
+  const nuevas = items.filter((a) => a.status === 'nueva').length;
+  box.replaceChildren(
+    alertBox(nuevas ? 'warn' : 'info', nuevas ? `Tienes ${nuevas} alerta(s) nueva(s) de plazos.` : 'No hay alertas nuevas. El agente revisa los plazos en PostgreSQL cada hora y avisa aquí.'),
+    h('div', { class: 'row', style: 'margin-top:10px' }, act('Revisar plazos ahora', () => g3('alertas/revisar', 'POST', {}), reload)),
+    ...(items.length ? items.map((a) => statusCard(`Alerta #${a.id} · ${a.day} · ${a.overdue} ${plural(a.overdue, 'atrasado', 'atrasados')} · ${a.due_soon} por vencer`, a.status,
+      table(['Responsable', 'Atrasados', 'Por vencer'], Object.entries(a.detail).map(([who, g]) => [who, (g.atrasado || []).join(', ') || '—', (g.por_vencer || []).join(', ') || '—'])),
+      h('p', { class: 'mute' }, `Borradores de recordatorio preparados: ${a.drafts}. Revísalos en la pestaña Recordatorios.`),
+      a.status === 'nueva' ? h('div', { class: 'row' }, act('Marcar como leída', () => g3(`alertas/${a.id}/leer`, 'POST', {}), reload)) : h('p', { class: 'mute' }, `Leída por ${a.read_by}.`)))
+      : [h('p', { class: 'mute' }, 'Todavía no hay alertas.')]));
+}
+
+// ---------------------------------------------------------------- recordatorios a responsables (acción operativa)
+async function recordatorios(box) {
+  const items = await g3('recordatorios');
+  const reload = () => recordatorios(box);
+  const sit = h('select', { id: 'g3-rem-sit', style: 'max-width:260px' }, ...['', 'atrasado', 'por_vencer', 'al_dia'].map((v) => h('option', { value: v }, v ? OPTION_TEXT[v] : 'Todas las situaciones')));
+  const ETQ = { atrasado: 'Atrasado', por_vencer: 'Por vencer', al_dia: 'Al día' };
+  box.replaceChildren(
+    alertBox('info', 'El agente lee PostgreSQL, clasifica a cada responsable (atrasado, por vencer, al día) y prepara un borrador distinto por situación. Aquí una persona los revisa, aprueba y envía; el envío real está desactivado por defecto.'),
+    card('Preparar recordatorios', h('label', { for: 'g3-rem-sit' }, 'Situación'), h('div', { class: 'row' }, sit,
+      act('Preparar borradores', () => g3('recordatorios/preparar', 'POST', { situacion: sit.value || null }), reload))),
+    ...(items.length ? items.map((o) => {
+      const subject = input('subject', 'Asunto', o.subject);
+      const to = input('to', 'Destinatario', o.to_address);
+      const text = h('textarea', { rows: 9 }, o.body);
+      const reason = input('reason', 'Motivo del descarte');
+      const open = o.status === 'borrador', approved = o.status === 'aprobado';
+      return statusCard(`#${o.id} · ${o.responsible} · ${ETQ[o.situation] || o.situation} · ${o.cases.length} ${plural(o.cases.length, 'caso', 'casos')}`, o.status,
+        open ? h('div', {}, labeled('Asunto', subject), labeled('Destinatario', to), labeled('Mensaje', text), h('div', { class: 'row', style: 'margin-top:10px' },
+            act('Guardar cambios', () => g3(`recordatorios/${o.id}`, 'PUT', { subject: subject.value, body: text.value, to_address: to.value }), reload),
+            act('Aprobar', () => g3(`recordatorios/${o.id}/aprobar`, 'POST', {}), reload), reason,
+            act('Descartar', () => g3(`recordatorios/${o.id}/descartar`, 'POST', { reason: reason.value }), reload)))
+        : approved ? h('div', {}, h('pre', {}, o.body), h('div', { class: 'row' },
+            act('Enviar', () => g3(`recordatorios/${o.id}/enviar`, 'POST', {}), reload),
+            act('Descartar', () => g3(`recordatorios/${o.id}/descartar`, 'POST', { reason: 'Descartado tras aprobar' }), reload)))
+        : h('pre', {}, o.body));
+    }) : [h('p', { class: 'mute' }, 'Todavía no hay recordatorios. Pulsa «Preparar borradores».')]));
 }
 
 // ---------------------------------------------------------------- indicadores, política y auditoría
@@ -297,42 +355,260 @@ async function auditoria(box) {
   card('Skill y modelos', json({ skill: a.skill, modelos: a.modelos }, true)));
 }
 
-const TABS = [['Expediente', expediente], ['Correos entrantes', correos], ['Bandeja de salida', salida],
-  ['Indicadores', indicadores], ['Política', politica], ['Auditoría', auditoria]];
+// ---------------------------------------------------------------- herramientas del agente (vista abierta)
+// The actions, their fields and their inputs come from AGENTS.dsar (ids are the MCP tool names). This module
+// only orders them into groups, names them for a person and shows the results it knows as a readable view.
+const TOOL_GROUPS = [
+  { title: 'Consultas y plazos', hint: 'Plazos de la Ley 29733 y preguntas sobre la norma. No crean ni cambian nada.',
+    tools: { dsar_calcular_plazos: 'Calcular plazos', dsar_consultar_norma: 'Consultar la norma', dsar_asistente: 'Preguntar al asistente' } },
+  { title: 'Expedientes', hint: 'Crea y consulta casos. Verificar la identidad y decidir se hace en Gestión (DPO).',
+    tools: { dsar_crear_caso: 'Crear caso', dsar_listar: 'Listar expedientes', dsar_estado: 'Ver estado de un caso',
+      dsar_controles: 'Ver controles ISO de un caso', dsar_borrador: 'Ver borrador de respuesta', dsar_handoffs: 'Ver handoffs' } },
+  { title: 'Demo 1 · Histórico 2024-2026', hint: 'Cifras agregadas leídas de PostgreSQL, sin datos de titulares.',
+    tools: { dsar_hist_solicitudes: 'Solicitudes ARCO-P', dsar_hist_consentimientos: 'Consentimientos y revocaciones' } },
+  { title: 'Demo 2 · Seguimiento de plazos', hint: 'Casos abiertos por responsable y borradores de recordatorio. Aprobarlos y enviarlos lo hace el DPO.',
+    tools: { dsar_alertas_plazos: 'Alertas por responsable', dsar_preparar_recordatorios: 'Preparar recordatorios' } },
+];
+const OPTION_TEXT = { '': 'Todas', atrasado: 'Atrasado', por_vencer: 'Por vencer', al_dia: 'Al día',
+  guided: 'Guiado (plantillas, sin modelo)', gateway: 'Modelo de la plataforma' };
+const RUN_STATE = { queued: 'En cola', running: 'En ejecución', succeeded: 'Completada', failed: 'Fallida' };
+
+function toolGroups(actions) {
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  const groups = TOOL_GROUPS.map((g) => ({ ...g, items: Object.entries(g.tools).filter(([id]) => byId.has(id))
+    .map(([id, text]) => ({ ...byId.get(id), label: text })) }));
+  const known = new Set(TOOL_GROUPS.flatMap((g) => Object.keys(g.tools)));
+  const rest = actions.filter((a) => !known.has(a.id));
+  if (rest.length) groups.push({ title: 'Otras herramientas', hint: '', items: rest });
+  return groups.filter((g) => g.items.length);
+}
+
+let fieldSeq = 0;
+function toolField(f) {
+  const id = `g3-field-${++fieldSeq}`;
+  const opt = (o, on) => h('option', { value: o, selected: on }, OPTION_TEXT[o] ?? label(o));
+  let el;
+  if (f.type === 'textarea') el = h('textarea', { id, name: f.name, rows: 4 }, f.demo ?? '');
+  else if (f.type === 'select') el = h('select', { id, name: f.name }, f.options.map((o) => opt(o, o === f.demo)));
+  else if (f.type === 'multi') el = h('select', { id, name: f.name, multiple: true, size: f.options.length }, f.options.map((o) => opt(o, (f.demo || []).includes(o))));
+  else el = h('input', { id, name: f.name, type: f.type === 'date' ? 'date' : 'text', value: f.demo ?? '' });
+  return h('div', { class: 'g3-field' + (f.type === 'textarea' ? ' wide' : '') }, h('label', { for: id }, f.label), el);
+}
+const formValues = (form, fields) => Object.fromEntries(fields.map((f) => {
+  const el = form.elements[f.name];
+  return [f.name, f.type === 'multi' ? [...el.selectedOptions].map((o) => o.value) : el.value];
+}));
+
+function pickText(o) {
+  if (!o || typeof o !== 'object') return null;
+  for (const k of ['text', 'resultado', 'respuesta', 'answer', 'output']) {
+    if (typeof o[k] === 'string') return o[k];
+    if (o[k] && typeof o[k] === 'object') { const r = pickText(o[k]); if (r) return r; }
+  }
+  return null;
+}
+
+// ---- readable results (the JSON stays one click away)
+const fmt1 = (v) => new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 }).format(v);
+const pct1 = (v) => (v == null ? '—' : `${fmt1(v)} %`);
+const plural = (n, one, other) => (new Intl.PluralRules('es').select(n) === 'one' ? one : other);
+const businessDays = (n) => (n == null ? '—' : `${fmt1(n)} ${plural(n, 'día hábil', 'días hábiles')}`);
+const counts = (o) => Object.entries(o || {}).map(([key, count]) => ({ key, count }));
+const codes = (list) => (list || []).map((c) => c.caso).join(', ') || '—';
+
+const RESULT_VIEWS = {
+  dsar_hist_solicitudes: (o) => o?.por_sede && h('div', { class: 'g3-stack' },
+    h('div', { class: 'kpis' },
+      tile('Solicitudes', o.total),
+      tile('Atendidas en plazo', pct1(o.cumplimiento_plazo_pct), `${o.atendidas_o_cerradas - o.fuera_de_plazo} de ${o.atendidas_o_cerradas} cerradas`),
+      tile('Respondidas fuera de plazo', o.fuera_de_plazo, null, o.fuera_de_plazo ? 'var(--bad)' : null),
+      tile('Abiertas y vencidas', o.abiertas_vencidas, null, o.abiertas_vencidas ? 'var(--bad)' : null),
+      tile('Respuesta promedio', o.dias_habiles_promedio_respuesta == null ? '—' : fmt1(o.dias_habiles_promedio_respuesta), 'días hábiles')),
+    card('Por sede', table(['Sede', 'Solicitudes', 'Fuera de plazo', 'Abiertas y vencidas'],
+      Object.entries(o.por_sede).map(([s, v]) => [s, v.total, v.fuera_de_plazo, v.abiertas_vencidas]))),
+    h('div', { class: 'grid g2' }, card('Por derecho', bars(counts(o.por_derecho))), card('Por estado', bars(counts(o.por_estado))),
+      card('Por canal', bars(counts(o.por_canal))), card('Por año', bars(counts(o.por_anio))))),
+  dsar_hist_consentimientos: (o) => o?.por_categoria && h('div', { class: 'g3-stack' },
+    h('div', { class: 'kpis' },
+      tile('Consentimientos', o.total),
+      tile('Tasa de revocación', pct1(o.tasa_revocacion_pct)),
+      tile('Revocaciones en el periodo', o.revocaciones_en_periodo?.total ?? 0),
+      tile('Tiempo medio hasta revocar', o.dias_promedio_hasta_revocar == null ? '—' : fmt1(o.dias_promedio_hasta_revocar), 'días naturales')),
+    card('Por categoría', table(['Categoría', 'Consentimientos', 'Revocados'],
+      Object.entries(o.por_categoria).map(([c, v]) => [c, v.total, v.revocados]))),
+    h('div', { class: 'grid g2' }, card('Por sede', bars(counts(o.por_sede))), card('Por estado', bars(counts(o.por_estado))),
+      card('Revocaciones por año', bars(counts(o.revocaciones_por_anio))))),
+  dsar_alertas_plazos: (o) => o?.por_responsable && h('div', { class: 'g3-stack' },
+    h('p', { class: 'small mute', style: 'margin:0' }, `Casos abiertos al ${o.fecha}. «Por vencer» significa que vence en ${businessDays(o.dias_aviso)} o menos.`),
+    h('div', { class: 'kpis' },
+      tile('Abiertos', o.abiertos),
+      tile('Atrasados', o.atrasados, null, o.atrasados ? 'var(--bad)' : 'var(--ok)'),
+      tile('Por vencer', o.por_vencer, null, o.por_vencer ? 'var(--warn)' : null),
+      tile('Al día', o.al_dia, null, 'var(--ok)')),
+    card('Por responsable', table(['Responsable', 'Atrasados', 'Por vencer', 'Al día'],
+      Object.entries(o.por_responsable).map(([who, g]) => [who, codes(g.atrasado), codes(g.por_vencer), codes(g.al_dia)])))),
+  dsar_preparar_recordatorios: (o) => Array.isArray(o?.borradores_creados) && h('div', { class: 'g3-stack' },
+    alertBox('info', o.aviso || 'Son borradores: nada se envía hasta que una persona los apruebe.'),
+    o.borradores_creados.length
+      ? table(['#', 'Responsable', 'Situación', 'Casos'], o.borradores_creados.map((b) => [b.id, b.responsable, OPTION_TEXT[b.situacion] || b.situacion, b.casos]))
+      : h('p', { class: 'mute', style: 'margin:0' }, 'No hay borradores nuevos: los que tocaban ya estaban preparados.'),
+    h('p', { class: 'small mute', style: 'margin:0' }, `Omitidos por estar ya preparados: ${o.omitidos_por_duplicado ?? 0}.`),
+    h('p', { style: 'margin:0' }, h('a', { href: '/agentes/dsar/gestion' }, 'Revisar los borradores en Gestión (DPO)'))),
+};
+
+function toolResult(action, e) {
+  if (e.status === 'failed') return alertBox('bad', `«${action.label}» falló: ${e.error}. Revisa los datos e inténtalo de nuevo.`);
+  const r = e.result || {}, o = r.output ?? r;
+  const view = RESULT_VIEWS[action.id]?.(o) || null;
+  const text = view ? null : pickText(o);
+  return h('div', { class: 'card' },
+    h('h2', {}, `Resultado · ${action.label}`),
+    o?.motor_contingencia ? alertBox('warn', 'Resultado de contingencia mediante plantillas; no proviene de un modelo de IA.') : null,
+    view, text ? h('div', { class: 'md' }, text) : null,
+    h('p', { class: 'small mute', style: 'margin:16px 0 8px' }, `Duración ${Math.round(e.seconds || 0)} s · modo LLM: ${e.llm_mode}${e.simulated ? ' · simulado' : ''}`),
+    h('details', { open: !view && !text }, h('summary', {}, 'Resultado completo (JSON)'), h('pre', {}, JSON.stringify(o, null, 2))));
+}
+
+async function toolHistory(box, agentId, names) {
+  if (!agentId) return box.replaceChildren();
+  try {
+    const rows = await api.executions(agentId);
+    box.replaceChildren(h('details', { class: 'card' }, h('summary', {}, `Historial de ejecuciones (${rows.length})`),
+      rows.length ? table(['Hora', 'Herramienta', 'Estado', 'Modo', 'Error'], rows.map((r) => [fmtTime(r.created_at), names[r.action] || r.action,
+        RUN_STATE[r.status] || r.status, r.llm_mode + (r.simulated ? ' (simulado)' : ''), r.error || '']))
+        : h('p', { class: 'mute small' }, 'Todavía no se ha ejecutado ninguna herramienta.')));
+  } catch (e) { box.replaceChildren(alertBox('warn', `No se pudo cargar el historial (${e.message}). Recarga la página para reintentarlo.`)); }
+}
+
+async function herramientas(root, detail) {
+  const groups = toolGroups(AGENTS.dsar.actions);
+  const names = Object.fromEntries(groups.flatMap((g) => g.items.map((a) => [a.id, a.label])));
+  let group = groups[0], current = group.items[0];
+  const nav = h('nav', { class: 'g3-toolnav', 'aria-label': 'Herramientas del agente' });
+  const formBox = h('div', { class: 'card' });
+  const out = h('div');
+  const hist = h('div');
+
+  const draw = () => {
+    nav.replaceChildren(...groups.map((g, i) => h('section', { 'aria-labelledby': `g3-toolgroup-${i}` },
+      h('h3', { id: `g3-toolgroup-${i}` }, g.title),
+      h('ul', {}, g.items.map((a) => h('li', {}, h('button', { type: 'button', class: a === current ? 'on' : '', 'aria-current': a === current ? 'true' : null,
+        onclick: () => { if (a === current) return; group = g; current = a; out.replaceChildren(); draw(); } }, a.label)))))));
+    const action = current;
+    const form = h('form', { class: 'g3-form' }, action.fields.map(toolField));
+    const btn = h('button', { type: 'submit' }, 'Ejecutar');
+    form.append(h('div', { class: 'g3-actions' }, btn,
+      action.fields.length ? h('span', { class: 'small mute' }, 'Valores precargados: datos de demostración (UNSA simulada). Puedes editarlos.') : null));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); btn.disabled = true;
+      const t0 = Date.now(), still = () => current === action;
+      out.replaceChildren(h('div', { class: 'card' }, spinner(action.long ? 'En ejecución (puede tardar varios minutos)…' : 'Ejecutando…')));
+      try {
+        const e = await api.run('dsar', action.id, action.build(formValues(form, action.fields)), (s) => still() &&
+          out.replaceChildren(h('div', { class: 'card' }, spinner(`${RUN_STATE[s.status] || s.status} · ${Math.round((Date.now() - t0) / 1000)} s`))));
+        if (still()) out.replaceChildren(toolResult(action, e));
+      } catch (err) { if (still()) out.replaceChildren(alertBox('bad', `No se pudo ejecutar «${action.label}»: ${err.message}`)); }
+      btn.disabled = false; toolHistory(hist, detail?.id, names);
+    });
+    formBox.replaceChildren(...[h('p', { class: 'g3-eyebrow' }, group.title), h('h2', {}, action.label),
+      group.hint ? h('p', { class: 'small mute', style: 'margin:0' }, group.hint) : null,
+      action.fields.length ? null : h('p', { class: 'small mute', style: 'margin:8px 0 0' }, 'Esta herramienta no necesita datos.'), form].filter(Boolean));
+  };
+
+  if (detail?.reason) root.append(alertBox(detail.status === 'caido' ? 'bad' : 'warn', detail.reason));
+  draw(); toolHistory(hist, detail?.id, names);
+  root.append(h('div', { class: 'g3-tools' }, nav, h('div', { class: 'g3-main' }, formBox, out, hist)));
+}
+
+// ---------------------------------------------------------------- gestión (DPO)
+// Tabs grouped by the DPO's work: attend requests, follow deadlines, then control and evidence.
+const TAB_GROUPS = [
+  ['Solicitudes', [['Expediente', expediente], ['Correos entrantes', correos], ['Bandeja de salida', salida]]],
+  ['Seguimiento de plazos', [['Alertas', alertas], ['Recordatorios', recordatorios]]],
+  ['Control y evidencia', [['Indicadores', indicadores], ['Política', politica], ['Auditoría', auditoria]]],
+];
 
 async function gestion(root, rerender) {
-  root.append(h('p', { class: 'sub' }, 'Expediente completo, identidad y decisión, borrador, prórroga, exportación, correos, bandeja de salida, indicadores y política. Solo para una persona con rol DPO; ninguna acción la toma un modelo.'));
   const me = await whoami();
-  if (!me) return loginForm(root, rerender);
-  if (me.role !== 'DPO') return root.append(alertBox('warn', `Tu rol (${me.role}) no puede gestionar solicitudes de derechos: se requiere DPO.`));
-  let current = TABS[0];
-  const tabs = h('div', { class: 'tabs' });
+  if (!me) {
+    root.append(h('p', { class: 'sub' }, 'Inicia sesión con un usuario de rol DPO para atender las solicitudes. Ninguna acción la toma un modelo.'));
+    return loginForm(root, rerender);
+  }
+  const logout = () => { session.token = null; session.user = null; rerender(); };
+  root.append(h('div', { class: 'g3-session' },
+    h('p', { class: 'small mute', style: 'margin:0' }, 'Expediente, identidad y decisión, correos, plazos e indicadores. Ninguna acción la toma un modelo.'),
+    h('span', { class: 'row' }, h('span', { class: 'badge b-operativo' }, `${me.user} · ${me.role}`),
+      h('button', { class: 'ghost', type: 'button', onclick: logout }, 'Cerrar sesión'))));
+  if (me.role !== 'DPO') return root.append(alertBox('warn', `Tu rol (${me.role}) no puede gestionar solicitudes de derechos. Cierra sesión e inicia con un usuario de rol DPO.`));
+
+  let current = TAB_GROUPS[0][1][0], nuevas = 0;
+  const nav = h('div', { class: 'g3-tabgroups' });
   const box = h('div');
   const draw = async () => {
-    tabs.replaceChildren(...TABS.map((t) => h('button', { class: t === current ? 'on' : '', onclick: () => { current = t; draw(); } }, t[0])));
+    nuevas = await g3('alertas').then((l) => l.filter((a) => a.status === 'nueva').length).catch(() => 0);
+    nav.replaceChildren(...TAB_GROUPS.map(([title, list], i) => h('div', { role: 'group', 'aria-labelledby': `g3-tabgroup-${i}` },
+      h('h3', { id: `g3-tabgroup-${i}` }, title),
+      h('div', { class: 'tabs' }, list.map((t) => h('button', { type: 'button', class: t === current ? 'on' : '', 'aria-pressed': String(t === current),
+        onclick: () => { if (t !== current) { current = t; draw(); } } },
+        t[0], t[1] === alertas && nuevas ? h('span', { class: 'g3-count' }, `${nuevas} ${plural(nuevas, 'nueva', 'nuevas')}`) : null))))));
     box.replaceChildren(spinner('Cargando…'));
     try { await current[1](box); } catch (e) { box.replaceChildren(alertBox('bad', e.message)); }
   };
-  root.append(h('div', { class: 'row', style: 'margin-bottom:14px' }, h('span', { class: 'badge b-operativo' }, `${me.user} · ${me.role}`),
-    h('button', { class: 'ghost', onclick: () => { session.token = null; session.user = null; rerender(); } }, 'Cerrar sesión')), tabs, box);
+  root.append(nav, box);
   await draw();
 }
 
-// G3 · DSAR: one page. «Herramientas del agente» is the platform's generic agent page (open, like the other
-// agents); «Gestión (DPO)» is the agent's own panel behind a DPO session. /agentes/dsar/gestion opens the second.
-const VIEWS = [['herramientas', 'Herramientas del agente'], ['gestion', 'Gestión (DPO)']];
+// ---------------------------------------------------------------- página G3 · DSAR
+// «Herramientas del agente» is open, like the other agents; «Gestión (DPO)» is the agent's own panel behind a
+// DPO session. Both are links (/agentes/dsar and /agentes/dsar/gestion), routed by app.js.
+const VIEWS = [['/agentes/dsar', 'Herramientas del agente'], ['/agentes/dsar/gestion', 'Gestión (DPO)']];
+
+// Styles for this page only: they live here so the shared stylesheet stays untouched. Same tokens as main.css.
+const G3_CSS = `
+.g3-views{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:0 0 20px}
+.g3-views a{padding:8px 2px;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--mute);font-weight:600}
+.g3-views a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--brand)}
+@media (hover:hover){.g3-views a:hover{color:var(--ink)}}
+.g3-tools{display:grid;grid-template-columns:minmax(200px,240px) minmax(0,1fr);gap:24px;align-items:start}
+.g3-toolnav{display:grid;gap:20px;position:sticky;top:16px}
+.g3-toolnav h3,.g3-tabgroups h3{margin:0 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.g3-toolnav h3{padding:0 10px}
+.g3-toolnav ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.g3-toolnav button{width:100%;text-align:start;background:transparent;color:var(--ink);font-weight:500;padding:8px 10px;border-radius:8px}
+@media (hover:hover){.g3-toolnav button:not(.on):hover{background:var(--panel)}}
+.g3-toolnav button.on{background:var(--brand);color:var(--brand-ink);font-weight:600}
+.g3-main{display:grid;gap:16px;min-width:0}
+.g3-main>div:empty{display:none}
+.g3-main .card,.g3-stack .card{margin-top:0}
+.g3-eyebrow{margin:0 0 2px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.g3-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));column-gap:16px;margin-top:4px}
+.g3-field{min-width:0}.g3-field.wide,.g3-actions{grid-column:1/-1}
+.g3-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.g3-stack{display:grid;gap:16px}
+.g3-stack .kpis .card{padding:12px 14px}
+.g3-tabgroups{display:flex;flex-wrap:wrap;gap:16px 32px;margin:0 0 20px}
+.g3-tabgroups .tabs{gap:8px;margin:0}
+.g3-count{margin-inline-start:8px;padding:1px 7px;border-radius:99px;font-size:12px;background:var(--warn-bg);color:var(--warn)}
+.g3-session{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px}
+.g3-casehead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:820px){.g3-tools{grid-template-columns:1fr}.g3-toolnav{position:static}}
+`;
+function ensureStyle() {
+  if (document.getElementById('g3-dsar-style')) return;
+  document.head.append(h('style', { id: 'g3-dsar-style' }, G3_CSS));
+}
 
 export async function dsarPage(root, rerender) {
+  ensureStyle();
   const cfg = AGENTS.dsar;
   const detail = await api.agents().then((l) => l.find((a) => a.group === cfg.group)).catch(() => null);
-  const view = location.pathname.endsWith('/gestion') ? 'gestion' : 'herramientas';
-  const go = (v) => { history.pushState({}, '', v === 'gestion' ? '/agentes/dsar/gestion' : '/agentes/dsar'); rerender(); };
+  const here = location.pathname.endsWith('/gestion') ? VIEWS[1][0] : VIEWS[0][0];
   const box = h('div');
   root.append(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', {}, `G${cfg.group} · ${cfg.title}`), detail ? badge(detail.status) : null),
     h('p', { class: 'sub' }, cfg.about),
-    h('div', { class: 'tabs', style: 'border-bottom:1px solid var(--line);padding-bottom:12px' },
-      VIEWS.map(([id, label]) => h('button', { class: id === view ? 'on' : '', onclick: () => id !== view && go(id) }, label))),
+    h('nav', { class: 'g3-views', 'aria-label': 'Vistas del agente DSAR' },
+      VIEWS.map(([href, text]) => h('a', { href, 'aria-current': href === here ? 'page' : null }, text))),
     box);
-  if (view === 'gestion') await gestion(box, rerender);
-  else await agentPage(box, 'dsar', { header: false });
+  if (here === VIEWS[1][0]) await gestion(box, rerender);
+  else await herramientas(box, detail);
 }

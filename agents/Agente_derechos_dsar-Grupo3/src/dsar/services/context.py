@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from dsar.assistant.llm import Provider, default_providers
+from dsar.bd.store import PgStore, Store
 from dsar.core.policy import load_org_policy
 from dsar.core.profiles import load_profiles
 from dsar.mail.smtp import MailSender, SmtpSender
@@ -61,6 +62,15 @@ def _env_offset(name: str, default: int) -> int:
     if not -12 <= offset <= 14:
         raise ValueError(f"{name} debe estar entre -12 y 14 (horas respecto de UTC).")
     return offset
+
+
+def _storage() -> str:
+    value = os.environ.get("DSAR_STORAGE", "sqlite").strip().lower() or "sqlite"
+    if value not in {"sqlite", "postgres"}:
+        raise ValueError("DSAR_STORAGE debe ser sqlite o postgres.")
+    if value == "postgres" and not os.environ.get("DSAR_PG_RW_DSN", "").strip():
+        raise ValueError("DSAR_STORAGE=postgres requiere DSAR_PG_RW_DSN.")
+    return value
 
 
 def _env_int(name: str, default: int) -> int:
@@ -132,6 +142,11 @@ class Settings:
     # Desfase respecto de UTC del día de trabajo (Lima: −5, sin horario de verano). Los plazos se cuentan por día civil.
     utc_offset_hours: int = -5
     mail: MailSettings = field(default_factory=MailSettings)
+    # DSN de PostgreSQL (Gestitel) con el rol de solo lectura del G3; vacío = consultas históricas desactivadas.
+    pg_dsn: str = field(default="", repr=False)
+    # Dónde guarda el agente sus expedientes: sqlite (archivo local) o postgres (esquema dsar_g3, rol agente_g3).
+    storage: str = "sqlite"
+    pg_rw_dsn: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -143,6 +158,9 @@ class Settings:
             environment=os.environ.get("DSAR_ENV", "development").strip() or "development",
             utc_offset_hours=_env_offset("DSAR_UTC_OFFSET_HOURS", -5),
             mail=MailSettings.from_env(),
+            pg_dsn=os.environ.get("DSAR_PG_DSN", "").strip(),
+            storage=_storage(),
+            pg_rw_dsn=os.environ.get("DSAR_PG_RW_DSN", "").strip(),
         )
 
     @property
@@ -166,6 +184,7 @@ class ServiceContext:
     semantic: bool = True
     mail_source_factory: Callable[[], MailSource] | None = None
     mail_sender_factory: Callable[[], MailSender] | None = None
+    pg_store_factory: Callable[[], Store] | None = None
 
     def now(self) -> datetime:
         return self.clock()
@@ -189,6 +208,13 @@ class ServiceContext:
     def retrieve(self, query: str, top_k: int = 3) -> dict[str, Any]:
         return retrieve(query, top_k=top_k, method=self.rag_method)
 
+    def pg_store(self) -> Store:
+        if self.pg_store_factory is not None:
+            return self.pg_store_factory()
+        if not self.settings.pg_dsn:
+            raise ValueError("PostgreSQL no está configurado (DSAR_PG_DSN): no hay datos históricos que consultar.")
+        return PgStore(self.settings.pg_dsn)
+
     def mail_source(self) -> MailSource:
         if self.mail_source_factory is not None:
             return self.mail_source_factory()
@@ -206,4 +232,8 @@ class ServiceContext:
 
 def build_context(settings: Settings | None = None) -> ServiceContext:
     settings = settings or Settings.from_env()
+    if settings.storage == "postgres":
+        from dsar.storage.postgres import PgRepository
+
+        return ServiceContext(settings=settings, repository=PgRepository(settings.pg_rw_dsn))
     return ServiceContext(settings=settings, repository=SqliteRepository(settings.db_path))

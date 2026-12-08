@@ -1,0 +1,4 @@
+codigo_consentimiento,fecha_otorgamiento,finalidad,categoria,base_legal,medio_captura,sede,vence,estado,fecha_revocacion,motivo_revocacion
+G3-CONS-2025-0001,2025-06-11,Encuestas de satisfacción,Mejora del servicio,Consentimiento,Otro,Arequipa,2027-06-11,Vigente,,
+G3-CONS-2024-0002,2024-08-28,Registro en bolsa de empleo,Empleabilidad,Consentimiento,Web,Arequipa,2026-08-28,Expirado,,
+G3-CONS-2025-0008,2025-04-25,Uso de imagen en actividades académicas,Imagen,Consentimiento,Presencial,Camaná,2027-04-25,Revocado,2026-02-24,Retiro del consentimiento por el titular

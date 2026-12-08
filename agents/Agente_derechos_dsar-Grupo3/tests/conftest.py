@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import os
 from typing import Any
 
 import pytest
@@ -82,9 +83,25 @@ def service_ctx(tmp_path):
         org_history_dir=config / "historial", warmup=False,
     )
     providers = {"ollama": FakeProvider("ollama"), "gemini": FakeProvider("gemini", cloud=True)}
-    return ServiceContext(settings=settings, repository=SqliteRepository(settings.db_path), providers=providers,
+    repository = SqliteRepository(settings.db_path)
+    cleanup = None
+    if os.environ.get("DSAR_TEST_PG_DSN"):  # toda la suite contra PostgreSQL real, un esquema temporal por prueba
+        import uuid
+
+        import psycopg
+
+        from dsar.storage.postgres import PgRepository
+
+        schema = "t_" + uuid.uuid4().hex[:12]
+        repository = PgRepository(os.environ["DSAR_TEST_PG_DSN"], schema, create_schema=True)
+        cleanup = (os.environ["DSAR_TEST_PG_DSN"], schema)
+    ctx = ServiceContext(settings=settings, repository=repository, providers=providers,
                           clock=lambda: datetime(2026, 10, 20, 15, 0, tzinfo=timezone.utc),
                           rag_method="bm25-stem-syn-title", semantic=False)
+    yield ctx
+    if cleanup:
+        with psycopg.connect(cleanup[0], autocommit=True) as conn:
+            conn.execute(f"DROP SCHEMA IF EXISTS {cleanup[1]} CASCADE")
 
 
 @pytest.fixture

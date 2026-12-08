@@ -1,0 +1,4 @@
+codigo_consentimiento,estado_nuevo,fecha_cambio,actor,motivo
+G3-CONS-2025-0008,Vigente,2025-04-25 20:27,Sistema (datos sintéticos),Otorgamiento
+G3-CONS-2025-0008,Revocado,2026-02-24 20:27,Sistema (datos sintéticos),Retiro del consentimiento por el titular
+G3-CONS-2024-0002,Expirado,2026-08-28 14:51,Sistema (datos sintéticos),Vencimiento del plazo de vigencia
