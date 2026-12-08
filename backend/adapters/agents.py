@@ -212,19 +212,73 @@ class G3(AgentAdapter):
 class G4(_HttpAdapter):
     llm_team = "g4"
     id, group, route = "auditoria", 4, "/agentes/auditoria"
-    name = "Evidencia y auditoría"
-    responsibility = "Evaluación de evidencias, verificación de cumplimiento y dictamen propuesto"
+    name = "Auditorías y acciones correctivas"
+    responsibility = "Audits + Actions: auditorías históricas, evidencias y seguimiento de acciones correctivas"
     url_env, default_url, health_path = "AGENT_G4_URL", "http://agent-g4:8004", "/api/status"
 
+    MCP_TOOLS = {"historico": "consultar_auditorias", "responsables": "resumen_responsables",
+                 "comparar": "comparar_periodos", "norma": "buscar_norma"}
+
+    @property
+    def mcp_url(self):
+        return os.getenv("AGENT_G4_MCP_URL", "http://agent-g4-mcp:8014/mcp")
+
     def get_capabilities(self):
-        return [{"action": "planificar", "description": "M1: checklist de evidencias según rol y alcance", "input": {"rol": "str", "alcance": "str"}},
+        return [{"action": "historico", "description": "MCP consultar_auditorias: auditorías, NC y acciones 2024–2026 (PostgreSQL)", "input": "desde,hasta,sede,estado,responsable,tema,solo_atrasadas,solo_reincidentes,corte"},
+                {"action": "responsables", "description": "MCP resumen_responsables: no hizo nada / a medias / cumplió, atrasos y escalamiento", "input": "filtros"},
+                {"action": "comparar", "description": "MCP comparar_periodos por año, sede, tema, norma o responsable", "input": "agrupar_por + filtros"},
+                {"action": "norma", "description": "MCP buscar_norma: RAG sobre ISO/IEC 27701, ISO 19011 y Ley 29733", "input": {"consulta": "str"}},
+                {"action": "programa", "description": "Programas (ISO 19011 5.4) y planes de auditoría", "input": {}},
+                {"action": "asistente_auditorias", "description": "Agente con tool calling (el modelo elige filtros y herramientas)", "input": "pregunta,filtros,motor"},
+                {"action": "citaciones", "description": "Citaciones preparadas y su estado de envío", "input": {}},
+                {"action": "planificar", "description": "M1: checklist de evidencias según rol y alcance", "input": {"rol": "str", "alcance": "str"}},
                 {"action": "consolidar", "description": "M3: consolidar evaluaciones M2 persistidas", "input": {"execution_ids": "list[str]"}},
                 {"action": "auditar", "description": "POST /api/auditar (M2: evaluar evidencia)",
                  "input": {"nombre_archivo": "str", "contenido": "str"}},
                 {"action": "hash", "description": "SHA-256 del texto", "input": {"contenido": "str"}}]
 
+    async def _mcp(self, tool: str, args: dict):
+        from mcp import ClientSession
+        from mcp.client.streamable_http import streamablehttp_client
+        async with streamablehttp_client(self.mcp_url) as (rd, wr, _):
+            async with ClientSession(rd, wr) as s:
+                await s.initialize()
+                res = await s.call_tool(tool, args)
+                text = "".join(getattr(c, "text", "") for c in res.content)
+                if getattr(res, "isError", False):
+                    raise RuntimeError(f"G4 MCP error: {text[:300]}")
+                return json.loads(text)
+
     async def execute(self, req: ExecutionRequest):
         i = req["input"]
+        if req["action"] in self.MCP_TOOLS:
+            allowed = {"historico": {"desde", "hasta", "sede", "estado", "responsable", "tema", "solo_atrasadas",
+                                     "solo_reincidentes", "tipo", "corte"},
+                       "responsables": {"desde", "hasta", "sede", "estado", "responsable", "solo_atrasadas",
+                                        "solo_reincidentes", "corte"},
+                       "comparar": {"agrupar_por", "desde", "hasta", "sede", "corte"},
+                       "norma": {"consulta"}}[req["action"]]
+            args = {k: v for k, v in dict(i or {}).items() if k in allowed}
+            try:  # Orchestrator -> MCP server of G4 -> PostgreSQL / RAG
+                out = await self._mcp(self.MCP_TOOLS[req["action"]], args)
+                out["via"] = f"MCP {self.MCP_TOOLS[req['action']]}"
+                return {"output": out, "native_status": 200}
+            except BaseException as e:  # noqa: BLE001  (fallback to the agent's HTTP API)
+                if isinstance(e, (KeyboardInterrupt, SystemExit)):
+                    raise
+                path = {"historico": "consultar", "responsables": "responsables", "comparar": "comparar", "norma": "norma"}[req["action"]]
+                r = await _post(f"{self.base}/api/audits/{path}", json=args)
+                r.raise_for_status()
+                out = r.json()
+                out["via"] = "HTTP (MCP no disponible)"
+                return {"output": out, "native_status": r.status_code}
+        if req["action"] in ("asistente_auditorias", "citaciones", "programa"):
+            if req["action"] in ("citaciones", "programa"):
+                r = await _get(f"{self.base}/api/audits/{req['action']}", timeout=30)
+            else:
+                r = await _post(f"{self.base}/api/audits/asistente", json=i, timeout=120)
+            r.raise_for_status()
+            return {"output": r.json(), "native_status": r.status_code}
         if req["action"] == "consolidar":
             from backend.services.audit_modes import consolidate
             out = consolidate(i.get("execution_ids"))

@@ -1,3 +1,4 @@
+import { auditoriaPage } from './pages/auditoria.js?v=20261208g4b';
 import { h } from './components/ui.js';
 import { api } from './services/api.js';
 import { ORDER } from './services/agents-config.js';
@@ -35,6 +36,7 @@ async function route() {
     if (path === '/agentes/dsar' || path === '/agentes/dsar/gestion') return await dsarPage(main, route);
     const m = path.match(/^\/agentes\/(\w+)$/);
     if (path === '/') await dashboard(main);
+    else if (m && m[1] === 'auditoria') await auditoriaPage(main);
     else if (m && m[1] === 'terceros') await tercerosPage(main);   // G5 has its own page (all of its functions)
     else if (m && m[1] === 'controles') await controlesPage(main);  // G7 has its own specialized page
     else if (m && m[1] === 'formacion') await formacionPage(main);  // G1: MVP tab + isolated full panel (/g1-app/)

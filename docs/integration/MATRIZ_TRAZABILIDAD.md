@@ -40,7 +40,7 @@ Normas: **ISO/IEC 27701:2025** (A.1 responsables, A.2 encargados, A.3 seguridad)
 ### Grupo 4 · Evidencia y auditoría
 | Norma / requisito | Qué respalda | Evidencia en el agente | Verificación | Observación |
 |---|---|---|---|---|
-| ISO/IEC 27701:2025 (catálogo de controles) | Qué evidencia se espera | `references/controles_iso27701.md` | `test_g4_audit_structure_and_hash` | Sus IDs (CL-, RT-, EN-, SG-) son **propios**, no números de la norma; el archivo mismo dice «numeración referencial» |
+| ISO/IEC 27701:2025 (catálogo de controles) | Qué evidencia se espera | `references/controles_iso27701.md` | `test_g4_audit_structure_and_hash` | IDs con numeración ISO/IEC 27701:2025 (histórico con 27701:2019 y equivalencias en `iso19011_y_equivalencias.md`); verificar contra el texto oficial |
 | ISO 19011:2018 | Método de auditoría | Encabezado de su CLI y skill (M1, M2, M3) | — | Sin prueba |
 | Ley 29733 / D.S. 016-2024-JUS | Marco legal | `references/ley29733_resumen.md` | — | Resumen del grupo |
 | Criterios: pertinencia, suficiencia, vigencia, aprobación, trazabilidad, completitud | Clasificación (No conformidad mayor/menor…) | `criterios_evaluacion.md` | Severidad devuelta en las pruebas | La severidad se extrae de frases del modelo |
