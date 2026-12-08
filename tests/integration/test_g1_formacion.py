@@ -80,10 +80,10 @@ def before_counts():
 
 
 # ================================================================ T0 — database, roles, RAG
-def test_db01_schema_has_the_17_agent_tables_plus_demo_link(before_counts):
+def test_db01_schema_has_the_17_agent_tables_plus_demo_link_and_rag(before_counts):
     # 17 tablas del agente + demo_vinculo (migración 005: ids de texto del agente <-> ids de demo)
     assert int(q1("SELECT count(*) FROM information_schema.tables WHERE table_schema='formacion_g1' "
-                  "AND table_type='BASE TABLE'")) == 18
+                  "AND table_type='BASE TABLE'")) == 19      # 17 + demo_vinculo (005) + rag_fragmentos (006)
     assert q1("SELECT to_regclass('formacion_g1.demo_vinculo') IS NOT NULL") == "t"
     assert q1("SELECT tableowner FROM pg_tables WHERE schemaname='formacion_g1' AND tablename='usuarios'") == "agente_g1"
 
@@ -135,11 +135,15 @@ def _g1_gateway_requests() -> int:
     return httpx.get(f"{BASE}/api/system", timeout=60).json()["llm"]["teams"]["g1"]["requests"]
 
 
-def test_rag01_chroma_ingested_locally_without_tokens():
+def test_rag01_rag_lives_in_postgres_ingested_locally_without_tokens():
     h = get("/health").json()
     assert h["db_engine"] == "postgres"
-    assert h["rag"]["motor"] == "chromadb"
+    assert h["rag"]["motor"] == "postgresql"
     assert h["rag"]["normas_iso"] > 0 and h["rag"]["politicas_negocio"] > 0
+    # Los fragmentos están en formacion_g1.rag_fragmentos (dueño agente_g1), con embeddings de 384 dimensiones.
+    assert q1("SELECT tableowner FROM pg_tables WHERE schemaname='formacion_g1' AND tablename='rag_fragmentos'") == "agente_g1"
+    assert int(q1("SELECT count(*) FROM formacion_g1.rag_fragmentos")) == h["rag"]["normas_iso"] + h["rag"]["politicas_negocio"]
+    assert int(q1("SELECT count(*) FROM formacion_g1.rag_fragmentos WHERE array_length(embedding, 1) <> 384")) == 0
     before = _g1_gateway_requests()
     r = subprocess.run(["docker", "compose", "exec", "-T", "agent-g1", "python", "-c",
                         "from rag import buscar_normativa_iso as b; r = b('Ley 29733 datos personales', 3); "

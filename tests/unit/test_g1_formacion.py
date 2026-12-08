@@ -114,6 +114,15 @@ def test_proxy_is_outside_the_orchestration_layer():
     assert "backend.orchestrator" not in src and "adapters" not in src.split('"""', 2)[2]
 
 
+def test_migration_006_is_an_exact_copy_of_the_agent_rag_ddl():
+    agent = (G1_BACKEND / "sql/rag_postgres.sql").read_text(encoding="utf-8")
+    migration = (ROOT / "database/migrations/006_g1_rag_postgres.sql").read_text(encoding="utf-8")
+    ddl = agent[agent.index("CREATE TABLE"):].strip()
+    assert ddl in migration, "006_g1_rag_postgres.sql diverged from backend/sql/rag_postgres.sql"
+    code = " ".join(line.split("--", 1)[0] for line in migration.splitlines()).lower()
+    assert "set role agente_g1" in code and "demo." not in code and "orchestrator" not in code
+
+
 def test_migration_005_writes_demo_only_through_range_checked_functions():
     sql = (ROOT / "database/migrations/005_g1_training_demo.sql").read_text(encoding="utf-8")
     code = "\n".join(line.split("--", 1)[0] for line in sql.splitlines())
