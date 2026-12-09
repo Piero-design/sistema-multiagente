@@ -83,6 +83,33 @@ const PIMS_PROMPTS = (() => {
     return partes.join('\n');
   }
 
+  /* --- Seudonimización del contrato antes de enviarlo al modelo ------------
+   * Reemplaza datos personales de personas (no de empresas) por marcadores estables: el mismo valor recibe siempre
+   * el mismo marcador dentro de un contrato. Lo que el modelo evalúa (las cláusulas) no cambia. Devuelve
+   * { texto, reemplazos: {CORREO: n, DNI: n, ...} }; el mapa valor → marcador NO se devuelve (no se guarda).       */
+  function seudonimizar(texto) {
+    let t = String(texto || '');
+    const mapa = new Map(), cuenta = {};
+    const marca = (tipo, valor) => {
+      const k = `${tipo}|${valor.trim().toLowerCase()}`;
+      if (!mapa.has(k)) { cuenta[tipo] = (cuenta[tipo] || 0) + 1; mapa.set(k, `[${tipo}_${cuenta[tipo]}]`); }
+      return mapa.get(k);
+    };
+    const NOMBRE = String.raw`[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+(?:\s+(?:de\s+(?:la\s+)?|del\s+)?[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+){1,4}`;
+    t = t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g, (m) => marca('CORREO', m));
+    t = t.replace(/\b(D\.?\s?N\.?\s?I\.?|documento nacional de identidad|C\.?\s?E\.?|carn[eé] de extranjer[ií]a)(\s*(?:N\.?\s?[°ºo]\.?|n[úu]mero)?\s*:?\s*)(\d{8,9})\b/gi,
+      (m, et, sep, num) => et + sep + marca('DNI', num));
+    t = t.replace(/\b10\d{9}\b/g, (m) => marca('RUC_PERSONA', m));                       // RUC 10: persona natural
+    t = t.replace(/(?:\+?51[\s-]?)?\b9\d{2}[\s-]?\d{3}[\s-]?\d{3}\b/g, (m) => marca('TELEFONO', m));
+    t = t.replace(new RegExp(String.raw`\b((?:Sr|Sra|Srta|Dr|Dra|Ing|Lic|Abog|Mg|Mtro|Mtra)\.\s+)(${NOMBRE})`, 'g'),
+      (m, tit, nom) => tit + marca('PERSONA', nom));
+    t = t.replace(new RegExp(String.raw`((?:representad[oa]s?|suscrit[oa]s?|firmad[oa]s?)\s+(?:legalmente\s+)?por\s+(?:(?:el|la)\s+)?(?:(?:señor|señora|Sr\.|Sra\.)\s+)?)(${NOMBRE})`, 'g'),
+      (m, pre, nom) => pre + marca('PERSONA', nom));
+    t = t.replace(new RegExp(String.raw`((?:Nombre|Firmante|Representante legal|Apoderad[oa])\s*:\s*)(${NOMBRE})`, 'g'),
+      (m, pre, nom) => pre + marca('PERSONA', nom));
+    return { texto: t, reemplazos: cuenta };
+  }
+
   function mensajeAuditoria({ contrato, proveedor, fechaRef }) {
     let m = 'Evalúa este DPA para el registro de proveedores del PIMS.';
     if (proveedor) m += `\n\nProveedor indicado por el usuario: ${proveedor}`;
@@ -808,7 +835,7 @@ const PIMS_PROMPTS = (() => {
   }
 
   return {
-    systemAuditoria, mensajeAuditoria, mensajeCorreccionJSON, esquemaParaModelo, revisarControles, normalizarRegistro, seccion, CONTROLES, CONTROLES_24: CONTROLES,
+    systemAuditoria, mensajeAuditoria, seudonimizar, mensajeCorreccionJSON, esquemaParaModelo, revisarControles, normalizarRegistro, seccion, CONTROLES, CONTROLES_24: CONTROLES,
     extraerJSON, informeSinJSON, textoContextoBD, conteosContextoBD,
     componerInforme, matrizControles, insertarEnSeccion, radarSVG, controlesPorEje, SECCION_DE, clausulasAplicadas,
     trocear, systemPerfilador, mensajeNotas, mensajePerfil, mensajeCorreccionPerfil, limpiarMarkdown,

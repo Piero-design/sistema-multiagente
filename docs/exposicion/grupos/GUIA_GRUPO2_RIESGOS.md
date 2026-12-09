@@ -46,7 +46,7 @@ No usa Gestitel. Su conocimiento vive en **Qdrant** (colección `iso27701_2025`,
 - Alcance autorizado en `scope-policy.json`: **solo ISO/IEC 27701:2025**, tema «Gestión de Riesgos» con seis subtemas (GR-01 a GR-06). Apoyo académico: extracto del manual CISA (2024).
 - Cláusulas que el agente recupera de la norma indexada: **6.1.2 Privacy risk assessment** (probada: páginas 13–14), 6.1.3 y 8.2.
 - La norma completa (72 páginas) es un escaneo; se indexó por OCR (confianza media 93,5 %). Es **texto derivado**: no se contrastaron las cláusulas contra las imágenes.
-- *Qué decir:* «el agente solo responde dentro de su alcance normativo; una pregunta fuera de tema, como una receta, se rechaza». *Cuidado:* la política de alcance habla de un extracto de 20 páginas y aquí se indexó el documento completo.
+- *Qué decir:* «el agente solo responde dentro de su alcance normativo; una pregunta fuera de tema, como una receta, se rechaza». La política de alcance ya refleja la norma completa indexada: puede citar controles concretos del Anexo A, pero no reproducir los anexos enteros.
 
 ## 14. Guion
 "Nuestro agente evalúa riesgos de privacidad apoyándose en la norma. En la plataforma común lo ejecutamos detrás del mismo gateway que los demás. Un detalle que mostramos con transparencia: nuestro diseño exige una revisión humana antes de habilitar el agente, y la plataforma respeta ese bloqueo en lugar de saltárselo."
@@ -64,5 +64,12 @@ Es el agente más complejo de integrar: se automatizó su puesta en marcha y se 
 
 - **Datos:** `agents/Agente_evaluacion_riesgos-Grupo2/bd/` carga 105 evaluaciones sintéticas 2024-2026 en el módulo Risks de Gestitel (`demo.core_riskevaluation`, tratamientos, actividades y controles), enlazadas a los activos del Grupo 6. Además usa el esquema privado `riesgos_g2` (proceso y sede, avance, costos en S/ y borradores de aviso). `db-init` lo ejecuta al final; `G2_SEED_DATA=false` omite los datos. Supuestos: `bd/CODIGOS_SUPUESTOS.md`.
 - **Consultas:** la pestaña «Registro 2024-2026» muestra los riesgos recurrentes, los costos de mitigación y los Risk Owners atrasados. El chat recibe esas cifras como datos cuando la pregunta trata del registro.
-- **Demo 2:** en la pestaña «Avisos a Risk Owners», el DPO (con sesión iniciada) prepara un borrador por Risk Owner según su situación (atrasado, a medias o al día) y lo aprueba o rechaza. No se envía ningún correo.
+- **Demo 2:** en la pestaña «Avisos a Risk Owners», el DPO (con sesión iniciada) prepara un aviso por Risk Owner según su situación (atrasado, a medias o al día), revisa y edita el destinatario, el asunto y el mensaje en una ventana de confirmación, y pulsa «Enviar» (correo real por SMTP, solo a dominios permitidos como unsa.edu.pe) o «Descartar». Cada envío queda auditado con el texto realmente enviado.
 - **Entregable:** `docs/entregables/grupo2/` (documentos D1-D6 y registros R1-R6).
+
+## 18. Evaluación documental: Dashboard y Matriz de riesgos
+
+- **Flujo:** en «Dashboard de riesgos» una persona con sesión sube hasta 15 documentos (PDF, Word, Excel o texto). Express los divide en secciones y, sección por sección, el agente de n8n (el mismo del chat, con la norma en Qdrant) devuelve los riesgos en JSON. Express valida cada uno y lo guarda en `riesgos_g2.evaluacion_doc` / `hallazgo_doc`.
+- **Validaciones:** el área debe ser una de las 9 áreas institucionales; impacto y probabilidad, de 1 a 4 (nivel = I × P, matriz 4x4 de Gestitel); la cláusula, de 4 a 10, y el control, uno de los 78 del Anexo A (`server/lib/catalogo27701.js`). Si algo no se respalda, se anota en la justificación. Una evidencia figura como «verificada» solo si la cita aparece textualmente en el documento. Si el agente no devuelve un dato esencial, el riesgo se descarta; nunca se rellena.
+- **Una sola fuente:** las dos pestañas leen `GET /api/g2/hallazgos` y comparten los filtros (fecha de evaluación, área y nivel). La Matriz tiene las 12 columnas, búsqueda, orden por criticidad, detalle desplegable con la justificación ISO, y exportación a Excel y PDF con los mismos filtros. Sin evaluaciones se muestra: «Aún no se han identificado riesgos. Ejecute una evaluación documental para visualizar los resultados».
+- *Cuidado:* la evaluación tarda unos minutos, porque cada sección es una llamada al modelo. Las escalas propias del documento (por ejemplo C + P de 0 a 4) se guardan aparte como «valoración del documento» y no se mezclan con la matriz 4x4.

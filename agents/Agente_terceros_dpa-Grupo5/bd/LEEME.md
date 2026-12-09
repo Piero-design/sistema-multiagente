@@ -12,6 +12,7 @@ Aprobaciones **leen** los expedientes de Gestitel (ver «Fase 6» al final de es
 | `migrar_registros.py` | Carga los expedientes ya calculados, sin llamar al modelo. Usa `psql` y no necesita librerías de Python. |
 | `instalar_bd.ps1` | Hace todo lo anterior en orden. Pide las contraseñas y no las guarda en disco. |
 | `pruebas/02_reglas.sql` | 10 pruebas de las reglas del motor. Corre dentro de una transacción que se revierte. |
+| `pruebas/03_ciclo_vida.sql` | 15 pruebas del ciclo de vida del proveedor (§10), con los roles reales `agente7` y `orchestrator_rw`. También se revierte. |
 
 ## Instalar
 
@@ -124,3 +125,28 @@ Pruebas unitarias: `tests/unit/test_g5_documental.py` (cableado de los flujos y 
 **Cartera de proveedores.** `GET pims/cartera` (pestaña del mismo nombre en la plataforma) devuelve en una sola consulta (`sql_cartera()`, solo `SELECT`) el panorama de todos los terceros con las vistas de explotación de §7 de la extensión: resumen por banda, dictamen y aprobación; la última evaluación de cada contrato ordenada de mayor a menor riesgo; los 10 controles más incumplidos; los contratos vencidos o por vencer y los terceros activos sin auditar. Necesita la base activa (si no, responde 409).
 
 El plan de migración queda completo.
+
+## v2.1 · Ciclo de vida del proveedor (sección 10 de la extensión)
+
+Hasta v2.0 el agente **evaluaba** el contrato y ahí terminaba. Con la sección 10, lo que pasa **después** queda en la base,
+calculado con reglas fijas dentro de la misma transacción que guarda la auditoría (`agente7_guardar_auditoria` llama a
+`g5_derivar_ciclo`): si algo falla, no se guarda nada.
+
+| Qué | Objeto | Regla | ISO/IEC 27701:2025 |
+|---|---|---|---|
+| Riesgo propuesto | `g5_riesgo_propuesto` | Dictamen «No recomendable» o banda «Riesgo alto». Probabilidad por críticos sin garantizar (≥ 3 Alta, ≥ 1 Media); impacto = riesgo PII; nivel = P × I. G5 **propone**: el registro de riesgos es de G2 (flujo `terceros_a_riesgos`). | 6.1.2 |
+| Enmiendas | `g5_remediacion`, `v_g5_remediacion` | Del plan de remediación (o de los controles si no hay plan). Plazo Alta 30 / Media 60 / Baja 90 días. Una reevaluación sustituye (`X`) las abiertas. Seguimiento con `agente7_actualizar_remediacion` (pendiente → en curso → cumplida). Las vencidas entran a Citaciones. | 10.1, A.3.10 |
+| Subencargados | `g5_subencargado`, `v_g5_subencargados` | Lo que el modelo extrae del contrato. Uno nuevo en una reevaluación es un cambio: alerta **Alta** si A.2.5.9 no garantiza el aviso previo; Media si es extranjero sin garantías. | A.2.5.7–A.2.5.9 |
+| Transferencias | `v_g5_transferencias` | Países del contrato y de los subencargados, con el estado de A.2.5.3. | A.2.5.3 |
+| Expediente en la lista maestra | `g5_registrar_expediente` + disparador `trg_g5_dpa_a_documento` | Cuando **Legal** aprueba (AFTER INSERT en `core_dpaapproval`), la evaluación pasa a `core_document` como `DIR.PS1-001-EV-<contrato>` (categoría RE, una versión por evaluación aprobada) y se guarda en `approved_document_id`. Contrato terminado → documento obsoleto. | 7.5, A.1.2.7 |
+| Reevaluación | `v_g5_reevaluaciones` | 36 meses desde la aprobación de Legal; 12 si el riesgo PII es Alto (`00_definiciones.md` §4). Entra a Vigencias y Citaciones. | A.3.10 |
+| Indicadores con meta | `g5_meta_indicador` | 8 metas que fija el DPO; `sql_cartera` calcula el valor y si se cumple, más la tendencia por trimestre. | 9.1 |
+
+`g5_registrar_expediente` es `SECURITY DEFINER` con `search_path` fijo y **sin** `EXECUTE` para nadie: solo la llama el
+disparador, así que `agente7` sigue sin poder escribir en `core_document`. `orchestrator_rw` solo puede actualizar 4
+columnas de `g5_riesgo_propuesto` (estado, respuesta de G2, id del flujo y fecha).
+
+**Probado (`docker compose -p g5test`):** `pruebas/03_ciclo_vida.sql` 15/15 y `02_reglas.sql` 10/10; `probar_flujos.py`
+30/30 con `G5_WEBHOOK_TOKEN` (incluye 401 sin la cabecera); la cartera desde la plataforma trae las 7 secciones nuevas y una
+enmienda se marcó «en curso» desde el adaptador. El seed deja 2 riesgos propuestos, 7 subencargados (uno nuevo en
+G5-2026-0005) y 20 reevaluaciones programadas (6 vencidas o por vencer).

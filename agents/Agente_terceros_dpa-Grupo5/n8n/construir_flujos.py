@@ -12,7 +12,9 @@ Si no se indica --raiz se usa la carpeta del proyecto donde está este script.
 Solo biblioteca estándar.
 """
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
 import uuid
@@ -52,6 +54,14 @@ const archivoDe = (leidos, clave) => { const x = leidos.find((l) => l.clave === 
 const todosDe = (leidos, clave) => { const x = leidos.find((l) => l.clave === clave); return x ? x.archivos : []; };
 const jsonDe = (leidos, clave) => { const t = textoDe(leidos, clave); if (t === null) return null;
   try { return JSON.parse(t); } catch (e) { throw new Error(`El archivo '${clave}' no es JSON válido: ${e.message}`); } };
+// Acciones que cambian estado (decisiones, borrados, configuración, enmiendas): si al construir los flujos existía
+// G5_WEBHOOK_TOKEN, exigen la cabecera X-PIMS-Token. Solo se guarda su SHA-256, nunca el token. Sin token (uso local
+// de un solo usuario) quedan abiertas, como antes. Requiere la librería «calcular» en el nodo (sha256Hex).
+const TOKEN_SHA = '__TOKEN_SHA__';
+const NO_AUTORIZADO = { ok: false, codigo: 401, respuesta: { ok: false, error: 'Acción protegida: falta la cabecera X-PIMS-Token o no es válida. '
+  + 'En la plataforma, las decisiones se toman en /revision con login.' } };
+const tokenValido = (wh) => !TOKEN_SHA || (typeof PIMS_CALC !== 'undefined'
+  && PIMS_CALC.sha256Hex(String(((wh || {}).headers || {})['x-pims-token'] || '')) === TOKEN_SHA);
 """
 
 
@@ -135,7 +145,10 @@ class Flujo:
                  "meta": {"templateCredsSetupCompleted": True, "pims_version": VERSION},
                  "tags": [], "description": self.descripcion}
         texto = json.dumps(datos, ensure_ascii=False, indent=1)
-        return texto.replace("__RAIZ__", raiz.replace("\\", "\\\\")).replace("__ORIGENES__", origenes)
+        token = os.environ.get("G5_WEBHOOK_TOKEN", "")
+        token_sha = hashlib.sha256(token.encode("utf-8")).hexdigest() if token else ""
+        return (texto.replace("__RAIZ__", raiz.replace("\\", "\\\\")).replace("__ORIGENES__", origenes)
+                .replace("__TOKEN_SHA__", token_sha))
 
 
 # =========================================================================== FLUJOS
@@ -448,7 +461,9 @@ SELECT jsonb_build_object(
       'fin_vigencia', u.end_date, 'evaluado', to_char(u.assessed_at AT TIME ZONE 'America/Lima', 'YYYY-MM-DD'),
       'incumplimientos', (SELECT count(*) FROM {esq}.core_dpacontrolresult r WHERE r.assessment_id = u.assessment_id AND r.result_status = 'N'),
       'criticos_sin_cumplir', (SELECT count(*) FROM {esq}.core_dpacontrolresult r WHERE r.assessment_id = u.assessment_id
-                               AND r.is_critical AND r.result_status IN ('N', 'S', 'P')))
+                               AND r.is_critical AND r.result_status IN ('N', 'S', 'P')),
+      'riesgo_propuesto', (SELECT rp.estado FROM {esq}.g5_riesgo_propuesto rp WHERE rp.assessment_id = u.assessment_id),
+      'enmiendas_abiertas', (SELECT count(*) FROM {esq}.g5_remediacion m WHERE m.assessment_id = u.assessment_id AND m.estado IN ('P', 'E')))
       ORDER BY u.score NULLS FIRST, u.third_party), '[]')
     FROM u JOIN {esq}.core_dpaassessment a ON a.id = u.assessment_id),
   'controles_mas_incumplidos', (SELECT coalesce(jsonb_agg(to_jsonb(c)), '[]') FROM (SELECT * FROM {esq}.v_dpa_controles_mas_incumplidos
@@ -458,6 +473,53 @@ SELECT jsonb_build_object(
       'rol', CASE s.pims_role WHEN 'E' THEN 'Encargado' WHEN 'S' THEN 'Sub-encargado' WHEN 'R' THEN 'Responsable' ELSE s.pims_role END,
       'riesgo_pii', CASE s.pii_risk_level WHEN 'A' THEN 'Alto' WHEN 'M' THEN 'Medio' WHEN 'B' THEN 'Bajo' ELSE s.pii_risk_level END)
       ORDER BY s.name), '[]') FROM {esq}.v_dpa_terceros_sin_auditoria s),
+  -- Ciclo de vida del proveedor (extensión §10)
+  'riesgos_propuestos', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', rp.id, 'tercero', u2.third_party, 'contrato', u2.contract_code,
+      'id_registro', a2.assessment_code, 'titulo', rp.titulo, 'amenaza', rp.amenaza, 'controles', rp.controles_incumplidos,
+      'probabilidad', rp.probabilidad, 'impacto', rp.impacto, 'nivel', rp.nivel, 'tratamiento', rp.tratamiento_sugerido,
+      'estado', rp.estado, 'respuesta_g2', left(rp.respuesta_g2, 600), 'enviado', rp.enviado_at)
+      ORDER BY CASE rp.nivel WHEN 'C' THEN 0 WHEN 'A' THEN 1 WHEN 'M' THEN 2 ELSE 3 END, u2.third_party), '[]')
+    FROM {esq}.g5_riesgo_propuesto rp JOIN {esq}.core_dpaassessment a2 ON a2.id = rp.assessment_id
+    JOIN {esq}.v_dpa_ultima_auditoria u2 ON u2.assessment_id = rp.assessment_id),
+  'enmiendas', jsonb_build_object(
+    'resumen', (SELECT jsonb_build_object('vencidas', count(*) FILTER (WHERE situacion = 'vencido'),
+                                          'por_vencer', count(*) FILTER (WHERE situacion = 'por_vencer'),
+                                          'en_curso', count(*) FILTER (WHERE estado = 'en_curso'),
+                                          'cumplidas', count(*) FILTER (WHERE estado = 'cumplida'), 'total', count(*))
+                FROM {esq}.v_g5_remediacion),
+    'abiertas', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'tercero', m.tercero, 'contrato', m.contrato,
+        'id_registro', m.id_registro, 'control', m.control_code, 'accion', m.accion, 'prioridad', m.prioridad,
+        'fecha_compromiso', m.fecha_compromiso, 'dias', m.dias, 'estado', m.estado, 'situacion', m.situacion,
+        'responsable', coalesce(m.responsable_cargo, m.responsable)) ORDER BY m.fecha_compromiso, m.contrato, m.orden), '[]')
+      FROM (SELECT * FROM {esq}.v_g5_remediacion WHERE estado IN ('pendiente', 'en_curso') ORDER BY fecha_compromiso LIMIT 60) m)),
+  'subencargados', (SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.alerta NULLS LAST, s.tercero), '[]') FROM {esq}.v_g5_subencargados s),
+  'transferencias', (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.tercero), '[]') FROM {esq}.v_g5_transferencias t),
+  'reevaluaciones', (SELECT coalesce(jsonb_agg(jsonb_build_object('tercero', r.tercero, 'contrato', r.contrato, 'documento', r.documento,
+      'ultima_evaluacion', r.ultima_evaluacion, 'periodo_meses', r.periodo_meses, 'reevaluar_antes_de', r.reevaluar_antes_de,
+      'dias', r.dias, 'situacion', r.situacion, 'en_tramite', r.en_tramite) ORDER BY r.reevaluar_antes_de), '[]')
+    FROM {esq}.v_g5_reevaluaciones r WHERE r.situacion <> 'al_dia'),
+  -- Indicadores con meta (cl. 9.1): valor real calculado aquí, meta en g5_meta_indicador (la fija el DPO)
+  'indicadores', (SELECT coalesce(jsonb_agg(jsonb_build_object('codigo', m.codigo, 'indicador', m.descripcion, 'valor', v.valor,
+      'meta', m.meta, 'unidad', m.unidad, 'sentido', m.sentido, 'referencia', m.referencia_iso,
+      'cumple', CASE WHEN v.valor IS NULL THEN NULL WHEN m.sentido = '>=' THEN v.valor >= m.meta ELSE v.valor <= m.meta END)
+      ORDER BY m.orden), '[]')
+    FROM {esq}.g5_meta_indicador m LEFT JOIN (VALUES
+      ('pct_riesgo_bajo', (SELECT round(100.0 * count(*) FILTER (WHERE band = 'B') / nullif(count(*), 0), 1) FROM u)),
+      ('pct_aprobados', (SELECT round(100.0 * count(*) FILTER (WHERE approval_status = 'A') / nullif(count(*), 0), 1) FROM u)),
+      ('dias_aprobacion', (SELECT round(avg(extract(epoch FROM p.decided_at - a3.created_at) / 86400)::numeric, 1)
+                             FROM {esq}.core_dpaapproval p JOIN {esq}.core_dpaassessment a3 ON a3.id = p.assessment_id
+                            WHERE p.step = 'L' AND NOT a3.is_deleted)),
+      ('contratos_vencidos', (SELECT count(*)::numeric FROM {esq}.v_dpa_vencimientos WHERE situacion = 'Vencido')),
+      ('terceros_sin_auditar', (SELECT count(*)::numeric FROM {esq}.v_dpa_terceros_sin_auditoria)),
+      ('enmiendas_vencidas', (SELECT count(*)::numeric FROM {esq}.v_g5_remediacion WHERE situacion = 'vencido')),
+      ('reevaluaciones_vencidas', (SELECT count(*)::numeric FROM {esq}.v_g5_reevaluaciones WHERE situacion = 'vencido')),
+      ('cambios_subencargado', (SELECT count(*)::numeric FROM {esq}.v_g5_subencargados WHERE alerta = 'Alta'))
+    ) AS v(codigo, valor) ON v.codigo = m.codigo),
+  'tendencia', (SELECT coalesce(jsonb_agg(jsonb_build_object('trimestre', q.t, 'evaluaciones', q.n, 'puntaje_promedio', q.p,
+      'pct_riesgo_bajo', q.b) ORDER BY q.t), '[]')
+    FROM (SELECT to_char(date_trunc('quarter', created_at AT TIME ZONE 'America/Lima'), 'YYYY-"T"Q') AS t, count(*) AS n,
+                 round(avg(score), 1) AS p, round(100.0 * count(*) FILTER (WHERE band = 'B') / count(*), 1) AS b
+          FROM {esq}.core_dpaassessment WHERE NOT is_deleted GROUP BY 1) q),
   'fecha', to_char(now() AT TIME ZONE 'America/Lima', 'YYYY-MM-DD')
 ) AS cartera"""
 
@@ -504,6 +566,10 @@ if (p.operacion === 'leer_registros')
 // Pestaña «Cartera de proveedores»: panorama de todos los terceros (vistas de explotación), solo lectura.
 if (p.operacion === 'cartera')
   return [{ json: { activo: true, consulta: __SQL_CARTERA__.split('__ESQ__').join(esq), parametros: [] } }];
+// Seguimiento de una enmienda del plan de remediación (función de la extensión §10).
+if (p.operacion === 'actualizar_remediacion')
+  return [{ json: { activo: true, consulta: `SELECT ${esq}.agente7_actualizar_remediacion($1::bigint, $2, $3, $4) AS estado`,
+    parametros: [p.id, p.estado, p.usuario, p.nota ?? ''] } }];
 // Borrado de un expediente por el DPO: baja lógica (la fila y sus aprobaciones se conservan como evidencia).
 if (p.operacion === 'marcar_eliminado' && p.id)
   return [{ json: { activo: true, consulta: `UPDATE ${esq}.core_dpaassessment SET is_deleted = true, deleted_at = now(), deleted_by_id = ${autor}, updated_at = now() WHERE assessment_code = $1 AND NOT is_deleted RETURNING assessment_code`,
@@ -629,6 +695,7 @@ def flujo_eliminar():
               "humana: en la plataforma solo la invoca el backend con una sesión de DPO.")
     f.webhook("Webhook eliminar", (0, 0), "POST", "pims/eliminar")
     f.code("Preparar eliminación", (220, 0), r"""
+if (!tokenValido($input.first().json)) return [{ json: NO_AUTORIZADO }];
 const b = $input.first().json.body || {};
 const tipo = String(b.tipo || '');
 const id = String(tipo === 'expediente' ? (b.id || '') : (b.organizacion || b.id || ''));
@@ -641,7 +708,7 @@ if (!error && tipo === 'documento' && (!/^[A-Za-z0-9][A-Za-z0-9 ._()-]{0,150}\.(
   error = "Falta 'nombre' del documento o no es válido (.pdf, .md o .txt, sin rutas).";
 if (error) return [{ json: { ok: false, codigo: 400, respuesta: { ok: false, error } } }];
 return [{ json: { ok: true, comando: `node "${R('n8n', 'scripts', 'eliminar.js')}" "${RAIZ}" ${tipo} "${id}"` + (tipo === 'documento' ? ` "${nombre}"` : '') } }];
-""")
+""", "calcular")
     f.si("¿Petición válida?", (440, 0), "={{ $json.ok }}")
     f.nodo("Ejecutar", "n8n-nodes-base.executeCommand", 1, {"executeOnce": True, "command": "={{ $json.comando }}"},
            (660, -100), onError="continueRegularOutput")
@@ -852,6 +919,7 @@ const items = [
   p('perfil', 'organizaciones', v.organizacion, 'perfil_organizacion.md'),
   p('jur_params', 'pims-dpa-auditor', 'jurisdicciones', '*', 'parametros_legales.json'),
   p('jur_marco', 'pims-dpa-auditor', 'jurisdicciones', '*', 'marco_legal.md'),
+  p('modelo', 'datos', 'config_modelo.json'),
 ];
 if (v.archivo) items.push(p('contrato', 'datos', 'tmp', v.archivo.nombre));
 return items;
@@ -906,8 +974,16 @@ try {
     organizacion: { id: v.organizacion, config, perfilTexto: perfilA ? perfilA.texto : null, contextoBD },
     jurisdiccion: { id: jid, marcoMd: mArch.texto, params },
   });
-  const mensaje = PIMS_PROMPTS.mensajeAuditoria({ contrato, proveedor: v.proveedor, fechaRef: v.fechaRef });
+  // Minimización (el agente aplica su propia regla): DNI, RUC de persona natural, correos, teléfonos y nombres de
+  // firmantes se reemplazan por marcadores ANTES de enviar el contrato a un modelo en la nube. El hash y la copia
+  // local (.contrato.txt) usan el texto original; el mapa marcador → valor no se guarda en ningún lado.
+  let cfgModelo = {}; try { cfgModelo = jsonDe(L, 'modelo') || {}; } catch (e) { cfgModelo = {}; }
+  const modoSeud = cfgModelo.seudonimizar === undefined ? 'auto' : cfgModelo.seudonimizar;
+  const aplicaSeud = modoSeud === true || (modoSeud === 'auto' && cfgModelo.proveedor !== 'ollama');
+  const seud = aplicaSeud ? PIMS_PROMPTS.seudonimizar(contrato) : { texto: contrato, reemplazos: {} };
+  const mensaje = PIMS_PROMPTS.mensajeAuditoria({ contrato: seud.texto, proveedor: v.proveedor, fechaRef: v.fechaRef });
   const contexto = { fuente: v.fuente, perfil: !!perfilA, aviso: avisoBD,
+    seudonimizacion: { aplicada: aplicaSeud, modo: String(modoSeud), reemplazos: seud.reemplazos },
     bd: contextoBD ? { esquema: contextoBD.esquema, consultado: ahora(), sha256: PIMS_CALC.sha256Hex(JSON.stringify(contextoBD)),
       filas: PIMS_PROMPTS.conteosContextoBD(contextoBD) } : null };
   return [{ json: { ok: true, system, mensaje, ctx: { config, jur: params, esquema, hash, contrato, contexto,
@@ -1245,6 +1321,7 @@ def flujo_aprobar():
     # --- A. Aprobar o rechazar un registro
     f.webhook("Webhook aprobar", (0, 0), "POST", "pims/aprobar")
     f.code("Validar decisión", (220, 0), r"""
+if (!tokenValido($input.first().json)) return [{ json: NO_AUTORIZADO }];
 const b = $input.first().json.body || {};
 const id = String(b.id_registro || '');
 const rol = String(b.rol || ''), dec = String(b.decision || '').toLowerCase(), usuario = String(b.usuario || '').trim();
@@ -1255,7 +1332,7 @@ else if (!['aprobar', 'rechazar'].includes(dec)) error = "'decision' debe ser ap
 else if (!usuario) error = "Indica 'usuario' (quién decide).";
 if (error) return [{ json: { ok: false, codigo: 400, respuesta: { ok: false, error } } }];
 return [{ json: { ok: true, id, rol, dec, usuario: usuario.slice(0, 120), comentario: String(b.comentario || '').slice(0, 2000) } }];
-""")
+""", "calcular")
     f.si("¿Decisión válida?", (440, 0), "={{ $json.ok }}")
     f.responder("Responder (aprobar)", (2200, 0))
     f.code("Pedir registro", (660, -100), r"""
@@ -1326,11 +1403,12 @@ return [{ json: { codigo: 200, respuesta } }];
     # --- B. El DPO valida el perfil
     f.webhook("Webhook validar perfil", (0, 500), "POST", "pims/perfil/validar")
     f.code("Validar petición perfil", (220, 500), r"""
+if (!tokenValido($input.first().json)) return [{ json: NO_AUTORIZADO }];
 const b = $input.first().json.body || {};
 const org = String(b.organizacion || ''), quien = String(b.validado_por || '').trim();
 if (!idValido(org) || !quien) return [{ json: { ok: false, codigo: 400, respuesta: { ok: false, error: "Indica 'organizacion' y 'validado_por'." } } }];
 return [{ json: { ok: true, org, quien: quien.slice(0, 120) } }];
-""")
+""", "calcular")
     f.si("¿Petición perfil válida?", (440, 500), "={{ $json.ok }}")
     f.responder("Responder (perfil)", (2200, 500))
     f.code("Pedir perfil", (660, 400), r"""
@@ -1575,7 +1653,8 @@ return [{ json: { respuesta: Object.assign({ ok: true, fuente: 'bd' }, c) } }];
 # --------------------------------------------------------------------------- Administración (POST)
 def flujo_admin():
     f = Flujo("admin", "PIMS · Administración (configuración, organizaciones, documentos)",
-              "POST /webhook/pims/config · POST /webhook/pims/organizacion · POST /webhook/pims/documento")
+              "POST /webhook/pims/config · POST /webhook/pims/organizacion · POST /webhook/pims/documento · "
+              "POST /webhook/pims/remediacion {id, estado: pendiente|en_curso|cumplida, usuario, nota?}")
     # --- config del modelo
     f.webhook("Webhook config", (0, 0), "POST", "pims/config")
     f.code("Pedir config actual", (220, 0), r"""
@@ -1583,6 +1662,7 @@ return [{ json: { clave: 'config', ruta: R('datos', 'config_modelo.json') } }];
 """)
     f.llamar("Leer config", (440, 0), "leer")
     f.code("Fusionar config", (660, 0), r"""
+if (!tokenValido($('Webhook config').first().json)) return [{ json: NO_AUTORIZADO }];
 const b = $('Webhook config').first().json.body || {};
 let actual = {}; try { actual = jsonDe($input.all().map((x) => x.json), 'config') || {}; } catch (e) { actual = {}; }
 const PROV = ['ollama', 'anthropic', 'openai', 'claude_code'];
@@ -1602,7 +1682,7 @@ if (err.length) return [{ json: { ok: false, codigo: 400, respuesta: { ok: false
 n.actualizado = ahora();
 const visible = Object.assign({}, n); if (visible.api_key) visible.api_key = '********' + visible.api_key.slice(-4);
 return [{ json: { ok: true, ruta: R('datos', 'config_modelo.json'), texto: JSON.stringify(n, null, 2), visible } }];
-""")
+""", "calcular")
     f.si("¿Config válida?", (880, 0), "={{ $json.ok }}")
     f.llamar("Guardar config", (1100, -100), "guardar")
     f.code("Respuesta config", (1320, -100), r"""
@@ -1700,6 +1780,33 @@ return [{ json: { codigo: 201, respuesta: { ok: true, organizacion: v.org, nombr
     f.unir("¿Documento válido?", "Archivo documento", 0)
     f.unir("¿Documento válido?", "Responder (documento)", 1)
     f.cadena("Archivo documento", "Guardar documento", "Respuesta documento", "Responder (documento)")
+    # --- seguimiento de enmiendas (ciclo de vida del proveedor, extensión §10). Acción protegida (X-PIMS-Token).
+    f.webhook("Webhook remediacion", (0, 1350), "POST", "pims/remediacion")
+    f.code("Validar enmienda", (220, 1350), r"""
+if (!tokenValido($input.first().json)) return [{ json: NO_AUTORIZADO }];
+const b = $input.first().json.body || {};
+const id = Number(b.id), estado = String(b.estado || ''), usuario = String(b.usuario || '').trim();
+let error = null;
+if (!Number.isInteger(id) || id < 1) error = "Falta 'id' de la enmienda.";
+else if (!['pendiente', 'en_curso', 'cumplida'].includes(estado)) error = "'estado' debe ser pendiente, en_curso o cumplida.";
+else if (!usuario) error = "Indica 'usuario' (quién actualiza).";
+if (error) return [{ json: { ok: false, codigo: 400, respuesta: { ok: false, error } } }];
+return [{ json: { ok: true, operacion: 'actualizar_remediacion', id, estado, usuario: usuario.slice(0, 120),
+  nota: String(b.nota || '').slice(0, 1000) } }];
+""", "calcular")
+    f.si("¿Enmienda válida?", (440, 1350), "={{ $json.ok }}")
+    f.llamar("Base de datos (enmienda)", (660, 1250), "bd", onError="continueRegularOutput")
+    f.code("Respuesta enmienda", (880, 1250), r"""
+const b = $input.first().json || {}, v = $('Validar enmienda').first().json;
+if (b.omitido) return [{ json: { codigo: 409, respuesta: { ok: false, error: 'El seguimiento de enmiendas necesita la base de datos activa.' } } }];
+if (b.ok === false || !b.resultado) return [{ json: { codigo: 400, respuesta: { ok: false, error: String(b.error || 'sin respuesta').slice(0, 300) } } }];
+return [{ json: { codigo: 200, respuesta: { ok: true, id: v.id, estado: v.estado, actualizado_por: v.usuario } } }];
+""")
+    f.responder("Responder (enmienda)", (1100, 1350))
+    f.cadena("Webhook remediacion", "Validar enmienda", "¿Enmienda válida?")
+    f.unir("¿Enmienda válida?", "Base de datos (enmienda)", 0)
+    f.unir("¿Enmienda válida?", "Responder (enmienda)", 1)
+    f.cadena("Base de datos (enmienda)", "Respuesta enmienda", "Responder (enmienda)")
     return f
 
 

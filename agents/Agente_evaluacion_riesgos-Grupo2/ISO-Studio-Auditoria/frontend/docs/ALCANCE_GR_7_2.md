@@ -4,7 +4,7 @@
 
 Seis áreas autorizadas: GR-01 Fundamentos; GR-02 Contexto y alcance; GR-03 Identificación y evaluación; GR-04 Tratamiento; GR-05 Seguimiento y mejora; GR-06 Casos y evidencias académicas. Exclusiones: GR-X1 BIA integral y GR-X2 pentesting/vulnerabilidades independientes NO autorizados.
 
-**Fuentes:** ISO/IEC 27701:2025: extracto 20 páginas; único documento normativo de requisitos. CISA Official Review Manual 2024: fragmento 408 páginas; apoyo académico, no una norma. Las citas deben verificarse en RAG, no inferirse de la pregunta. Páginas son números de página del archivo (1-indexadas) y no necesariamente numeración editorial.
+**Fuentes:** ISO/IEC 27701:2025: norma completa (72 páginas, texto por OCR, incluye anexos A y B); único documento normativo de requisitos. CISA Official Review Manual 2024: fragmento 408 páginas; apoyo académico, no una norma. Las citas deben verificarse en RAG, no inferirse de la pregunta. Páginas son números de página del archivo (1-indexadas) y no necesariamente numeración editorial.
 
 | Tema | ISO PDF | CISA PDF |
 |---|---|---|

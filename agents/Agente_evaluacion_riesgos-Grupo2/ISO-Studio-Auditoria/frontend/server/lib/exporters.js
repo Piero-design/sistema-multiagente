@@ -24,12 +24,12 @@ export function createPdf({title,markdown,diagrams=[]}) {
   const W=doc.page.width-doc.page.margins.left-doc.page.margins.right;
   const x=doc.page.margins.left;
   function check(h){if(doc.y+h>doc.page.height-doc.page.margins.bottom) doc.addPage();}
-  function body(text,opts={}){doc.fillColor(INK).font('Helvetica').fontSize(10.4).text(pdfFont(text), x,doc.y,{width:W,lineGap:4,paragraphGap:9,...opts});doc.moveDown(.35);}
-  function heading(text,lvl){check(lvl<=2?55:36);doc.moveDown(lvl===1?.8:.55).fillColor(INK).font('Helvetica-Bold').fontSize(lvl===1?19:lvl===2?14:11.7).text(pdfFont(text),x,doc.y,{width:W});doc.moveDown(.5);}
+  function body(text,opts={}){doc.fillColor(`#${INK}`).font('Helvetica').fontSize(10.4).text(pdfFont(text), x,doc.y,{width:W,lineGap:4,paragraphGap:9,...opts});doc.moveDown(.35);}
+  function heading(text,lvl){check(lvl<=2?55:36);doc.moveDown(lvl===1?.8:.55).fillColor(`#${INK}`).font('Helvetica-Bold').fontSize(lvl===1?19:lvl===2?14:11.7).text(pdfFont(text),x,doc.y,{width:W});doc.moveDown(.5);}
   doc.save().rect(0,0,doc.page.width,12).fill(`#${PURPLE}`).restore();
   doc.fillColor(`#${PURPLE}`).font('Helvetica-Bold').fontSize(9).text('ISO STUDIO  /  DOCUMENTO GENERADO',x,doc.y,{characterSpacing:1.3});
   doc.moveDown(.8).fillColor(`#${INK}`).font('Helvetica-Bold').fontSize(24).text(pdfFont(title),x,doc.y,{width:W});
-  doc.moveDown(.35).fillColor(`#${MUTED}`).font('Helvetica').fontSize(9).text(new Date().toLocaleDateString('es-PE'),x,doc.y);
+  doc.moveDown(.35).fillColor(`#${MUTED}`).font('Helvetica').fontSize(9).text(new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'}),x,doc.y);
   doc.moveDown(1.1).strokeColor(`#${LINE}`).moveTo(x,doc.y).lineTo(x+W,doc.y).stroke();doc.moveDown(.65);
   let dia=0;
   for(const b of parseBlocks(markdown)){
@@ -81,7 +81,7 @@ export async function createDocx({title,markdown,diagrams=[]}) {
   const blocks=parseBlocks(markdown);const children=[];let di=0;
   children.push(new Paragraph({spacing:{after:120},children:[tx('ISO STUDIO  /  DOCUMENTO GENERADO',true,16,PURPLE)]}));
   children.push(new Paragraph({heading:HeadingLevel.TITLE,spacing:{after:80},children:[tx(title,true,36,INK)]}));
-  children.push(new Paragraph({spacing:{after:260},children:[tx(new Date().toLocaleDateString('es-PE'),false,18,MUTED)]}));
+  children.push(new Paragraph({spacing:{after:260},children:[tx(new Date().toLocaleDateString('en-CA',{timeZone:'America/Lima'}),false,18,MUTED)]}));
   for(const b of blocks){
     if(b.type==='heading'){
       const hl=b.level===1?HeadingLevel.HEADING_1:b.level===2?HeadingLevel.HEADING_2:HeadingLevel.HEADING_3;

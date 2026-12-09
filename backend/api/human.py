@@ -19,6 +19,8 @@ G5 = os.getenv("AGENT_G5_URL", "http://agent-g5:5678").rstrip("/")
 G8 = os.getenv("AGENT_G8_URL", "http://agent-g8:3100").rstrip("/")
 G3_BRIDGE = os.getenv("AGENT_G3_BRIDGE_URL", "http://agent-g3:8002").rstrip("/")
 BRIDGE_HEADERS = {"X-Bridge-Token": os.getenv("HUMAN_BRIDGE_TOKEN", "")}
+# Shared secret for the G5 webhooks that change state (aprobar, perfil/validar, eliminar, remediacion).
+G5_HEADERS = {"X-PIMS-Token": os.getenv("G5_WEBHOOK_TOKEN", "")}
 
 
 def _audit(who: dict, system: str, action: str, target: str, outcome: str) -> None:
@@ -104,7 +106,7 @@ class Aprobar(BaseModel):
 
 @router.post("/human/terceros/aprobar")
 async def terceros_aprobar(b: Aprobar, who: dict = Depends(auth.require("DPO", "Legal"))):
-    r = await _call("POST", f"{G5}/webhook/pims/aprobar", json={
+    r = await _call("POST", f"{G5}/webhook/pims/aprobar", headers=G5_HEADERS, json={
         "id_registro": b.id_registro, "rol": who["role"], "decision": b.decision, "usuario": who["user"],
         "comentario": b.comentario})
     _audit(who, "terceros", f"aprobacion_{who['role']}", b.id_registro, f"{b.decision} (HTTP {r.status_code})")
@@ -120,7 +122,7 @@ class ValidarPerfil(BaseModel):
 @router.post("/human/terceros/perfil/validar")
 async def terceros_validar_perfil(b: ValidarPerfil, who: dict = Depends(auth.require("DPO"))):
     """The DPO validates the organization profile drafted by the agent (Agente 1). The agent records who validated it."""
-    r = await _call("POST", f"{G5}/webhook/pims/perfil/validar", json={"organizacion": b.organizacion, "validado_por": who["user"]})
+    r = await _call("POST", f"{G5}/webhook/pims/perfil/validar", headers=G5_HEADERS, json={"organizacion": b.organizacion, "validado_por": who["user"]})
     _audit(who, "terceros", "validacion_perfil", b.organizacion, f"HTTP {r.status_code}")
     if r.status_code >= 400:
         raise HTTPException(r.status_code, r.text[:300])
@@ -142,7 +144,7 @@ async def terceros_eliminar(b: Eliminar, who: dict = Depends(auth.require("DPO")
     body = ({"tipo": b.tipo, "id": b.id} if b.tipo == "expediente" else
             {"tipo": b.tipo, "organizacion": b.id, "nombre": b.nombre} if b.tipo == "documento" else
             {"tipo": b.tipo, "organizacion": b.id})
-    r = await _call("POST", f"{G5}/webhook/pims/eliminar", json=body)
+    r = await _call("POST", f"{G5}/webhook/pims/eliminar", headers=G5_HEADERS, json=body)
     _audit(who, "terceros", f"eliminar_{b.tipo}", f"{b.id}/{b.nombre}" if b.nombre else b.id, f"HTTP {r.status_code}")
     if r.status_code >= 400:
         raise HTTPException(r.status_code, r.text[:300])

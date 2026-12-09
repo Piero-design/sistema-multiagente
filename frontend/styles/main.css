@@ -175,3 +175,51 @@ main.g1-wide>.g1-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .g7i-correo{margin:8px 0 0;max-height:none;font-size:12px}
 .g7i-vacio{color:var(--mute);font-size:14px;padding:20px;text-align:center}
 @media (max-width:820px){.g7i-grid2{grid-template-columns:1fr}}
+/* G2 · Dashboard y Matriz de riesgos. Severidad = paleta de estado (siempre con texto); áreas = paleta categórica validada (orden fijo). */
+:root{--sev-C:#dc3c3d;--sev-H:#f18a59;--sev-M:#fbb315;--sev-L:#0aac23;--area-0:#257de0;--area-1:#f47230;--area-2:#00b894;--area-3:#f2a600;--area-4:#ee7fac;--area-5:#008a17;--area-6:#6a4ce2;--area-7:#ec4647;--area-8:#9aa1b1}
+@media (prefers-color-scheme:dark){:root{--area-0:#338ced;--area-1:#e76624;--area-2:#00a888;--area-3:#d28e05;--area-4:#e24d8b;--area-5:#0aac23;--area-6:#9887ef;--area-7:#eb6263;--area-8:#5d6475}}
+.g2-filtros{gap:12px;align-items:flex-end;margin-bottom:14px}.g2-filtro{display:flex;flex-direction:column;gap:4px}.g2-filtro select,.g2-filtro input{width:auto;min-width:160px}
+.g2-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.g2-kpi{display:flex;flex-direction:column;gap:6px}.g2-kpi strong{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.g2-sev{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}.g2-sev i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.g2-sev-C i,.g2-fill-C{background:var(--sev-C)}.g2-sev-H i,.g2-fill-H{background:var(--sev-H)}.g2-sev-M i,.g2-fill-M{background:var(--sev-M)}.g2-sev-L i,.g2-fill-L{background:var(--sev-L)}
+.g2-barras{display:flex;flex-direction:column;gap:2px}.g2-barra{display:grid;grid-template-columns:minmax(140px,2fr) 3fr auto;gap:10px;align-items:center;padding:5px 6px;border-radius:6px;font-size:13px}
+.g2-barra:hover,.g2-barra:focus{background:var(--bg);outline:none}.g2-barra-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.g2-barra-val{font-size:12px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}.g2-barra-val b{color:var(--ink)}
+.g2-barra-pista{height:12px;background:var(--off-bg);border-radius:4px;overflow:hidden}.g2-barra-pista i{display:block;height:100%;border-radius:0 4px 4px 0}
+.g2-dona-box{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.g2-dona{width:200px;height:200px;flex:none}.g2-arco{stroke:var(--panel);stroke-width:2}.g2-arco:hover{opacity:.8}
+.g2-dona-total{font-size:30px;font-weight:700;fill:var(--ink)}.g2-dona-sub{font-size:12px;fill:var(--mute)}
+.g2-leyenda{list-style:none;margin:0;padding:0;flex:1;min-width:220px;display:flex;flex-direction:column;gap:6px;font-size:13px}.g2-leyenda li{display:grid;grid-template-columns:12px 1fr auto auto;gap:8px;align-items:center}
+.g2-leyenda li>i{width:12px;height:12px;border-radius:3px}.g2-leyenda li .badge{grid-column:2/-1;justify-self:start}.g2-leyenda li.g2-top{font-weight:600}
+.g2-area-0{fill:var(--area-0);background:var(--area-0);stroke:var(--area-0)}.g2-area-1{fill:var(--area-1);background:var(--area-1);stroke:var(--area-1)}.g2-area-2{fill:var(--area-2);background:var(--area-2);stroke:var(--area-2)}
+.g2-area-3{fill:var(--area-3);background:var(--area-3);stroke:var(--area-3)}.g2-area-4{fill:var(--area-4);background:var(--area-4);stroke:var(--area-4)}.g2-area-5{fill:var(--area-5);background:var(--area-5);stroke:var(--area-5)}
+.g2-area-6{fill:var(--area-6);background:var(--area-6);stroke:var(--area-6)}.g2-area-7{fill:var(--area-7);background:var(--area-7);stroke:var(--area-7)}.g2-area-8{fill:var(--area-8);background:var(--area-8);stroke:var(--area-8)}
+.g2-arco.g2-area-0,.g2-arco.g2-area-1,.g2-arco.g2-area-2,.g2-arco.g2-area-3,.g2-arco.g2-area-4,.g2-arco.g2-area-5,.g2-arco.g2-area-6,.g2-arco.g2-area-7,.g2-arco.g2-area-8{stroke:var(--panel)}
+.g2-vacio{text-align:center;color:var(--mute);padding:36px 20px}.g2-vacio p{margin:0;font-size:15px}
+.g2-eval-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end}.g2-eval-form label{display:flex;flex-direction:column;gap:4px;font-size:13px}.g2-eval-form>div{grid-column:1/-1}
+.g2-progreso{height:8px;width:140px;background:var(--off-bg);border-radius:4px;overflow:hidden}.g2-progreso i{display:block;height:100%;background:var(--brand)}
+.g2-matriz table{font-size:12.5px}.g2-matriz th{white-space:nowrap;position:sticky;top:0;background:var(--panel)}.g2-matriz td{vertical-align:top}.g2-num{text-align:center;font-variant-numeric:tabular-nums}
+.g2-fila-detalle td{background:var(--bg)}.g2-detalle{display:flex;flex-direction:column;gap:6px;max-width:1000px}.g2-detalle p{margin:0}.g2-detalle ul{margin:4px 0 0;padding-left:18px}
+/* G2 · Plan de tratamiento. Estados con color de estado + texto (nunca solo color). */
+:root{--st-cerrado:var(--sev-L);--st-en_curso:var(--brand);--st-pendiente:var(--sev-M);--st-vencido:var(--sev-C);--st-reprogramado:var(--off)}
+.g2-st-cerrado i,.g2-stfill-cerrado{background:var(--st-cerrado)}.g2-st-en_curso i,.g2-stfill-en_curso{background:var(--st-en_curso)}
+.g2-st-pendiente i,.g2-stfill-pendiente{background:var(--st-pendiente)}.g2-st-vencido i,.g2-stfill-vencido{background:var(--st-vencido)}
+.g2-st-reprogramado i,.g2-stfill-reprogramado{background:var(--st-reprogramado)}
+/* G2 · Inventario de activos: común/sensible son identidades (categórico), no estados; siempre con etiqueta. */
+.g2-tipo-comun i,.g2-tipofill-comun{background:var(--area-0)}.g2-tipo-sensible i,.g2-tipofill-sensible{background:var(--area-1)}
+.g2-fill-none{background:var(--off)}.g2-sin-dueno{color:var(--bad);font-weight:600}
+.g2-barra-corta{grid-template-columns:130px 1fr auto}.g2-barra-par{grid-template-columns:56px 1fr 36px;padding:2px 6px}
+.g2-anios{display:flex;flex-direction:column;gap:12px}.g2-apilada{display:flex;gap:2px;height:14px;margin-top:6px;border-radius:4px;overflow:hidden;background:var(--off-bg)}
+.g2-apilada i{display:block;height:100%;min-width:3px}.g2-leyenda-linea{gap:12px;flex-wrap:wrap;margin-top:4px}
+.g2-par{padding:6px 0;border-bottom:1px solid var(--line)}.g2-par:last-child{border-bottom:0}
+.g2-kpi-alerta{border-color:var(--sev-C)}.g2-fila-vencida td:first-child{box-shadow:inset 3px 0 0 var(--sev-C)}
+.g2-nowrap{white-space:nowrap}
+/* G2 · Enlaces entre pestañas (mismos IDs en Registro, Plan, Inventario y Avisos). */
+.g2-link{background:none;border:0;padding:0;margin:0;color:var(--brand);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.g2-link:hover,.g2-link:focus-visible{text-decoration-thickness:2px}
+:root{--st-aceptado:var(--area-4)}.g2-st-aceptado i,.g2-stfill-aceptado{background:var(--st-aceptado)}
+.g2-preset{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+/* G2 · Ventana de confirmación (avisos): mismo diseño que las tarjetas de la plataforma. */
+.g2-dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);padding:0;width:min(780px,94vw);max-height:92vh;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.g2-dialog::backdrop{background:rgba(6,9,16,.62)}
+.g2-dialog form{display:flex;flex-direction:column;gap:12px;padding:20px 22px}
+.g2-dlg-campo{display:flex;flex-direction:column;gap:4px}.g2-dialog textarea{min-height:260px;line-height:1.45}
+.g2-dialog input,.g2-dialog textarea{font-weight:400}

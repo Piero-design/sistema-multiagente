@@ -108,6 +108,8 @@ services:
       llm-gateway: {condition: service_healthy}
     environment:
       G4_BRIDGE_TOKEN: ${G4_BRIDGE_TOKEN:-}
+      # G5: shared secret for the agent's state-changing webhooks (approvals, deletions, amendments). Same value in agent-g5.
+      G5_WEBHOOK_TOKEN: ${G5_WEBHOOK_TOKEN:-g5_webhook_dev_token}
       DB_HOST: postgres
       DB_NAME: ${POSTGRES_DB:-gestitel}
       DB_USER: orchestrator_rw
@@ -353,6 +355,9 @@ services:
       additional_contexts: {wrap: ./docker/agents}
     restart: unless-stopped
     environment:
+      # Required header X-PIMS-Token on pims/aprobar, perfil/validar, eliminar, config and remediacion (only its SHA-256
+      # is written into the flows). Without it, the n8n page cannot approve: decisions are taken in /revision with login.
+      G5_WEBHOOK_TOKEN: ${G5_WEBHOOK_TOKEN:-g5_webhook_dev_token}
       GATEWAY_V1_URL: http://llm-gateway:8080/g5/v1
       LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       N8N_USER_FOLDER: /n8n-home
@@ -403,6 +408,15 @@ services:
       PG_PASSWORD: ${AGENTE_G2_DB_PASSWORD:-agente_g2_dev_pw}
       # Preparing/deciding reminder drafts is accepted only from the platform (which authenticates the DPO).
       G2_BRIDGE_TOKEN: ${HUMAN_BRIDGE_TOKEN:-bridge_dev_token}
+      # Notice e-mail: sent ONLY when the DPO clicks «Enviar». Without SMTP_* the button stays disabled.
+      SMTP_HOST: ${G2_SMTP_HOST:-}
+      SMTP_PORT: ${G2_SMTP_PORT:-465}
+      SMTP_USER: ${G2_SMTP_USER:-}
+      SMTP_PASSWORD: ${G2_SMTP_PASSWORD:-}
+      SMTP_FROM: ${G2_SMTP_FROM:-}
+      SMTP_REPLY_TO: ${G2_SMTP_REPLY_TO:-}
+      AVISOS_DOMINIOS: ${G2_AVISOS_DOMINIOS:-unsa.edu.pe}
+      AVISOS_CORREOS_DEMO: ${G2_AVISOS_CORREOS_DEMO:-}
       # Gemini Vision stays disabled: it would bypass the gateway.
       GEMINI_VISION_API_KEY: ""
     volumes:

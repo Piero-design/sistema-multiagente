@@ -42,7 +42,9 @@ DECLARE
   objetos text[] := ARRAY['g5_document_control', 'g5_documentversion_detail', 'g5_documentversion_section',
                           'g5_mapa_sistema_tercero', 'g5_handoff_recibido', 'v_g5_vigencia_documentos', 'v_g5_versiones',
                           'g5_contract_control', 'v_g5_vigencia_contratos', 'core_thirdparty', 'core_dpacontract',
-                          'core_dpacontract_assets', 'core_dpaassessment', 'core_dpacontrolresult', 'core_dpaapproval'];
+                          'core_dpacontract_assets', 'core_dpaassessment', 'core_dpacontrolresult', 'core_dpaapproval',
+                          'g5_riesgo_propuesto', 'g5_remediacion', 'g5_subencargado', 'g5_meta_indicador',
+                          'v_g5_remediacion', 'v_g5_subencargados', 'v_g5_transferencias', 'v_g5_reevaluaciones'];
 BEGIN
   FOREACH r IN ARRAY ARRAY['agente_g5_lectura', 'agente7', 'agente7_lectura', 'agente_g1', 'agente_g2', 'agente_g3',
                            'agente_g4', 'agente_g6', 'agente_g7', 'agente_g8', 'orchestrator_rw'] LOOP
@@ -62,5 +64,14 @@ BEGIN
     GRANT INSERT ON demo.g5_handoff_recibido TO agente7;
     GRANT UPDATE (estado, decidido_por, decidido_at) ON demo.g5_handoff_recibido TO agente7;
     GRANT USAGE ON SEQUENCE demo.g5_handoff_recibido_id_seq TO agente7;
+  END IF;
+END $$;
+
+-- Flujo terceros_a_riesgos (G5 -> G2): el orquestador anota a quién llevó la propuesta de riesgo y qué respondió el G2.
+-- Solo esas columnas: no puede crear ni cambiar la propuesta.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'orchestrator_rw') AND to_regclass('demo.g5_riesgo_propuesto') IS NOT NULL THEN
+    GRANT UPDATE (estado, respuesta_g2, flujo_id, enviado_at) ON demo.g5_riesgo_propuesto TO orchestrator_rw;
   END IF;
 END $$;
