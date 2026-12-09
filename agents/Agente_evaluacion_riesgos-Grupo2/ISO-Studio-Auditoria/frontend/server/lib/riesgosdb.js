@@ -106,9 +106,10 @@ export function createRiesgosDb({query} = {}) {
   }
 
   async function listarAvisos({estado} = {}) {
-    const valido = ['pendiente', 'aprobado', 'rechazado'].includes(estado);
+    const valido = ['pendiente', 'aprobado', 'rechazado', 'enviado'].includes(estado);
     const {rows} = await query(`
-      SELECT id, creado, lote, owner, correo, situacion, asunto, cuerpo, actividades, estado, decidido_por, decidido_en, nota
+      SELECT id, creado, lote, owner, correo, situacion, asunto, cuerpo, actividades, estado, decidido_por, decidido_en, nota,
+             para, enviado_en, envio_id, asunto_enviado, cuerpo_enviado, CASE WHEN envio_error = '__enviando__' THEN NULL ELSE envio_error END AS envio_error
       FROM riesgos_g2.avisos ${valido ? 'WHERE estado = $1' : ''} ORDER BY creado DESC, id DESC LIMIT 200`, valido ? [estado] : []);
     return rows.map(r => ({...r, id: Number(r.id)}));
   }
@@ -125,7 +126,40 @@ export function createRiesgosDb({query} = {}) {
     return {...rows[0], id: Number(rows[0].id), enviado: false};
   }
 
-  return {resumen, recurrentes, costos, owners, prepararAvisos, listarAvisos, decidirAviso};
+  // Envío real por decisión del DPO: se «reserva» el aviso (evita doble envío si se pulsa dos veces), se envía y se
+  // registra. Si el envío falla, el aviso sigue pendiente con el error a la vista y se puede reintentar.
+  async function enviarAviso(id, {para, por, nota, asunto, cuerpo} = {}, correo) {
+    if (!Number.isInteger(id) || id <= 0) throw new Error('Identificador de aviso inválido.');
+    if (typeof por !== 'string' || !por.trim() || por.length > 150) throw new Error('Falta quién decide.');
+    if (!correo?.configurado) throw new Error('El envío de correo no está configurado (faltan SMTP_HOST, SMTP_USER o SMTP_PASSWORD en .env).');
+    const v = correo.validar(para);
+    if (!v.ok) throw new Error(v.error);
+    // El DPO puede corregir asunto y mensaje antes de enviar; si no los envía, se usa el borrador del agente.
+    const texto = (x, max) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, max) : null);
+    if (asunto != null && !texto(asunto, 300)) throw new Error('El asunto no puede quedar vacío.');
+    if (cuerpo != null && !texto(cuerpo, 10000)) throw new Error('El mensaje no puede quedar vacío.');
+    const {rows} = await query(`
+      UPDATE riesgos_g2.avisos SET envio_error = '__enviando__'
+      WHERE id = $1 AND estado = 'pendiente' AND envio_error IS DISTINCT FROM '__enviando__'
+      RETURNING id, asunto, cuerpo`, [id]);
+    if (!rows.length) return null;
+    try {
+      const final = {asunto: texto(asunto, 300) || rows[0].asunto, cuerpo: texto(cuerpo, 10000) || rows[0].cuerpo};
+      const r = await correo.enviar({para: v.para, asunto: final.asunto, texto: final.cuerpo});
+      const {rows: out} = await query(`
+        UPDATE riesgos_g2.avisos SET estado = 'enviado', para = $2, enviado_en = now(), envio_id = $3, envio_error = NULL,
+               decidido_por = $4, decidido_en = now(), nota = $5, asunto_enviado = $6, cuerpo_enviado = $7
+        WHERE id = $1 RETURNING id, estado, para, enviado_en, decidido_por`,
+        [id, v.para, r.id, por.trim(), typeof nota === 'string' ? nota.slice(0, 1000) : null, final.asunto, final.cuerpo]);
+      return {...out[0], id: Number(out[0].id), enviado: true};
+    } catch (e) {
+      const msg = String(e?.message || e).slice(0, 300);
+      await query(`UPDATE riesgos_g2.avisos SET envio_error = $2, para = $3 WHERE id = $1`, [id, msg, v.para]);
+      throw new Error(`No se pudo enviar: ${msg}`);
+    }
+  }
+
+  return {resumen, recurrentes, costos, owners, prepararAvisos, listarAvisos, decidirAviso, enviarAviso};
 }
 
 export function redactarAviso(o) {
@@ -160,7 +194,11 @@ export function intencionDatos(message) {
     owners: /risk owner|propietari|responsable|atrasad|vencid|retras|incumpl|a medias|al dia/.test(s),
   };
   const algo = pide.recurrentes || pide.costos || pide.owners;
-  const resumen = algo || /(?:nuestr|registro|panel|resumen|cuantos|cuantas|2024|2025|2026|gestitel|unsa)/.test(s) && /riesg/.test(s);
+  // «¿Cuántas cláusulas…?» pregunta por la norma, no por los datos: sin una señal clara de datos propios no se añaden cifras.
+  const deDatos = /(?:nuestr|registro|panel|resumen|2024|2025|2026|gestitel|unsa|sede|proceso)/.test(s);
+  const deNorma = /(?:clausul|anexo|control|requisit|norma|iso|27701|27001|apartado)/.test(s);
+  if (deNorma && !deDatos) return null;   // pregunta normativa («qué cláusula trata a los responsables…»)
+  const resumen = algo || /riesg/.test(s) && (deDatos || /(?:cuantos|cuantas)/.test(s));
   return resumen ? {...pide, resumen: true} : null;
 }
 

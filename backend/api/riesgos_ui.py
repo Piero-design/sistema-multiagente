@@ -77,7 +77,7 @@ async def download_artifact(artifact_id: str, fmt: str):
 # ---- Risk register (read-only) and reminder drafts for Risk Owners ----
 @router.get("/riesgos/{vista}")
 async def registro(vista: str, anio: int | None = None):
-    if vista not in ("resumen", "recurrentes", "costos", "owners"):
+    if vista not in ("resumen", "recurrentes", "costos", "owners", "lista", "escala", "vision"):
         raise HTTPException(404, "Vista no disponible")
     return await _forward("GET", f"riesgos/{vista}", params={"anio": anio} if vista == "costos" and anio else None)
 
@@ -85,7 +85,7 @@ async def registro(vista: str, anio: int | None = None):
 @router.get("/avisos")
 async def avisos(estado: str | None = None, who: dict = Depends(auth.require("DPO"))):
     return await _forward("GET", "riesgos/avisos",
-                          params={"estado": estado} if estado in ("pendiente", "aprobado", "rechazado") else None)
+                          params={"estado": estado} if estado in ("pendiente", "aprobado", "rechazado", "enviado") else None)
 
 
 class Preparar(BaseModel):
@@ -110,6 +110,23 @@ async def avisos_decidir(aviso_id: int, b: Decidir, who: dict = Depends(auth.req
     body = json.dumps({"decision": b.decision, "por": who["user"], "nota": b.nota}).encode()
     r = await _forward("POST", f"riesgos/avisos/{aviso_id}/decidir", body, bridge=True)
     _audit(who, "riesgos", "decision_aviso", str(aviso_id), f"{b.decision} (HTTP {r.status_code})")
+    return r
+
+
+class Enviar(BaseModel):
+    para: str = Field(min_length=6, max_length=254)
+    nota: str = Field(default="", max_length=1000)
+    asunto: str | None = Field(default=None, max_length=300)     # edited by the DPO; None = agent's draft
+    cuerpo: str | None = Field(default=None, max_length=10000)
+
+
+@router.post("/avisos/{aviso_id}/enviar")
+async def avisos_enviar(aviso_id: int, b: Enviar, who: dict = Depends(auth.require("DPO"))):
+    # Real e-mail, only on the DPO's explicit click; `por` is the signed-in person. The agent validates the recipient
+    # domain (AVISOS_DOMINIOS) and sends through the SMTP account configured in .env.
+    body = json.dumps({"para": b.para.strip(), "por": who["user"], "nota": b.nota, "asunto": b.asunto, "cuerpo": b.cuerpo}).encode()
+    r = await _forward("POST", f"riesgos/avisos/{aviso_id}/enviar", body, bridge=True)
+    _audit(who, "riesgos", "enviar_aviso", str(aviso_id), f"{b.para.strip()} (HTTP {r.status_code})")
     return r
 
 
@@ -161,6 +178,46 @@ def _filtros(evaluacion: str | None, area: str | None, severidad: str | None, q:
     if q:
         out["q"] = q[:120]
     return out
+
+
+# ---- Treatment plan (read-only): actions of the 2024-2026 register, with status and initial/residual risk ----
+def _filtros_plan(anio, area, estado, owner, tipo, q) -> dict:
+    out = {}
+    if anio and 2000 <= anio <= 2100:
+        out["anio"] = anio
+    for k, v, n in (("area", area, 80), ("estado", estado, 20), ("owner", owner, 120), ("tipo", tipo, 1), ("q", q, 120)):
+        if v:
+            out[k] = v[:n]
+    return out
+
+
+@router.get("/plan")
+async def plan():
+    return await _forward("GET", "riesgos/plan")
+
+
+@router.get("/plan/exportar/{fmt}")
+async def plan_exportar(fmt: str, anio: int | None = None, area: str | None = None, estado: str | None = None,
+                        owner: str | None = None, tipo: str | None = None, q: str | None = None):
+    if fmt not in ("pdf", "docx"):
+        raise HTTPException(404, "Formato no disponible")
+    return await _forward("GET", f"riesgos/plan/exportar/{fmt}", params=_filtros_plan(anio, area, estado, owner, tipo, q))
+
+
+# ---- Asset and personal-data inventory (read-only): G6 assets + G2 privacy sheet + linked risks ----
+@router.get("/inventario")
+async def inventario():
+    return await _forward("GET", "riesgos/inventario")
+
+
+@router.get("/inventario/exportar/{fmt}")
+async def inventario_exportar(fmt: str, area: str | None = None, tipo: str | None = None, titular: str | None = None,
+                              base: str | None = None, q: str | None = None):
+    if fmt not in ("pdf", "xlsx"):
+        raise HTTPException(404, "Formato no disponible")
+    params = {k: v[:n] for k, v, n in (("area", area, 80), ("tipo", tipo, 10), ("titular", titular, 80),
+                                         ("base", base, 80), ("q", q, 120)) if v}
+    return await _forward("GET", f"riesgos/inventario/exportar/{fmt}", params=params)
 
 
 @router.get("/hallazgos")

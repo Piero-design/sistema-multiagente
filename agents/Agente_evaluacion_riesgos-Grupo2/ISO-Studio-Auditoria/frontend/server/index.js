@@ -14,6 +14,12 @@ import {createScopeGate,scopeStatus,classifyScope,reviewAnswer,scopeSystemMessag
 import {createRiesgosDb,createPgQuery,intencionDatos,contextoDatos} from './lib/riesgosdb.js';
 import {createEvaluaciones} from './lib/evaluacion.js';
 import {montarEvaluacion} from './lib/evaluacion_rutas.js';
+import {createPlan, filtrarPlan, planMarkdown, ESTADOS, TIPOS} from './lib/plan.js';
+import {createInventario, filtrarInventario, inventarioXlsx, inventarioPdf, TIPO_DATO} from './lib/inventario.js';
+import {createRegistro, visionGeneral} from './lib/registro.js';
+import {mapaNormativo} from './lib/mapa27701.js';
+import {createCorreo} from './lib/correo.js';
+import {ESCALA} from './lib/escala.js';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(dirname, '..');
@@ -155,7 +161,26 @@ app.get('/api/riesgos/costos', async (req,res)=>{ if(needDb(res))return; const a
   if(anio!==undefined&&!(Number.isInteger(anio)&&anio>=2024&&anio<=2026))return res.status(400).json({error:'Año inválido (2024-2026).'});
   try{res.json(await riesgosDb.costos(anio));}catch(e){dbError(res,e);} });
 app.get('/api/riesgos/owners', async (_req,res)=>{ if(needDb(res))return; try{res.json({owners:await riesgosDb.owners()});}catch(e){dbError(res,e);} });
-app.get('/api/riesgos/avisos', async (req,res)=>{ if(needDb(res))return; try{res.json({avisos:await riesgosDb.listarAvisos({estado:req.query.estado})});}catch(e){dbError(res,e);} });
+// Reglas para que el diagrama Mermaid se dibuje a la primera (la página además repara etiquetas inválidas).
+const REGLAS_MERMAID = 'DIAGRAMA: entrégalo en un único bloque ```mermaid con flowchart TD. Cada etiqueta de nodo va entre comillas dobles, '
+  + 'p. ej. A["6.1.2 a) Establecer criterios"]; usa <br/> para saltos de línea (nunca \\n); IDs sin espacios ni tildes; '
+  + 'sin estilos de color (style/classDef). Indica en cada etapa la cláusula de ISO/IEC 27701:2025 que la respalda. '
+  + 'Fuera del bloque, solo una explicación breve del diagrama.';
+
+// Correo de avisos: solo se envía cuando el DPO pulsa «Enviar» (decisión humana registrada con su usuario).
+const correo = createCorreo();
+app.get('/api/riesgos/avisos', async (req,res)=>{ if(needDb(res))return;
+  try{ const avisos=await riesgosDb.listarAvisos({estado:req.query.estado});
+    // Destinatarios de demostración (AVISOS_CORREOS_DEMO) sugeridos para los primeros avisos pendientes; siempre editables.
+    let i=0; for(const a of avisos) if(a.estado==='pendiente') a.sugerido=a.para||correo.demo[i++]||'';
+    res.json({avisos,correo:{configurado:correo.configurado,remitente:correo.remitente,dominios:correo.dominios}});
+  }catch(e){dbError(res,e);} });
+app.post('/api/riesgos/avisos/:id/enviar', async (req,res)=>{ if(needDb(res))return;
+  if(!bridgeOk(req))return res.status(403).json({error:'Solo la plataforma puede enviar avisos.'});
+  try{ const r=await riesgosDb.enviarAviso(Number(req.params.id),req.body||{},correo);
+    if(!r)return res.status(409).json({error:'El aviso no existe, ya fue decidido o se está enviando.'}); res.json(r);
+  }catch(e){ if(/^No se pudo enviar/.test(e.message))return res.status(502).json({error:e.message});
+    if(/inválid|válido|ficticio|permite|configurado|Falta|vacío/.test(e.message))return res.status(400).json({error:e.message}); dbError(res,e);} });
 // Preparar borradores y decidir sobre ellos son acciones de la plataforma (que autentica al usuario), no del público.
 app.post('/api/riesgos/avisos/preparar', async (req,res)=>{ if(needDb(res))return;
   if(!bridgeOk(req))return res.status(403).json({error:'Solo la plataforma puede preparar avisos.'});
@@ -166,6 +191,55 @@ app.post('/api/riesgos/avisos/:id/decidir', async (req,res)=>{ if(needDb(res))re
   try{ const r=await riesgosDb.decidirAviso(Number(req.params.id),req.body||{});
     if(!r)return res.status(409).json({error:'El aviso no existe o ya fue decidido.'}); res.json(r);
   }catch(e){ if(/inválid|decisión|decide/.test(e.message))return res.status(400).json({error:e.message}); dbError(res,e);} });
+
+// Plan de tratamiento (solo lectura): acciones del registro 2024-2026 con estado, fechas y riesgo inicial/residual.
+const plan = createPlan({query: pgQuery});
+const filtrosPlan = (q) => ({
+  anio: /^20\d\d$/.test(String(q.anio || '')) ? Number(q.anio) : undefined,
+  area: typeof q.area === 'string' && q.area.length <= 80 ? q.area || undefined : undefined,
+  estado: ESTADOS[q.estado] ? q.estado : undefined,
+  owner: typeof q.owner === 'string' && q.owner.length <= 120 ? q.owner || undefined : undefined,
+  tipo: TIPOS[q.tipo] ? q.tipo : undefined,
+  q: String(q.q || '').slice(0, 120),
+});
+app.get('/api/riesgos/plan', async (_req,res)=>{ if(needDb(res))return; try{res.json({acciones:await plan.listar()});}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/plan/exportar/:fmt', async (req,res)=>{ if(needDb(res))return;
+  const fmt=req.params.fmt; if(!['pdf','docx'].includes(fmt))return res.status(404).json({error:'Formato no disponible.'});
+  try{
+    const f=filtrosPlan(req.query); const lista=filtrarPlan(await plan.listar(),f);
+    const filtros=[f.anio,f.area,f.estado&&ESTADOS[f.estado],f.owner,f.tipo&&TIPOS[f.tipo],f.q&&`«${f.q}»`].filter(Boolean).join(', ');
+    const doc={title:'Plan de tratamiento de riesgos · UNSA (ISO/IEC 27701:2025)',markdown:planMarkdown(lista,{filtros})};
+    const buf=fmt==='pdf'?await createPdf(doc):await createDocx(doc);
+    res.setHeader('Content-Type',fmt==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition',`attachment; filename="plan_tratamiento_${new Date().toISOString().slice(0,10)}.${fmt}"`);
+    res.send(buf);
+  }catch(e){dbError(res,e);} });
+
+// Inventario de activos y datos personales (solo lectura): activos de G6 + ficha de privacidad de G2 + riesgos asociados.
+const inventario = createInventario({query: pgQuery});
+const texto = (v, n) => (typeof v === 'string' && v.length <= n ? v || undefined : undefined);
+const filtrosInventario = (q) => ({area: texto(q.area, 80), tipo: TIPO_DATO[q.tipo] ? q.tipo : undefined,
+  titular: texto(q.titular, 80), base: texto(q.base, 80), q: String(q.q || '').slice(0, 120)});
+app.get('/api/riesgos/inventario', async (_req,res)=>{ if(needDb(res))return; try{res.json({activos:await inventario.listar()});}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/inventario/exportar/:fmt', async (req,res)=>{ if(needDb(res))return;
+  const fmt=req.params.fmt; if(!['pdf','xlsx'].includes(fmt))return res.status(404).json({error:'Formato no disponible.'});
+  try{
+    const f=filtrosInventario(req.query); const lista=filtrarInventario(await inventario.listar(),f);
+    const filtros=[f.area,f.tipo&&(f.tipo==='sensible'?'con datos sensibles':'solo datos comunes'),f.titular,f.base,f.q&&`«${f.q}»`].filter(Boolean).join(', ');
+    const titulo='Inventario de activos y datos personales · UNSA (ISO/IEC 27701:2025)';
+    const buf=fmt==='pdf'?await inventarioPdf(lista,{titulo,filtros}):await inventarioXlsx(lista,{titulo,filtros});
+    res.setHeader('Content-Type',fmt==='pdf'?'application/pdf':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition',`attachment; filename="inventario_activos_${new Date().toISOString().slice(0,10)}.${fmt}"`);
+    res.send(buf);
+  }catch(e){dbError(res,e);} });
+
+// Registro por riesgo (enlaza activo y planes), escala única (pestaña Metodología) y visión general del Dashboard.
+const registro = createRegistro({query: pgQuery});
+app.get('/api/riesgos/escala', (_req,res)=>res.json(ESCALA));
+app.get('/api/riesgos/lista', async (_req,res)=>{ if(needDb(res))return; try{res.json({riesgos:await registro.listar()});}catch(e){dbError(res,e);} });
+app.get('/api/riesgos/vision', async (_req,res)=>{ if(needDb(res))return;
+  try{ const [riesgos,acciones,activos]=await Promise.all([registro.listar(),plan.listar(),inventario.listar()]);
+    res.json(visionGeneral({riesgos,acciones,activos})); }catch(e){dbError(res,e);} });
 
 // Evaluación documental: el MISMO agente de n8n (con su RAG) analiza los documentos por secciones y devuelve JSON.
 async function preguntarN8n(instrucciones, sessionId) {
@@ -247,8 +321,13 @@ app.post('/api/chat', async (req, res) => {
 ${fileContext}
 Si citas un adjunto, indica archivo y página/sección si está disponible. No lo atribuyas automáticamente a ISO 27701.`);
     if (webResult) parts.push(webContext(webResult.sources,webResult.query));
+    const mapa=mapaNormativo(message); if(mapa)parts.push(mapa);   // cláusulas y anexos que la respuesta debe cubrir
     const intencion=riesgosDb?intencionDatos(message):null;
     if (intencion) { try { const ctx=await contextoDatos(riesgosDb,intencion,Math.min(4500,7400-parts.join('').length)); if(ctx)parts.push(ctx); } catch(err) { console.error('[riesgos] contexto', err?.message||err); } }
+    // Respaldo normativo: lo pone la plataforma, no hace falta que el usuario lo pida.
+    parts.push('Fundamenta toda referencia normativa en ISO/IEC 27701:2025 (y en las normas ISO que ella cita) recuperada del RAG; si una afirmación no tiene respaldo en la norma, dilo en lugar de suponerlo.'
+      + (mapa ? ' El MAPA NORMATIVO es una guía interna para cubrir los apartados correctos: inclúyelo como sección propia solo si la consulta pregunta qué cláusulas o anexos aplican.' : ''));
+    if (/diagram|mermaid|flujo|flowchart|esquema visual/i.test(message)) parts.push(REGLAS_MERMAID);
     parts.push(`Responde a la consulta original. Si hay DATOS DEL REGISTRO DE RIESGOS, úsalos para las cifras y no inventes otras. Si hay datos web, referencia con enlaces solo esas fuentes; si hay datos de archivos, atribúyelos a su nombre; los requisitos ISO necesitan verificación en RAG. No inventes citas ni afirmes haber consultado sitios que no aparecen en los resultados.`);
     const effectiveInput = parts.join('\n\n---\n\n');
     const upstream = await fetch(target, {

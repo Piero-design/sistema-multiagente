@@ -138,8 +138,45 @@ CREATE TABLE IF NOT EXISTS riesgos_g2.hallazgo_doc (
 );
 CREATE INDEX IF NOT EXISTS hallazgo_doc_eval ON riesgos_g2.hallazgo_doc(evaluacion_id);
 
+-- Inventario de activos y datos personales: ficha de privacidad de cada activo (pestaña «Inventario»). Los activos de G6
+-- (demo.core_asset) se leen sin modificarlos; aquí G2 guarda lo que el inventario de G6 aún no registra (titulares,
+-- base legal, conservación, terceros, transferencias). origen = 'G2' marca activos complementarios que G2 propone y
+-- que aún no existen en el inventario de G6 (llevan su propio nombre, área y sede). Datos sintéticos.
+CREATE TABLE IF NOT EXISTS riesgos_g2.activo_privacidad (
+    activo_codigo       TEXT PRIMARY KEY,          -- mismo código que el inventario de G6 (G6-A-MED-CEN) o G2-A-...
+    origen              TEXT NOT NULL CHECK (origen IN ('G6', 'G2')),
+    nombre              TEXT,                      -- solo origen G2 (en G6 se lee de core_asset)
+    area                TEXT,
+    sede                TEXT,
+    finalidad           TEXT,                      -- si es NULL se usa core_asset.purpose
+    datos               TEXT[] NOT NULL,           -- datos personales tratados
+    datos_sensibles     TEXT[] NOT NULL DEFAULT '{}',  -- subconjunto sensible (Ley 29733, art. 2)
+    titulares           TEXT[] NOT NULL,
+    base_legal          TEXT NOT NULL,             -- categoría corta (filtro)
+    base_legal_detalle  TEXT NOT NULL,
+    plazo_conservacion  TEXT NOT NULL,
+    terceros            TEXT[] NOT NULL DEFAULT '{}',
+    transferencia_internacional BOOLEAN NOT NULL DEFAULT false,
+    pais_destino        TEXT,
+    actualizado         DATE NOT NULL,
+    CHECK (origen = 'G6' OR (nombre IS NOT NULL AND area IS NOT NULL AND sede IS NOT NULL)),
+    CHECK (NOT transferencia_internacional OR pais_destino IS NOT NULL)
+);
+
+-- Envío real de avisos (decisión humana del DPO): destinatario editable, fecha e identificador del envío o el error.
+-- «enviado» = el DPO lo envió; «rechazado» = descartado (no se envía). «aprobado» queda para avisos anteriores.
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS para TEXT;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS enviado_en TIMESTAMPTZ;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS envio_id TEXT;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS envio_error TEXT;
+-- Texto que el DPO envió de verdad (puede editarlo); asunto y cuerpo conservan el borrador original del agente.
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS asunto_enviado TEXT;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS cuerpo_enviado TEXT;
+ALTER TABLE riesgos_g2.avisos DROP CONSTRAINT IF EXISTS avisos_estado_check;
+ALTER TABLE riesgos_g2.avisos ADD CONSTRAINT avisos_estado_check CHECK (estado IN ('pendiente', 'aprobado', 'rechazado', 'enviado'));
+
 GRANT USAGE ON SCHEMA riesgos_g2 TO agente_g2;
 GRANT SELECT ON ALL TABLES IN SCHEMA riesgos_g2 TO agente_g2;
 GRANT INSERT ON riesgos_g2.avisos TO agente_g2;
-GRANT UPDATE (estado, decidido_por, decidido_en, nota) ON riesgos_g2.avisos TO agente_g2;
+GRANT UPDATE (estado, decidido_por, decidido_en, nota, para, enviado_en, envio_id, envio_error, asunto_enviado, cuerpo_enviado) ON riesgos_g2.avisos TO agente_g2;
 GRANT INSERT, UPDATE, DELETE ON riesgos_g2.evaluacion_doc, riesgos_g2.hallazgo_doc TO agente_g2;

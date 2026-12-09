@@ -113,3 +113,10 @@ test('el contexto respeta el presupuesto aunque haya muchas filas', async () => 
   assert.match(ctx, /más en el panel/);
   assert.equal(await contextoDatos(db, {owners: true}, 500), '');
 });
+
+test('una pregunta sobre la norma no arrastra cifras del registro', () => {
+  assert.equal(intencionDatos('¿Cuántas cláusulas corresponden a Gestión de Riesgos?'), null);
+  assert.equal(intencionDatos('¿Qué cláusula de la norma trata a los responsables del riesgo?'), null);
+  assert.equal(intencionDatos('¿Cuántos riesgos críticos hay?').resumen, true);
+  assert.equal(intencionDatos('¿Cuántos riesgos tiene el registro según la norma ISO?').resumen, true);
+});

@@ -129,3 +129,28 @@ main.g1-wide>.g1-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .g2-progreso{height:8px;width:140px;background:var(--off-bg);border-radius:4px;overflow:hidden}.g2-progreso i{display:block;height:100%;background:var(--brand)}
 .g2-matriz table{font-size:12.5px}.g2-matriz th{white-space:nowrap;position:sticky;top:0;background:var(--panel)}.g2-matriz td{vertical-align:top}.g2-num{text-align:center;font-variant-numeric:tabular-nums}
 .g2-fila-detalle td{background:var(--bg)}.g2-detalle{display:flex;flex-direction:column;gap:6px;max-width:1000px}.g2-detalle p{margin:0}.g2-detalle ul{margin:4px 0 0;padding-left:18px}
+/* G2 · Plan de tratamiento. Estados con color de estado + texto (nunca solo color). */
+:root{--st-cerrado:var(--sev-L);--st-en_curso:var(--brand);--st-pendiente:var(--sev-M);--st-vencido:var(--sev-C);--st-reprogramado:var(--off)}
+.g2-st-cerrado i,.g2-stfill-cerrado{background:var(--st-cerrado)}.g2-st-en_curso i,.g2-stfill-en_curso{background:var(--st-en_curso)}
+.g2-st-pendiente i,.g2-stfill-pendiente{background:var(--st-pendiente)}.g2-st-vencido i,.g2-stfill-vencido{background:var(--st-vencido)}
+.g2-st-reprogramado i,.g2-stfill-reprogramado{background:var(--st-reprogramado)}
+/* G2 · Inventario de activos: común/sensible son identidades (categórico), no estados; siempre con etiqueta. */
+.g2-tipo-comun i,.g2-tipofill-comun{background:var(--area-0)}.g2-tipo-sensible i,.g2-tipofill-sensible{background:var(--area-1)}
+.g2-fill-none{background:var(--off)}.g2-sin-dueno{color:var(--bad);font-weight:600}
+.g2-barra-corta{grid-template-columns:130px 1fr auto}.g2-barra-par{grid-template-columns:56px 1fr 36px;padding:2px 6px}
+.g2-anios{display:flex;flex-direction:column;gap:12px}.g2-apilada{display:flex;gap:2px;height:14px;margin-top:6px;border-radius:4px;overflow:hidden;background:var(--off-bg)}
+.g2-apilada i{display:block;height:100%;min-width:3px}.g2-leyenda-linea{gap:12px;flex-wrap:wrap;margin-top:4px}
+.g2-par{padding:6px 0;border-bottom:1px solid var(--line)}.g2-par:last-child{border-bottom:0}
+.g2-kpi-alerta{border-color:var(--sev-C)}.g2-fila-vencida td:first-child{box-shadow:inset 3px 0 0 var(--sev-C)}
+.g2-nowrap{white-space:nowrap}
+/* G2 · Enlaces entre pestañas (mismos IDs en Registro, Plan, Inventario y Avisos). */
+.g2-link{background:none;border:0;padding:0;margin:0;color:var(--brand);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.g2-link:hover,.g2-link:focus-visible{text-decoration-thickness:2px}
+:root{--st-aceptado:var(--area-4)}.g2-st-aceptado i,.g2-stfill-aceptado{background:var(--st-aceptado)}
+.g2-preset{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+/* G2 · Ventana de confirmación (avisos): mismo diseño que las tarjetas de la plataforma. */
+.g2-dialog{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);padding:0;width:min(780px,94vw);max-height:92vh;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.g2-dialog::backdrop{background:rgba(6,9,16,.62)}
+.g2-dialog form{display:flex;flex-direction:column;gap:12px;padding:20px 22px}
+.g2-dlg-campo{display:flex;flex-direction:column;gap:4px}.g2-dialog textarea{min-height:260px;line-height:1.45}
+.g2-dialog input,.g2-dialog textarea{font-weight:400}

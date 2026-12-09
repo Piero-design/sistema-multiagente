@@ -3,7 +3,9 @@
 import ExcelJS from 'exceljs';
 import {createPdf} from './exporters.js';
 
-export const SEVERIDAD = {C: 'Crítico', H: 'Alto', M: 'Medio', L: 'Bajo'};
+import {SEVERIDAD} from './escala.js';
+
+export {SEVERIDAD};
 const COLOR = {C: 'FFF4C7C3', H: 'FFFCE1C2', M: 'FFFFF2C2', L: 'FFD9EAD3'};
 const canon = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

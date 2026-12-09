@@ -15,9 +15,9 @@ import {
 
 const STARTERS = [
   { icon: ShieldCheck, title: 'Evaluación de riesgos', detail: 'Analizar un sistema o proceso', prompt: 'Quiero evaluar los riesgos de privacidad de un sistema. ¿Qué información necesitas para comenzar?' },
-  { icon: BookOpen, title: 'Consultar la norma', detail: 'Preguntar sobre ISO/IEC 27701', prompt: '¿Qué establece ISO/IEC 27701:2025 sobre la evaluación de riesgos de privacidad? Usa solo información documental verificada.' },
+  { icon: BookOpen, title: 'Consultar la norma', detail: 'Preguntar sobre ISO/IEC 27701', prompt: '¿Qué establece ISO/IEC 27701:2025 sobre la evaluación de riesgos de privacidad?' },
   { icon: FileCheck2, title: 'Controles y tratamiento', detail: 'Preparar medidas y controles', prompt: '¿Cómo puedo documentar un plan de tratamiento de riesgos de privacidad? Indica qué información necesitas.' },
-  { icon: Network, title: 'Diagramar un proceso', detail: 'Visualización Mermaid en el chat', prompt: 'Crea un diagrama Mermaid de flujo sobre las etapas de evaluación de riesgos de privacidad. Usa un bloque ```mermaid y no inventes referencias ISO.' },
+  { icon: Network, title: 'Diagramar un proceso', detail: 'Visualización Mermaid en el chat', prompt: 'Dibuja un diagrama de flujo con las etapas de la evaluación de riesgos de privacidad según ISO/IEC 27701:2025, indicando en cada etapa la cláusula que la respalda.' },
 ];
 
 const METHODS = [

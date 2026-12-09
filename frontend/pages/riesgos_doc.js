@@ -4,6 +4,7 @@
 import { h, alertBox, spinner, fmtTime } from '../components/ui.js';
 import { session, whoami } from '../services/api.js';
 import { loginForm } from './revision.js';
+import { visionGeneral } from './riesgos_vision.js';
 
 const VACIO = 'Aún no se han identificado riesgos. Ejecute una evaluación documental para visualizar los resultados';
 const SEV = { C: 'Crítico', H: 'Alto', M: 'Medio', L: 'Bajo' };
@@ -216,7 +217,7 @@ function dona(lista) {
   return h('div', { class: 'g2-dona-box' }, svg, leyenda);
 }
 
-export async function dashboardRiesgos(st, irAMatriz) {
+export async function dashboardRiesgos(st, irAMatriz, ir) {
   const root = h('div');
   const recargar = async () => { await cargar(st); pintar(); };
   const pintar = () => {
@@ -236,9 +237,13 @@ export async function dashboardRiesgos(st, irAMatriz) {
     root.replaceChildren(hay ? filtros(st, pintar) : '', graficos, h('div', { style: 'margin-top:14px' }, panelEvaluacion(st, recargar)));
   };
   root.append(h('div', { class: 'card' }, spinner('Cargando resultados del agente…')));
-  await cargar(st);
+  const [general] = await Promise.all([visionGeneral({ ir }), cargar(st)]);
   pintar();
-  return root;
+  // Arriba la visión general (registro, plan e inventario); abajo los resultados de la evaluación documental del agente.
+  return h('div', {}, general,
+    h('h2', { style: 'margin:22px 0 4px' }, 'Evaluación documental'),
+    h('p', { class: 'small mute', style: 'margin-top:0' }, 'Riesgos que el agente identificó al analizar documentos institucionales (la misma fuente que la Matriz de riesgos).'),
+    root);
 }
 
 // ---------------------------------------------------------------- Matriz

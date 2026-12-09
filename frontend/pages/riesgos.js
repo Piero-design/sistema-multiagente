@@ -13,13 +13,17 @@ import { loginForm } from './revision.js';
 import { AGENTS } from '../services/agents-config.js';
 import { table } from './dashboard.js';
 import { crearEstadoDoc, dashboardRiesgos, matrizRiesgos } from './riesgos_doc.js';
+import { planTratamiento } from './riesgos_plan.js';
+import { inventarioActivos } from './riesgos_inventario.js';
+import { tablaRegistro } from './riesgos_registro.js';
+import { repararMermaid } from './mermaid_reparar.js';
 
 const STORE = 'g2-iso-sessions-v1';
 const STARTERS = [
   ['Evaluación de riesgos', 'Analizar un sistema o proceso', 'Quiero evaluar los riesgos de privacidad de un sistema. ¿Qué información necesitas para comenzar?'],
-  ['Consultar la norma', 'Preguntar sobre ISO/IEC 27701', '¿Qué establece ISO/IEC 27701:2025 sobre la evaluación de riesgos de privacidad? Usa solo información documental verificada.'],
+  ['Consultar la norma', 'Preguntar sobre ISO/IEC 27701', '¿Qué establece ISO/IEC 27701:2025 sobre la evaluación de riesgos de privacidad?'],
   ['Controles y tratamiento', 'Preparar medidas y controles', '¿Cómo puedo documentar un plan de tratamiento de riesgos de privacidad? Indica qué información necesitas.'],
-  ['Diagramar un proceso', 'Diagrama Mermaid en el chat', 'Crea un diagrama Mermaid de flujo sobre las etapas de evaluación de riesgos de privacidad. Usa un bloque ```mermaid y no inventes referencias ISO.'],
+  ['Diagramar un proceso', 'Diagrama Mermaid en el chat', 'Dibuja un diagrama de flujo con las etapas de la evaluación de riesgos de privacidad según ISO/IEC 27701:2025, indicando en cada etapa la cláusula que la respalda.'],
 ];
 const TOOLS = [
   ['Generador Word', '.docx', 'Redacta informes, procedimientos o matrices y descarga un Word editable desde la respuesta.',
@@ -95,7 +99,15 @@ const loadMermaid = () => (mermaidP ||= new Promise((resolve, reject) => {
 async function mermaidSVG(source) {
   if (typeof source !== 'string' || source.length > 16000) throw new Error('El diagrama es demasiado grande.');
   const [mm, { purify }] = await Promise.all([loadMermaid(), loadLibs()]);
-  const { svg } = await mm.render(`g2-${crypto.randomUUID().replace(/-/g, '')}`, source);
+  // Si el modelo escribió una etiqueta inválida (paréntesis sin comillas, \n), se repara y se vuelve a validar.
+  let src = source;
+  try { await mm.parse(src); } catch (e) {
+    const rep = repararMermaid(src);
+    if (rep === src) throw e;
+    await mm.parse(rep);
+    src = rep;
+  }
+  const { svg } = await mm.render(`g2-${crypto.randomUUID().replace(/-/g, '')}`, src);
   return purify.sanitize(svg, { USE_PROFILES: { svg: true, svgFilters: true } });
 }
 async function svgToPNG(svg) {
@@ -182,8 +194,11 @@ export async function riesgosPage(root) {
   let sessions = readStore();
   let activeId = sessions[0].id;
   let busy = false;
-  const views = [['chat', 'Asistente'], ['dash', 'Dashboard de riesgos'], ['matriz', 'Matriz de riesgos'], ['panel', 'Registro 2024-2026'], ['avisos', 'Avisos a Risk Owners'], ['tools', 'Herramientas'], ['method', 'Metodología y fuentes'], ['history', 'Historial']];
+  const views = [['chat', 'Asistente'], ['dash', 'Dashboard de riesgos'], ['matriz', 'Matriz de riesgos'], ['plan', 'Plan de tratamiento'], ['inventario', 'Inventario de activos y datos personales'], ['panel', 'Registro 2024-2026'], ['avisos', 'Avisos a Risk Owners'], ['tools', 'Herramientas'], ['method', 'Metodología y fuentes'], ['history', 'Historial']];
   let view = 'chat';
+  // Navegación entre pestañas con los mismos IDs: ir('plan', {q: 'G2-PT2026-004'}) abre el Plan ya filtrado.
+  let preset = null;
+  const ir = (v, p = null) => { view = v; preset = p; draw(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const docSt = crearEstadoDoc();
   const tabs = h('div', { class: 'tabs' });
   const body = h('div');
@@ -313,8 +328,13 @@ export async function riesgosPage(root) {
       alertBox('info', 'Las citas normativas necesitan evidencia del RAG. Estas herramientas no comprueban por sí solas la exactitud del contenido generado.')));
 
   const methodView = async () => {
-    const st = await fetch('/api/g2/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [st, esc] = await Promise.all(['/api/g2/status', '/api/g2/riesgos/escala'].map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
     return h('div', {},
+      esc ? h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h2', {}, `Escala de riesgo: ${esc.nombre}`),
+        h('p', { class: 'small mute' }, `${esc.formula}; impacto ${esc.impacto.min}-${esc.impacto.max} y probabilidad ${esc.probabilidad.min}-${esc.probabilidad.max}. `
+          + 'Es la única escala de la plataforma: la usan el Registro, el Plan de tratamiento, el Inventario, el Dashboard, la Matriz y las exportaciones.'),
+        table(['Nivel', 'Rango', 'Criterio de tratamiento'], esc.niveles.slice().reverse().map((n) => [
+          h('span', { class: `g2-sev g2-sev-${n.clave}` }, h('i'), n.nombre), `${n.min}-${n.max}`, n.criterio]))) : null,
       h('div', { class: 'card' }, h('h2', {}, 'Del riesgo a la decisión'),
         h('p', { class: 'small mute' }, 'Procedimiento del skill de evaluación de riesgos que el agente usa como herramienta. Cada conclusión debe validarse con la norma y los responsables.'),
         table(['#', 'Etapa', 'Qué se hace'], METHOD.map(([t, d], i) => [String(i + 1).padStart(2, '0'), t, d])),
@@ -338,9 +358,10 @@ export async function riesgosPage(root) {
           h('p', { class: 'small mute' }, `Estado en la plataforma: ${detail.status}${detail.reason ? ` · ${detail.reason}` : ''}`))));
   };
 
-  const panelView = async () => {
+  const panelView = async (p) => {
     const [res, rec, cos, own] = await Promise.all(['resumen', 'recurrentes', 'costos', 'owners'].map((v) => g2json('/api/g2/riesgos/' + v).catch((e) => ({ error: e.message }))));
     if (res.error) return alertBox('bad', `Registro de riesgos no disponible: ${res.error}`);
+    const lista = await tablaRegistro({ ir, preset: p });
     const ask = (p) => h('button', { type: 'button', class: 'ghost', onclick: () => startPrompt(p) }, 'Analizar con el asistente');
     return h('div', {},
       alertBox('info', 'Datos SINTÉTICOS de UNSA-DEMO en el módulo Risks de Gestitel (esquema demo), enlazados a los procesos y activos del inventario (G6). Escala de la matriz activa 4x4: L 1-3, M 4-7, H 8-11, C 12-16.'),
@@ -350,6 +371,7 @@ export async function riesgosPage(root) {
         h('p', { class: 'small mute' }, `${a.abiertos} abiertos · ${a.en_tratamiento} en tratamiento · ${a.cerrados} cerrados · reducción media ${a.reduccion_media ?? 0}%`),
         h('p', { class: 'small' }, 'Residual: ', ...['C', 'H', 'M', 'L'].flatMap((l) => [sevBadge(l), ` ${a.residual[l]}  `])),
         h('p', { class: 'small' }, `Costo de mitigación: ${SOLES.format(a.costos?.estimado || 0)} estimado · ${SOLES.format(a.costos?.real || 0)} ejecutado`)))),
+      lista,
       h('div', { class: 'card', style: 'margin-top:14px' },
         h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', { style: 'margin:0' }, `Riesgos recurrentes (${rec.recurrentes?.length ?? 0})`),
           ask('¿Qué riesgos son recurrentes en 2024-2026, por qué persisten y qué tratamiento recomiendas para cortar la recurrencia?')),
@@ -406,33 +428,87 @@ export async function riesgosPage(root) {
     let data;
     try { data = await g2json('/api/g2/avisos?estado=' + avisosFiltro, { auth: true }); }
     catch (e) { avisosBox.replaceChildren(alertBox('bad', e.message)); return; }
-    const filtro = h('div', { class: 'tabs' }, ...['pendiente', 'aprobado', 'rechazado'].map((f) =>
-      h('button', { class: f === avisosFiltro ? 'on' : '', onclick: () => { avisosFiltro = f; avisosView(); } }, f[0].toUpperCase() + f.slice(1) + 's')));
+    const PESTANAS = [['pendiente', 'Pendientes'], ['enviado', 'Enviados'], ['rechazado', 'Descartados'], ['aprobado', 'Aprobados (sin envío)']];
+    const filtro = h('div', { class: 'tabs' }, ...PESTANAS.map(([f, t]) =>
+      h('button', { class: f === avisosFiltro ? 'on' : '', onclick: () => { avisosFiltro = f; avisosView(); } }, t)));
+    const mail = data.correo || {};
     const card = (a) => {
-      const nota = h('input', { placeholder: 'Nota de la decisión (opcional)', style: 'flex:1' });
+      const nota = h('input', { placeholder: 'Nota de la decisión (opcional)', style: 'flex:1;min-width:200px' });
+      const para = h('input', { type: 'email', value: a.sugerido || '', placeholder: `${a.correo} (ficticio): escribe el correo real`,
+        'aria-label': `Correo de ${a.owner}`, style: 'flex:1;min-width:260px' });
       const out = h('div');
-      const decide = (decision) => async () => {
-        try { await g2json(`/api/g2/avisos/${a.id}/decidir`, { auth: true, body: { decision, nota: nota.value } }); await avisosView(); }
+      const enviarBtn = h('button', { type: 'button', disabled: !mail.configurado, title: mail.configurado ? `Se envía desde ${mail.remitente}` : 'Configura el correo en .env' }, 'Enviar');
+      // Ventana de confirmación con el diseño de la plataforma: destinatario, asunto y mensaje editables antes de enviar.
+      enviarBtn.onclick = () => {
+        const fPara = h('input', { type: 'email', value: para.value.trim(), placeholder: 'correo@unsa.edu.pe', required: true });
+        const fAsunto = h('input', { type: 'text', value: a.asunto, maxlength: 300, required: true });
+        const fCuerpo = h('textarea', { rows: 14, maxlength: 10000, required: true });
+        fCuerpo.value = a.cuerpo;
+        const msgDlg = h('div');
+        const btnOk = h('button', { type: 'submit' }, 'Enviar correo');
+        const btnNo = h('button', { type: 'button', class: 'ghost' }, 'Cancelar');
+        const campo = (label, el) => h('label', { class: 'g2-dlg-campo' }, h('span', { class: 'small mute' }, label), el);
+        const dlg = h('dialog', { class: 'g2-dialog', 'aria-labelledby': `dlg-t-${a.id}` },
+          h('form', { method: 'dialog' },
+            h('h2', { id: `dlg-t-${a.id}`, style: 'margin:0' }, 'Confirmar envío del aviso'),
+            h('p', { class: 'small mute', style: 'margin:0' }, `Para ${a.owner} · se envía desde ${mail.remitente}. Revisa y corrige lo que necesites; el borrador original del agente queda guardado.`),
+            campo('Para', fPara), campo('Asunto', fAsunto), campo('Mensaje', fCuerpo),
+            msgDlg,
+            h('div', { class: 'row', style: 'justify-content:flex-end;gap:8px' }, btnNo, btnOk)));
+        const cerrar = () => { dlg.close(); dlg.remove(); };
+        btnNo.onclick = cerrar;
+        dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (!btnOk.disabled) cerrar(); });
+        dlg.querySelector('form').onsubmit = async (e) => {
+          e.preventDefault();
+          if (!fPara.value.trim() || !fAsunto.value.trim() || !fCuerpo.value.trim()) { msgDlg.replaceChildren(alertBox('warn', 'Completa destinatario, asunto y mensaje.')); return; }
+          btnOk.disabled = true; btnNo.disabled = true; btnOk.textContent = 'Enviando…';
+          try {
+            await g2json(`/api/g2/avisos/${a.id}/enviar`, { auth: true, body: { para: fPara.value.trim(), nota: nota.value, asunto: fAsunto.value, cuerpo: fCuerpo.value } });
+            cerrar(); await avisosView();
+            avisosBox.prepend(alertBox('info', `Aviso enviado a ${fPara.value.trim()}. Está en la pestaña «Enviados».`));
+          } catch (err) {
+            msgDlg.replaceChildren(alertBox('bad', err.message));
+            btnOk.disabled = false; btnNo.disabled = false; btnOk.textContent = 'Enviar correo';
+          }
+        };
+        document.body.append(dlg);
+        dlg.showModal();
+        fAsunto.focus();
+      };
+      const descartar = async () => {
+        try { await g2json(`/api/g2/avisos/${a.id}/decidir`, { auth: true, body: { decision: 'rechazado', nota: nota.value } }); await avisosView(); }
         catch (e) { out.replaceChildren(alertBox('bad', e.message)); }
+      };
+      const decidido = {
+        enviado: () => `Enviado a ${a.para} por ${a.decidido_por} · ${fmtTime(a.enviado_en)}`,
+        rechazado: () => `Descartado por ${a.decidido_por} · ${fmtTime(a.decidido_en)} (no se envió)`,
+        aprobado: () => `Aprobado por ${a.decidido_por} · ${fmtTime(a.decidido_en)} (antes de habilitar el envío; no se envió)`,
       };
       return h('div', { class: 'card', style: 'margin-top:12px' },
         h('div', { class: 'row', style: 'justify-content:space-between' }, h('strong', {}, a.owner), sitBadge(a.situacion)),
-        h('p', { class: 'small mute' }, `Para: ${a.correo} · preparado ${fmtTime(a.creado)} · ${a.actividades.length} actividad(es)`),
-        h('p', {}, h('strong', {}, a.asunto)),
-        h('pre', { style: 'white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-radius:8px' }, a.cuerpo),
+        h('p', { class: 'small mute' }, `Preparado ${fmtTime(a.creado)} · ${a.actividades.length} actividad(es)`),
         a.estado === 'pendiente'
-          ? h('div', { class: 'row' }, nota, h('button', { type: 'button', onclick: decide('aprobado') }, 'Aprobar'),
-            h('button', { type: 'button', class: 'ghost', onclick: decide('rechazado') }, 'Rechazar'))
-          : h('p', { class: 'small' }, `${a.estado === 'aprobado' ? 'Aprobado' : 'Rechazado'} por ${a.decidido_por} · ${fmtTime(a.decidido_en)}${a.nota ? ` · ${a.nota}` : ''}`),
+          ? h('label', { class: 'row', style: 'gap:8px;margin:6px 0' }, h('span', { class: 'small' }, h('strong', {}, 'Para:')), para)
+          : null,
+        h('p', {}, h('strong', {}, a.asunto_enviado || a.asunto)),
+        h('pre', { style: 'white-space:pre-wrap;font:inherit;background:var(--bg);padding:10px;border-radius:8px' }, a.cuerpo_enviado || a.cuerpo),
+        a.estado === 'enviado' && (a.asunto_enviado !== a.asunto || a.cuerpo_enviado !== a.cuerpo)
+          ? h('p', { class: 'small mute' }, 'El DPO editó el borrador antes de enviarlo; arriba está el texto enviado.') : null,
+        a.envio_error && a.estado === 'pendiente' ? alertBox('bad', `Último intento fallido: ${a.envio_error}`) : null,
+        a.estado === 'pendiente'
+          ? h('div', { class: 'row' }, nota, enviarBtn, h('button', { type: 'button', class: 'ghost', onclick: descartar }, 'Descartar'))
+          : h('p', { class: 'small' }, (decidido[a.estado] || (() => a.estado))(), a.nota ? ` · ${a.nota}` : ''),
         out);
     };
     avisosBox.replaceChildren(sesion,
       h('div', { class: 'card' }, h('h2', {}, 'Avisos a Risk Owners (Demo 2)'),
         h('p', { class: 'small mute' }, 'El agente redacta un borrador por Risk Owner según la situación de sus actividades de tratamiento. ',
-          'Nada se envía: el DPO revisa, aprueba o rechaza, y la decisión queda registrada con su usuario.'),
+          'Nada sale solo: el DPO revisa, corrige el destinatario y pulsa «Enviar», o lo descarta. La decisión queda registrada con su usuario.'),
+        mail.configurado ? h('p', { class: 'small' }, `Remitente: ${mail.remitente} · destinos permitidos: ${(mail.dominios || []).join(', ') || 'cualquiera'}`)
+          : alertBox('warn', 'El envío de correo no está configurado: completa G2_SMTP_HOST, G2_SMTP_USER y G2_SMTP_PASSWORD en .env y reinicia el agente G2.'),
         h('div', { class: 'row' }, ...checks, h('button', { type: 'button', onclick: preparar }, 'Preparar borradores')), msg),
       filtro,
-      data.avisos.length ? h('div', {}, ...data.avisos.map(card)) : h('p', { class: 'mute' }, `No hay avisos ${avisosFiltro}s.`));
+      data.avisos.length ? h('div', {}, ...data.avisos.map(card)) : h('p', { class: 'mute' }, `No hay avisos en «${(PESTANAS.find(([f]) => f === avisosFiltro) || [, ''])[1]}».`));
   }
 
   const histBox = h('div', { class: 'card' });
@@ -443,11 +519,14 @@ export async function riesgosPage(root) {
   }
 
   async function draw() {
+    const p = preset; preset = null;   // el filtro llegado de otra pestaña se usa una sola vez
     tabs.replaceChildren(...views.map(([id, label]) => h('button', { class: id === view ? 'on' : '', onclick: () => { view = id; draw(); } }, label)));
     if (view === 'chat') { body.replaceChildren(chatView); await drawMessages(); }
-    else if (view === 'dash') { body.replaceChildren(await dashboardRiesgos(docSt, () => { view = 'matriz'; draw(); })); }
+    else if (view === 'dash') { body.replaceChildren(await dashboardRiesgos(docSt, () => ir('matriz'), ir)); }
     else if (view === 'matriz') { body.replaceChildren(await matrizRiesgos(docSt)); }
-    else if (view === 'panel') { body.replaceChildren(h('div', { class: 'card' }, spinner('Cargando registro…'))); body.replaceChildren(await panelView()); }
+    else if (view === 'plan') { body.replaceChildren(await planTratamiento({ ir, preset: p })); }
+    else if (view === 'inventario') { body.replaceChildren(await inventarioActivos({ ir, preset: p })); }
+    else if (view === 'panel') { body.replaceChildren(h('div', { class: 'card' }, spinner('Cargando registro…'))); body.replaceChildren(await panelView(p)); }
     else if (view === 'avisos') { body.replaceChildren(avisosBox); await avisosView(); }
     else if (view === 'tools') body.replaceChildren(toolsView());
     else if (view === 'method') { body.replaceChildren(h('div', { class: 'card' }, spinner('Cargando…'))); body.replaceChildren(await methodView()); }
