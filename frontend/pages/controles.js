@@ -1,6 +1,7 @@
 import { api } from '../services/api.js';
 import { h, badge, fmtTime, alertBox, spinner } from '../components/ui.js';
 import { table } from './dashboard.js';
+import { renderIndicadores, renderBrechaAlertas } from './controles_indicadores.js';
 
 // ---- Helper de descarga de Word oficial (.docx) ----
 async function downloadWordSoA(data) {
@@ -68,11 +69,12 @@ export async function controlesPage(root) {
     h('p', { class: 'sub', style: 'margin-bottom:12px;' },
       'Orquestador Normativo Institucional · ISO/IEC 27701:2025 & Ley N° 29733 (UNSA EPIS)'
     ),
-    alertBox('info', 'El Agente de Controles actúa como Orquestador Normativo y Juez Supremo: evalúa los riesgos institucionales (G2), las evidencias certificadas de Secretaría General y DUTIC (G4), los contratos con proveedores de Asesoría Legal (G5), los procedimientos ARCO de la Oficialía de Datos (G3) y los protocolos de incidentes del CSIRT-UNSA (G8) para emitir la Declaración de Aplicabilidad oficial.')
+    alertBox('info', 'El Agente de Controles mide el PIMS con 40 indicadores mensuales (2024-2026) por sede, calcula la brecha de las cláusulas 4 a 10 y del Anexo A, y prepara alertas diferenciadas a los responsables (solo borradores, sin envío). Con los riesgos (G2), las evidencias de Secretaría General y la OTI (G4), los contratos DPA (G5), los procedimientos ARCO del DPO (G3) y los incidentes del CSIRT-UNSA (G8) emite la Declaración de Aplicabilidad oficial.')
   );
 
   // Estado reactivo de la vista
-  let activeTab = 'inputs';
+  const TABS = ['indicadores', 'brecha', 'inputs', 'soa', 'rag', 'catalogo'];
+  let activeTab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'indicadores';
   let cachedSoa = null;
   let cachedCatalogo = null;
   let rolSeleccionado = 'responsable';
@@ -86,17 +88,25 @@ export async function controlesPage(root) {
 
   const renderTabs = () => {
     navTabs.replaceChildren(
-      h('button', { class: activeTab === 'inputs' ? 'on' : '', onclick: () => switchTab('inputs') }, '1. Entradas del Sistema (Inputs)'),
-      h('button', { class: activeTab === 'soa' ? 'on' : '', onclick: () => switchTab('soa') }, '2. Dashboard Ejecutivo & SoA Oficial (DOCX)'),
-      h('button', { class: activeTab === 'rag' ? 'on' : '', onclick: () => switchTab('rag') }, '3. Base Normativa & RAG (Chat FAISS)'),
-      h('button', { class: activeTab === 'catalogo' ? 'on' : '', onclick: () => switchTab('catalogo') }, '4. Catálogo Maestro (142 Controles)')
+      h('button', { class: activeTab === 'indicadores' ? 'on' : '', onclick: () => switchTab('indicadores') }, '1. Indicadores del PIMS'),
+      h('button', { class: activeTab === 'brecha' ? 'on' : '', onclick: () => switchTab('brecha') }, '2. Brecha y Alertas a Responsables'),
+      h('button', { class: activeTab === 'inputs' ? 'on' : '', onclick: () => switchTab('inputs') }, '3. Entradas del Sistema (Inputs)'),
+      h('button', { class: activeTab === 'soa' ? 'on' : '', onclick: () => switchTab('soa') }, '4. Dashboard Ejecutivo & SoA Oficial (DOCX)'),
+      h('button', { class: activeTab === 'rag' ? 'on' : '', onclick: () => switchTab('rag') }, '5. Base Normativa & RAG (Chat FAISS)'),
+      h('button', { class: activeTab === 'catalogo' ? 'on' : '', onclick: () => switchTab('catalogo') }, '6. Catálogo Maestro (142 Controles)')
     );
   };
 
   const switchTab = (tab) => {
     activeTab = tab;
+    history.replaceState(null, '', `${location.pathname}#${tab}`);
     renderTabs();
-    if (tab === 'inputs') renderTabInputs();
+    histBox.hidden = tab === 'indicadores' || tab === 'brecha';   // the SoA execution history belongs to tabs 3-6
+    if (tab === 'indicadores' || tab === 'brecha') {
+      const box = h('div');
+      contentArea.replaceChildren(box);
+      (tab === 'indicadores' ? renderIndicadores : renderBrechaAlertas)(box);
+    } else if (tab === 'inputs') renderTabInputs();
     else if (tab === 'soa') renderTabSoA();
     else if (tab === 'rag') renderTabRAG();
     else if (tab === 'catalogo') renderTabCatalogo();
@@ -434,7 +444,7 @@ export async function controlesPage(root) {
           const rawOut = runRes.result?.output ?? runRes.result;
           cachedSoa = rawOut?.datos ?? rawOut;
           switchTab('soa');
-          history();
+          loadHistory();
         } catch (err) {
           alert('Error al generar SoA: ' + err.message);
         } finally {
@@ -486,7 +496,7 @@ export async function controlesPage(root) {
                 const rawOut = res.result?.output ?? res.result;
                 cachedSoa = rawOut?.datos ?? rawOut;
                 renderTabSoA();
-                history();
+                loadHistory();
               } catch (err) {
                 alert('Error: ' + err.message);
                 e.target.disabled = false;
@@ -878,7 +888,7 @@ export async function controlesPage(root) {
   }
 
   // Historial de ejecuciones en PostgreSQL
-  async function history() {
+  async function loadHistory() {
     try {
       const rows = await api.executions(detail.id);
       histBox.replaceChildren(
@@ -894,9 +904,8 @@ export async function controlesPage(root) {
   }
 
   // Render inicial
-  renderTabs();
-  renderTabInputs();
-  history();
+  switchTab(activeTab);
+  loadHistory();
 
   root.append(navTabs, contentArea, histBox);
 }
