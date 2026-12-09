@@ -10,10 +10,10 @@
   "authorizedSources": [
     {
       "id": "ISO27701_2025_EXTRACT",
-      "filename": "ISO 27701-2025-1-20.pdf",
+      "filename": "ISO 27701-2025.pdf (OCR, fuera del repositorio)",
       "role": "normative",
-      "pagesReceived": 20,
-      "limitations": "No se recibió contenido de anexos"
+      "pagesReceived": 72,
+      "limitations": "Texto derivado por OCR; se citan controles concretos de los anexos A y B, sin reproducir los anexos completos"
     },
     {
       "id": "CISA_2024_EXTRACT",

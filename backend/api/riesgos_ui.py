@@ -7,6 +7,9 @@ agent. This router only forwards what the platform page needs around that chat, 
                                     answer it produced (Express checks the scope receipt + SHA-256 of the answer);
 - GET  artifacts/<uuid>/<format>    download of that generated file;
 - GET  riesgos/{resumen,recurrentes,costos,owners}   risk register 2024-2026 (Gestitel demo + schema riesgos_g2);
+- evaluaciones (documentary assessment): POST uploads documents (signed-in user) and the agent analyses them through
+  n8n; GET lists them / shows progress; DELETE (DPO). hallazgos: the risks found, the single source of the Dashboard
+  and the Matrix tabs; hallazgos/exportar/{xlsx,pdf}.
 - GET  riesgos/avisos, POST riesgos/avisos/preparar, POST riesgos/avisos/{id}/decidir   reminder DRAFTS for Risk
                                     Owners (DPO only). Nothing is e-mailed: approving a draft only records the decision.
 """
@@ -28,6 +31,7 @@ router = APIRouter(prefix="/api/g2", tags=["g2-riesgos-ui"])
 TIMEOUT = float(os.getenv("AGENT_TIMEOUT_SECONDS", "600"))
 _ARTIFACT = re.compile(r"[a-f0-9-]{36}/(?:pdf|docx|xlsx)")
 _FWD_RESPONSE = ("content-type", "content-disposition")
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 
 def _base() -> str:
@@ -35,8 +39,10 @@ def _base() -> str:
 
 
 async def _forward(method: str, path: str, body: bytes | None = None, bridge: bool = False,
-                   params: dict | None = None) -> Response:
-    headers = {"content-type": "application/json"} if body is not None else {}
+                   params: dict | None = None, content_type: str = "application/json",
+                   extra: dict | None = None) -> Response:
+    headers = {"content-type": content_type} if body is not None else {}
+    headers.update(extra or {})
     if bridge:  # actions that only the platform (which authenticated the person) may request
         headers["X-Bridge-Token"] = os.getenv("HUMAN_BRIDGE_TOKEN", "")
     try:
@@ -105,3 +111,66 @@ async def avisos_decidir(aviso_id: int, b: Decidir, who: dict = Depends(auth.req
     r = await _forward("POST", f"riesgos/avisos/{aviso_id}/decidir", body, bridge=True)
     _audit(who, "riesgos", "decision_aviso", str(aviso_id), f"{b.decision} (HTTP {r.status_code})")
     return r
+
+
+# ---- Documentary risk assessment (Dashboard and Matrix tabs) ----
+@router.post("/evaluaciones")
+async def evaluacion_iniciar(request: Request, who: dict = Depends(auth.current)):
+    ctype = request.headers.get("content-type", "")
+    if not ctype.startswith("multipart/form-data"):
+        raise HTTPException(415, "Envía los documentos como formulario multipart.")
+    body = await request.body()
+    if len(body) > 40_000_000:
+        raise HTTPException(413, "Los documentos superan 40 MB en total.")
+    # Who runs it is the signed-in person; Express accepts the header only together with the bridge token.
+    r = await _forward("POST", "riesgos/evaluaciones", body, bridge=True, content_type=ctype,
+                       extra={"X-G2-Usuario": f"{who['user']} ({who['role']})"})
+    _audit(who, "riesgos", "evaluacion_documental", "iniciar", f"HTTP {r.status_code}")
+    return r
+
+
+@router.get("/evaluaciones")
+async def evaluaciones():
+    return await _forward("GET", "riesgos/evaluaciones")
+
+
+@router.get("/evaluaciones/{evaluacion_id}")
+async def evaluacion(evaluacion_id: str):
+    if not _UUID.fullmatch(evaluacion_id):
+        raise HTTPException(404, "Evaluación no encontrada")
+    return await _forward("GET", f"riesgos/evaluaciones/{evaluacion_id}")
+
+
+@router.delete("/evaluaciones/{evaluacion_id}")
+async def evaluacion_eliminar(evaluacion_id: str, who: dict = Depends(auth.require("DPO"))):
+    if not _UUID.fullmatch(evaluacion_id):
+        raise HTTPException(404, "Evaluación no encontrada")
+    r = await _forward("DELETE", f"riesgos/evaluaciones/{evaluacion_id}", bridge=True)
+    _audit(who, "riesgos", "eliminar_evaluacion", evaluacion_id, f"HTTP {r.status_code}")
+    return r
+
+
+def _filtros(evaluacion: str | None, area: str | None, severidad: str | None, q: str | None) -> dict:
+    out = {}
+    if evaluacion and _UUID.fullmatch(evaluacion):
+        out["evaluacion"] = evaluacion
+    if area:
+        out["area"] = area[:60]
+    if severidad in ("C", "H", "M", "L"):
+        out["severidad"] = severidad
+    if q:
+        out["q"] = q[:120]
+    return out
+
+
+@router.get("/hallazgos")
+async def hallazgos(evaluacion: str | None = None):
+    return await _forward("GET", "riesgos/hallazgos", params=_filtros(evaluacion, None, None, None))
+
+
+@router.get("/hallazgos/exportar/{fmt}")
+async def hallazgos_exportar(fmt: str, evaluacion: str | None = None, area: str | None = None,
+                             severidad: str | None = None, q: str | None = None):
+    if fmt not in ("xlsx", "pdf"):
+        raise HTTPException(404, "Formato no disponible")
+    return await _forward("GET", f"riesgos/hallazgos/exportar/{fmt}", params=_filtros(evaluacion, area, severidad, q))

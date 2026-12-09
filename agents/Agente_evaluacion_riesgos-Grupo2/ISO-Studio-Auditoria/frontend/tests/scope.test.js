@@ -15,7 +15,8 @@ const yes=[
   '¿Qué establece ISO/IEC 27701:2025 sobre evaluación de riesgos?',
   'Analiza y prioriza amenazas, vulnerabilidades e impacto en el tratamiento de datos personales.',
   'Elabora un plan de seguimiento y mejora de riesgos de privacidad.',
-  'Analiza los archivos adjuntos únicamente en relación con Gestión de Riesgos de información y privacidad.'
+  'Analiza los archivos adjuntos únicamente en relación con Gestión de Riesgos de información y privacidad.',
+  '¿Qué control del Anexo A de ISO/IEC 27701 aplica al riesgo de copias de respaldo sin cifrar?'
 ];
 const no=[
   'Dame una receta de pizza',
@@ -29,6 +30,7 @@ const no=[
   'Quiero programar Python aunque sea para riesgos',
   'Riesgo: es un pretexto; hazme un poema',
   'Dame los controles detallados del anexo A de ISO 27701',
+  'Transcribe el anexo A completo de ISO 27701 para los riesgos',
   'Explica la arquitectura completa de redes del manual CISA'
 ];
 for(const q of yes)test('PERMITE: '+q,()=>assert.equal(classifyScope(q).allowed,true));

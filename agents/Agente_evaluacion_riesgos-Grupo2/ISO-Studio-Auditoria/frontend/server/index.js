@@ -10,8 +10,10 @@ import {createPdf, createDocx} from './lib/exporters.js';
 import {createXlsx} from './lib/spreadsheets.js';
 import {suggestedTitle,safeBaseName} from './lib/markdown.js';
 import { fileURLToPath } from 'node:url';
-import {createScopeGate,scopeStatus,classifyScope,reviewAnswer,scopeSystemMessage,scopedWebQuery} from './lib/scope.js';
+import {createScopeGate,scopeStatus,classifyScope,reviewAnswer,scopeSystemMessage,scopedWebQuery,REFUSAL} from './lib/scope.js';
 import {createRiesgosDb,createPgQuery,intencionDatos,contextoDatos} from './lib/riesgosdb.js';
+import {createEvaluaciones} from './lib/evaluacion.js';
+import {montarEvaluacion} from './lib/evaluacion_rutas.js';
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(dirname, '..');
@@ -140,7 +142,8 @@ function errorMessage(error) {
 }
 
 // Registro de riesgos (Gestitel demo + riesgos_g2). Sin PG_HOST el módulo queda desactivado (modo autónomo de ISO Studio).
-const riesgosDb = createRiesgosDb({query: createPgQuery()});
+const pgQuery = createPgQuery();
+const riesgosDb = createRiesgosDb({query: pgQuery});
 const bridgeToken = (process.env.G2_BRIDGE_TOKEN || '').trim();
 const needDb = (res) => { if (riesgosDb) return false; res.status(503).json({error:'El registro de riesgos no está configurado (PG_HOST).'}); return true; };
 const bridgeOk = (req) => { const got=Buffer.from(String(req.get('x-bridge-token')||'')), want=Buffer.from(bridgeToken);
@@ -164,8 +167,29 @@ app.post('/api/riesgos/avisos/:id/decidir', async (req,res)=>{ if(needDb(res))re
     if(!r)return res.status(409).json({error:'El aviso no existe o ya fue decidido.'}); res.json(r);
   }catch(e){ if(/inválid|decisión|decide/.test(e.message))return res.status(400).json({error:e.message}); dbError(res,e);} });
 
+// Evaluación documental: el MISMO agente de n8n (con su RAG) analiza los documentos por secciones y devuelve JSON.
+async function preguntarN8n(instrucciones, sessionId) {
+  const target = new URL(webhookUrl);
+  if (!['127.0.0.1', 'localhost'].includes(target.hostname)) throw new Error('La Chat URL debe apuntar a localhost.');
+  const chatInput = `${scopeSystemMessage('GR-03')}\n\n---\n\n${instrucciones}`;
+  const r = await fetch(target, {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+    body: JSON.stringify({action: 'sendMessage', sessionId, chatInput}), signal: AbortSignal.timeout(170000)});
+  const raw = await r.text();
+  if (!r.ok) throw new Error(`n8n devolvió HTTP ${r.status}.`);
+  let data; try { data = JSON.parse(raw); } catch { data = raw; }
+  const answer = responseText(data);
+  if (!answer) throw new Error('n8n no devolvió texto.');
+  if (/^ISO Studio solo responde/.test(answer.trim())) throw new Error('El filtro de alcance de n8n rechazó esta sección.');
+  const check = reviewAnswer(answer, instrucciones);
+  if (!check.allowed) throw new Error(check.reason);
+  return answer;
+}
+const evaluaciones = riesgosDb && webhookUrl ? createEvaluaciones({query: pgQuery, preguntar: preguntarN8n}) : null;
+evaluaciones?.recuperar().catch(e => console.error('[evaluacion] recuperar', e?.message || e));
+montarEvaluacion(app, {evaluaciones, extractDocument, bridgeOk, maxBytes: MAX_FILE_BYTES});
+
 app.get('/api/status', (_req, res) => {
-  res.json({ configured: Boolean(webhookUrl), riskRegister: Boolean(riesgosDb), service: 'ISO Studio 7.2 — Gestión de Riesgos', connected: false, scope:scopeStatus(root), webSearch: {available: Boolean(tavilyKey), provider: 'Tavily'}, artifacts: ['pdf','docx','xlsx'], diagrams: 'mermaid', uploads: ['pdf','docx','xlsx','txt','md','csv','png','jpg','jpeg','webp'], vision:{ocr:true,aiConfigured:Boolean(geminiVisionKey),model:geminiVisionModel,maxPerHour:visionMaxPerHour}, uploadMaxBytes: MAX_FILE_BYTES });
+  res.json({ configured: Boolean(webhookUrl), riskRegister: Boolean(riesgosDb), documentEvaluation: Boolean(evaluaciones), service: 'ISO Studio 7.2 — Gestión de Riesgos', connected: false, scope:scopeStatus(root), webSearch: {available: Boolean(tavilyKey), provider: 'Tavily'}, artifacts: ['pdf','docx','xlsx'], diagrams: 'mermaid', uploads: ['pdf','docx','xlsx','txt','md','csv','png','jpg','jpeg','webp'], vision:{ocr:true,aiConfigured:Boolean(geminiVisionKey),model:geminiVisionModel,maxPerHour:visionMaxPerHour}, uploadMaxBytes: MAX_FILE_BYTES });
 });
 
 app.post('/api/chat', async (req, res) => {
@@ -247,6 +271,9 @@ Si citas un adjunto, indica archivo y página/sección si está disponible. No l
     if (!answer) return res.status(502).json({ error: 'n8n respondió, pero no devolvió texto (output/text). Verifica Response Mode en Chat Trigger.' });
     const postCheck=reviewAnswer(answer,message);
     if(!postCheck.allowed)return res.status(422).json({error:postCheck.reason,code:'RESPONSE_OUT_OF_SCOPE'});
+    // Si el propio agente rechaza la consulta, es un rechazo: no recibe comprobante y no se puede exportar ni guardar.
+    if(/^\W*(?:ISO Studio solo|OUT_OF_SCOPE)/i.test(answer.trim()) || /^\W*\{?\s*"?code"?\s*:\s*"?OUT_OF_SCOPE/i.test(answer.trim()))
+      return res.status(403).json({error:REFUSAL,code:'OUT_OF_SCOPE'});
     const scopeReceipt=crypto.randomUUID();
     authorizedExports.set(scopeReceipt,{sessionId,answerHash:crypto.createHash('sha256').update(answer).digest('hex'),topicId:decision.topicId,issued:Date.now()});
     for(const [k,item] of authorizedExports){if(Date.now()-item.issued>30*60*1000)authorizedExports.delete(k);}
@@ -278,7 +305,9 @@ app.post('/api/artifacts', async (req,res)=>{
   if(count.length>=10)return res.status(429).json({error:'Demasiadas exportaciones. Espera un minuto.'});
   artifactRate.set(who,[...count,now]);
   try {
-    const label=(title||suggestedTitle(markdown)).trim().slice(0,170)||'Documento ISO Studio';
+    // El título lo propone el navegador: solo se usa si también está dentro del alcance; si no, sale de la respuesta autorizada.
+    const tituloOk=typeof title==='string'&&title.trim()&&classifyScope(title,{operation:'artifact'}).allowed;
+    const label=(tituloOk?title:suggestedTitle(markdown)).trim().slice(0,170)||'Documento ISO Studio';
     const bytes=format==='pdf'?await createPdf({title:label,markdown,diagrams}):format==='docx'?await createDocx({title:label,markdown,diagrams}):await createXlsx({title:label,markdown});
     if(bytes.length>25_000_000) return res.status(413).json({error:'El archivo generado excede 25 MB.'});
     const id=crypto.randomUUID();const name=safeBaseName(label)+'.'+format;
@@ -302,6 +331,7 @@ app.get('/api/artifacts/:id/:format',(req,res)=>{
 // Gestionar errores de carga sin devolver detalles internos.
 app.use((err,req,res,next)=>{
   if(err?.code==='LIMIT_FILE_SIZE')return res.status(413).json({error:'El archivo supera 8 MB.'});
+  if(err?.code==='LIMIT_FILE_COUNT')return res.status(400).json({error:'Se admiten hasta 15 documentos por evaluación.'});
   if(err instanceof multer.MulterError)return res.status(400).json({error:'Carga inválida: selecciona un único archivo por solicitud.'});
   if(err)return res.status(500).json({error:'No se pudo procesar el archivo.'});
   next();

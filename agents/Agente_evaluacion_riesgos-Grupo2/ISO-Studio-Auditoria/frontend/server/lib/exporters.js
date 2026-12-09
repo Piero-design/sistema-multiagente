@@ -24,8 +24,8 @@ export function createPdf({title,markdown,diagrams=[]}) {
   const W=doc.page.width-doc.page.margins.left-doc.page.margins.right;
   const x=doc.page.margins.left;
   function check(h){if(doc.y+h>doc.page.height-doc.page.margins.bottom) doc.addPage();}
-  function body(text,opts={}){doc.fillColor(INK).font('Helvetica').fontSize(10.4).text(pdfFont(text), x,doc.y,{width:W,lineGap:4,paragraphGap:9,...opts});doc.moveDown(.35);}
-  function heading(text,lvl){check(lvl<=2?55:36);doc.moveDown(lvl===1?.8:.55).fillColor(INK).font('Helvetica-Bold').fontSize(lvl===1?19:lvl===2?14:11.7).text(pdfFont(text),x,doc.y,{width:W});doc.moveDown(.5);}
+  function body(text,opts={}){doc.fillColor(`#${INK}`).font('Helvetica').fontSize(10.4).text(pdfFont(text), x,doc.y,{width:W,lineGap:4,paragraphGap:9,...opts});doc.moveDown(.35);}
+  function heading(text,lvl){check(lvl<=2?55:36);doc.moveDown(lvl===1?.8:.55).fillColor(`#${INK}`).font('Helvetica-Bold').fontSize(lvl===1?19:lvl===2?14:11.7).text(pdfFont(text),x,doc.y,{width:W});doc.moveDown(.5);}
   doc.save().rect(0,0,doc.page.width,12).fill(`#${PURPLE}`).restore();
   doc.fillColor(`#${PURPLE}`).font('Helvetica-Bold').fontSize(9).text('ISO STUDIO  /  DOCUMENTO GENERADO',x,doc.y,{characterSpacing:1.3});
   doc.moveDown(.8).fillColor(`#${INK}`).font('Helvetica-Bold').fontSize(24).text(pdfFont(title),x,doc.y,{width:W});

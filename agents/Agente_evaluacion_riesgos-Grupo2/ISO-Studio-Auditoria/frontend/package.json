@@ -16,7 +16,7 @@
     "test:vision": "node --test tests/vision.test.js",
     "test:excel": "node --test tests/excel.test.js",
     "test:scope": "node --test tests/scope.test.js",
-    "test:riesgos": "node --test tests/riesgosdb.test.js"
+    "test:riesgos": "node --test tests/riesgosdb.test.js tests/evaluacion.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -97,7 +97,49 @@ LEFT JOIN demo.core_annexacontrol ac ON ac.id = t.annex_a_control_id
 -- Si el riesgo pasó al periodo siguiente (carried_from_id), sus actividades abiertas quedan reemplazadas por el nuevo plan.
 LEFT JOIN LATERAL (SELECT n.id FROM demo.core_riskevaluation n WHERE n.carried_from_id = e.id AND NOT n.is_deleted LIMIT 1) sig ON true;
 
+-- Evaluación documental: riesgos que el AGENTE identifica al analizar documentos institucionales que sube una persona.
+-- Son resultados reales del agente (no datos sembrados). Pestañas «Dashboard de riesgos» y «Matriz de riesgos».
+CREATE TABLE IF NOT EXISTS riesgos_g2.evaluacion_doc (
+    id                  UUID PRIMARY KEY,
+    creado              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    terminado           TIMESTAMPTZ,
+    titulo              TEXT NOT NULL,
+    fecha_evaluacion    DATE NOT NULL,             -- fecha de corte que indica quien la ejecuta
+    creado_por          TEXT NOT NULL,
+    documentos          JSONB NOT NULL,            -- [{nombre, sha256, secciones}]
+    estado              TEXT NOT NULL DEFAULT 'en_curso' CHECK (estado IN ('en_curso', 'completada', 'con_errores', 'fallida')),
+    secciones_total     INTEGER NOT NULL DEFAULT 0,
+    secciones_hechas    INTEGER NOT NULL DEFAULT 0,
+    errores             JSONB NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS riesgos_g2.hallazgo_doc (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    evaluacion_id       UUID NOT NULL REFERENCES riesgos_g2.evaluacion_doc(id) ON DELETE CASCADE,
+    codigo              TEXT NOT NULL,             -- ID del documento (p. ej. RP-2026-01) o uno asignado por el agente
+    area                TEXT NOT NULL,
+    riesgo              TEXT NOT NULL,
+    descripcion         TEXT NOT NULL,
+    activo              TEXT NOT NULL,
+    causa               TEXT NOT NULL,
+    impacto             INTEGER NOT NULL CHECK (impacto BETWEEN 1 AND 4),
+    probabilidad        INTEGER NOT NULL CHECK (probabilidad BETWEEN 1 AND 4),
+    nivel               INTEGER GENERATED ALWAYS AS (impacto * probabilidad) STORED,
+    severidad           TEXT GENERATED ALWAYS AS (CASE WHEN impacto * probabilidad >= 12 THEN 'C' WHEN impacto * probabilidad >= 8 THEN 'H'
+                                                       WHEN impacto * probabilidad >= 4 THEN 'M' ELSE 'L' END) STORED,
+    clausula            TEXT NOT NULL,
+    control_codigo      TEXT,
+    control_nombre      TEXT,
+    justificacion       TEXT NOT NULL,
+    evidencias          JSONB NOT NULL,            -- [{documento, seccion, cita, verificada}]
+    evidencia_verificada BOOLEAN NOT NULL,         -- alguna cita aparece textualmente en el documento
+    tratamiento         TEXT NOT NULL,
+    valoracion_documento TEXT,                     -- valoración propia del documento, si la trae (otra escala)
+    UNIQUE (evaluacion_id, codigo)
+);
+CREATE INDEX IF NOT EXISTS hallazgo_doc_eval ON riesgos_g2.hallazgo_doc(evaluacion_id);
+
 GRANT USAGE ON SCHEMA riesgos_g2 TO agente_g2;
 GRANT SELECT ON ALL TABLES IN SCHEMA riesgos_g2 TO agente_g2;
 GRANT INSERT ON riesgos_g2.avisos TO agente_g2;
 GRANT UPDATE (estado, decidido_por, decidido_en, nota) ON riesgos_g2.avisos TO agente_g2;
+GRANT INSERT, UPDATE, DELETE ON riesgos_g2.evaluacion_doc, riesgos_g2.hallazgo_doc TO agente_g2;

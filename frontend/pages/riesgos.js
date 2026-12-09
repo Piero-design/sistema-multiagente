@@ -12,6 +12,7 @@ import { api, session, whoami } from '../services/api.js';
 import { loginForm } from './revision.js';
 import { AGENTS } from '../services/agents-config.js';
 import { table } from './dashboard.js';
+import { crearEstadoDoc, dashboardRiesgos, matrizRiesgos } from './riesgos_doc.js';
 
 const STORE = 'g2-iso-sessions-v1';
 const STARTERS = [
@@ -59,8 +60,16 @@ async function g2json(url, opts = {}) {
 
 // ---------------------------------------------------------------- conversations (this tab only, like ISO Studio)
 const newSession = () => ({ id: crypto.randomUUID(), title: 'Nueva conversación', created: Date.now(), messages: [] });
+// Una pregunta que el agente rechazó (fuera de alcance) o que falló no se guarda: no da nombre a la conversación ni
+// aparece al copiarla o exportarla. Limpia también lo guardado por versiones anteriores.
+const tituloDe = (q) => (q.length > 40 ? `${q.slice(0, 40)}…` : q);
+function limpiar(sesion) {
+  const messages = sesion.messages.filter((m, i, all) => m.role !== 'user' || all[i + 1]?.role === 'assistant');
+  const primera = messages.find((m) => m.role === 'user');
+  return { ...sesion, messages, title: primera ? tituloDe(primera.text) : 'Nueva conversación' };
+}
 function readStore() {
-  try { const d = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (Array.isArray(d) && d.length) return d; } catch { /* ignore */ }
+  try { const d = JSON.parse(sessionStorage.getItem(STORE) || 'null'); if (Array.isArray(d) && d.length) return d.map(limpiar); } catch { /* ignore */ }
   return [newSession()];
 }
 function saveStore(list) {
@@ -173,8 +182,9 @@ export async function riesgosPage(root) {
   let sessions = readStore();
   let activeId = sessions[0].id;
   let busy = false;
-  const views = [['chat', 'Asistente'], ['panel', 'Registro 2024-2026'], ['avisos', 'Avisos a Risk Owners'], ['tools', 'Herramientas'], ['method', 'Metodología y fuentes'], ['history', 'Historial']];
+  const views = [['chat', 'Asistente'], ['dash', 'Dashboard de riesgos'], ['matriz', 'Matriz de riesgos'], ['panel', 'Registro 2024-2026'], ['avisos', 'Avisos a Risk Owners'], ['tools', 'Herramientas'], ['method', 'Metodología y fuentes'], ['history', 'Historial']];
   let view = 'chat';
+  const docSt = crearEstadoDoc();
   const tabs = h('div', { class: 'tabs' });
   const body = h('div');
   const current = () => sessions.find((s) => s.id === activeId) || sessions[0];
@@ -244,8 +254,8 @@ export async function riesgosPage(root) {
     if (message.length > 8000) { status.replaceChildren(alertBox('warn', 'Escribe una consulta de hasta 8000 caracteres.')); return; }
     busy = true; sendBtn.disabled = true; input.value = '';
     const s = current();
-    if (!s.messages.length) s.title = message.length > 40 ? `${message.slice(0, 40)}…` : message;
-    s.messages.push({ id: crypto.randomUUID(), role: 'user', text: message });
+    const pregunta = { id: crypto.randomUUID(), role: 'user', text: message };
+    s.messages.push(pregunta);
     persist(); await drawMessages();
     const t0 = Date.now();
     status.replaceChildren(h('div', { class: 'card' }, spinner('ISO Studio está analizando tu consulta…')));
@@ -256,6 +266,7 @@ export async function riesgosPage(root) {
       const o = (e.result || {}).output || {};
       if (!o.answer) throw new Error('El agente respondió, pero sin texto.');
       const reply = { id: crypto.randomUUID(), role: 'assistant', text: o.answer, scopeReceipt: o.scopeReceipt, topic: o.scopeTopic, at: new Date().toISOString(), attachments: [] };
+      if (!s.messages.some((m) => m.role === 'assistant')) s.title = tituloDe(message);
       s.messages.push(reply); persist();
       status.replaceChildren();
       for (const fmt of requestedFormats(message)) {      // "crea un PDF / genera un Word": export automatically
@@ -264,7 +275,10 @@ export async function riesgosPage(root) {
       }
       if (current().id === s.id) await drawMessages();
     } catch (err) {
-      status.replaceChildren(alertBox('bad', err.message));
+      // La pregunta sin respuesta se retira de la conversación (no titula ni se exporta).
+      s.messages = s.messages.filter((m) => m !== pregunta); persist();
+      if (current().id === s.id) await drawMessages();
+      status.replaceChildren(alertBox('bad', `${err.message} La pregunta no se guardó en la conversación.`));
     }
     busy = false; sendBtn.disabled = false; input.focus(); history();
   }
@@ -431,6 +445,8 @@ export async function riesgosPage(root) {
   async function draw() {
     tabs.replaceChildren(...views.map(([id, label]) => h('button', { class: id === view ? 'on' : '', onclick: () => { view = id; draw(); } }, label)));
     if (view === 'chat') { body.replaceChildren(chatView); await drawMessages(); }
+    else if (view === 'dash') { body.replaceChildren(await dashboardRiesgos(docSt, () => { view = 'matriz'; draw(); })); }
+    else if (view === 'matriz') { body.replaceChildren(await matrizRiesgos(docSt)); }
     else if (view === 'panel') { body.replaceChildren(h('div', { class: 'card' }, spinner('Cargando registro…'))); body.replaceChildren(await panelView()); }
     else if (view === 'avisos') { body.replaceChildren(avisosBox); await avisosView(); }
     else if (view === 'tools') body.replaceChildren(toolsView());
