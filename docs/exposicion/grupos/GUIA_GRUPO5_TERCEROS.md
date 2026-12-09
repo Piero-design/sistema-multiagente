@@ -18,11 +18,11 @@ Datos: `database/seeds/g5_0*.sql`, generados por `database/seeds/g5/generar_seed
 26 terceros, 32 contratos, 29 evaluaciones con 26 controles cada una, aprobaciones DPO → Legal).
 
 **Demo 1 (consulta compleja).** Pestaña «Gestión documental» → «Comparar versiones» `LIN.PS4-001` 2.00 → 3.10: 9 secciones
-cambiadas, palabra por palabra, con la resolución de cada versión. También «Vigencias» filtrando *Camaná* (PT.PM1-002 y C-2025-015 vencidos). Cifras: `docs/entregables/grupo5/preguntas_demo.md`.
+cambiadas, palabra por palabra, con la resolución de cada versión. También «Vigencias» filtrando *Camaná* (PT.PM1-002, C-2025-015 y una enmienda de ese contrato vencidos). Cifras: `docs/entregables/grupo5/preguntas_demo.md`.
 
 **Demo 2 (acción operativa, tool calling).** «Preguntar»: *«¿A quién hay que citar mañana?»* → el agente elige la
-herramienta `citaciones` → 5 citaciones presenciales 08:00 (no hicieron nada), 5 recordatorios 10:00 (a medias),
-2 avisos 15:00 (por vencer), 7 reconocimientos 17:00. «Generar oficios» escribe un `.md` por responsable; **no envía
+herramienta `citaciones` → 10 citaciones presenciales desde las 08:00 (no hicieron nada), 4 recordatorios virtuales desde
+las 11:20 (a medias), 0 avisos (por vencer) y 5 reconocimientos desde las 17:00. «Generar oficios» escribe un `.md` por responsable; **no envía
 correos** (el DPO firma). En `LLM_MODE=mock` el gateway no devuelve tool calls: elige un enrutador por palabras clave
 y la respuesta lo declara (`motor`) y queda marcada como simulada. Con `LLM_MODE=cloud` elige el modelo.
 

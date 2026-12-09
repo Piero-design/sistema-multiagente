@@ -337,8 +337,14 @@ async function api(metodo, ruta, cuerpo) {
   }
   let j = {};
   try { j = await r.json(); } catch (_) { j = {}; }
+  if (r.status === 401) {
+    // G5_WEBHOOK_TOKEN: approving, deleting and changing configuration need the platform's secret header.
+    const err = new Error('Acción protegida: en la plataforma estas decisiones se toman en /revision, con usuario y contraseña. '
+      + 'Esta página solo las permite en modo local (sin G5_WEBHOOK_TOKEN).');
+    err.codigo = 401; err.datos = j; throw err;
+  }
   if (!r.ok || j.ok === false) {
-    const msg = j.error || (j.errores && j.errores.join('; ')) || `n8n respondió ${r.status}`;
+    const msg = j.error ||(j.errores && j.errores.join('; ')) || `n8n respondió ${r.status}`;
     const err = new Error(msg); err.codigo = r.status; err.datos = j; throw err;
   }
   return j;

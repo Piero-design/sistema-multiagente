@@ -492,6 +492,7 @@ async function tabCartera(box) {
           prov.map((p) => [h('span', {}, p.tercero, h('br'), h('span', { class: 'small mute' }, `${p.contrato} · ${p.id_registro}`)), p.puntaje ?? '—',
             tag(BANDA, p.banda), p.dictamen, tag(APROB, p.aprobacion), p.incumplimientos, p.criticos_sin_cumplir, p.fin_vigencia || '—']))
           : h('p', { class: 'mute' }, 'Aún no hay contratos evaluados.')),
+      ...cicloDeVida(out, box),
       card(h('h3', {}, 'Controles más incumplidos en la cartera'),
         (out.controles_mas_incumplidos || []).length ? table(['Control', 'No cumple', 'Parcial o sin evidencia', 'Cumple', '% cumplimiento'],
           out.controles_mas_incumplidos.map((c) => [c.control_code, c.no_cumple, c.parcial_o_sin_evidencia, c.cumple, c.pct_cumplimiento ?? '—']))
@@ -505,6 +506,65 @@ async function tabCartera(box) {
           out.terceros_sin_auditoria.map((t) => [t.codigo, t.tercero, t.rol, t.riesgo_pii]))
           : h('p', { class: 'mute' }, 'Todos los terceros activos tienen al menos una auditoría.')));
   } catch (err) { fail(box, err); }
+}
+
+// ---- Ciclo de vida del proveedor (extensión §10 de la base del G5): lo que pasa DESPUÉS de auditar el contrato ----
+const NIV = { B: ['ok', 'Bajo'], M: ['warn', 'Medio'], A: ['bad', 'Alto'], C: ['bad', 'Crítico'] };
+const niv = (x) => h('span', { class: `tag-${(NIV[x] || ['mute'])[0]}` }, (NIV[x] || [x, x || '—'])[1]);
+const SITE = { vencido: ['bad', 'Vencida'], por_vencer: ['warn', 'Por vencer'], al_dia: ['ok', 'Al día'], cumplida: ['ok', 'Cumplida'] };
+const sitE = (s) => h('span', { class: `tag-${(SITE[s] || ['mute'])[0]}` }, (SITE[s] || [s, s])[1]);
+const fmtVal = (i) => i.valor == null ? '—' : `${i.valor}${i.unidad === '%' ? ' %' : i.unidad === 'días' ? ' días' : ''}`;
+
+function cicloDeVida(out, box) {
+  const ind = out.indicadores || [], rp = out.riesgos_propuestos || [], enm = out.enmiendas || {}, ab = enm.abiertas || [];
+  const re = out.reevaluaciones || [], sub = out.subencargados || [], tr = out.transferencias || [], tend = out.tendencia || [];
+  const er = enm.resumen || {};
+  const avanzar = async (e, estado) => {
+    const usuario = prompt(`¿Quién registra que la enmienda ${e.control} de ${e.tercero} queda «${estado.replace('_', ' ')}»?`,
+      (session.user && (session.user.user || session.user.name)) || '');
+    if (!usuario) return;
+    try { await run('remediacion', { id: e.id, estado, usuario }); tabCartera(box); } catch (err) { alert(err.message || err); }
+  };
+  return [
+    card(h('h3', {}, 'Indicadores con meta (ISO/IEC 27701:2025 §9.1)'),
+      h('p', { class: 'small mute' }, 'El valor lo calcula la base en cada consulta; la meta la fija el DPO (tabla g5_meta_indicador).'),
+      ind.length ? table(['Indicador', 'Valor', 'Meta', '¿Cumple?', 'Referencia'],
+        ind.map((i) => [i.indicador, fmtVal(i), `${i.sentido} ${fmtVal({ valor: i.meta, unidad: i.unidad })}`,
+          i.cumple == null ? '—' : h('span', { class: i.cumple ? 'tag-ok' : 'tag-bad' }, i.cumple ? 'Sí' : 'No'), i.referencia])) : null,
+      tend.length ? h('div', {}, h('h4', {}, 'Tendencia por trimestre'),
+        table(['Trimestre', 'Evaluaciones', 'Puntaje promedio', '% en riesgo bajo'], tend.map((t) => [t.trimestre, t.evaluaciones, t.puntaje_promedio ?? '—', `${t.pct_riesgo_bajo ?? 0} %`]))) : null),
+    card(h('h3', {}, `Riesgos propuestos al registro de riesgos (${rp.length})`),
+      h('p', { class: 'small mute' }, 'Dictamen «No recomendable» o banda «Riesgo alto» → propuesta con reglas fijas (§6.1.2). La lleva a G2 el flujo «G5 → G2» de la página Flujos; la acepta o descarta una persona.'),
+      rp.length ? table(['Proveedor', 'Escenario', 'P × I', 'Nivel', 'Estado'],
+        rp.map((x) => [h('span', {}, x.tercero, h('br'), h('span', { class: 'small mute' }, `${x.contrato} · ${x.id_registro}`)),
+          h('span', { class: 'small', title: x.amenaza }, x.amenaza.length > 170 ? x.amenaza.slice(0, 170) + '…' : x.amenaza), `${(NIV[x.probabilidad] || [, x.probabilidad])[1]} × ${(NIV[x.impacto] || [, x.impacto])[1]}`,
+          niv(x.nivel), x.estado === 'enviado_g2' ? h('span', { class: 'tag-ok' }, 'Evaluado por G2') : h('span', { class: 'tag-warn' }, 'Sin enviar')]))
+        : h('p', { class: 'mute' }, 'Ningún proveedor con dictamen desfavorable.')),
+    card(h('h3', {}, `Enmiendas del plan de remediación · vencidas ${er.vencidas ?? 0} · por vencer ${er.por_vencer ?? 0} · en curso ${er.en_curso ?? 0} · cumplidas ${er.cumplidas ?? 0}`),
+      h('p', { class: 'small mute' }, 'Cada enmienda exigida al proveedor tiene plazo (Alta 30, Media 60, Baja 90 días desde la evaluación). Las vencidas entran a las Citaciones de Gestión documental. Una evaluación nueva sustituye las enmiendas abiertas de la anterior.'),
+      ab.length ? table(['Proveedor', 'Control', 'Enmienda', 'Prioridad', 'Compromiso', 'Situación', 'Responsable', ''],
+        ab.map((e) => [h('span', {}, e.tercero, h('br'), h('span', { class: 'small mute' }, e.contrato)), e.control, h('span', { class: 'small' }, e.accion),
+          e.prioridad, e.fecha_compromiso, h('span', {}, sitE(e.situacion), e.estado === 'en_curso' ? h('span', { class: 'small mute' }, ' · en curso') : null),
+          e.responsable || '—',
+          h('span', { class: 'row' }, e.estado === 'pendiente' ? h('button', { class: 'ghost', onclick: () => avanzar(e, 'en_curso') }, 'En curso') : null,
+            h('button', { class: 'ghost', onclick: () => avanzar(e, 'cumplida') }, 'Cumplida'))]))
+        : h('p', { class: 'mute' }, 'No hay enmiendas abiertas.')),
+    card(h('h3', {}, `Reevaluaciones vencidas o por vencer (${re.length})`),
+      h('p', { class: 'small mute' }, 'La evaluación aprobada por el DPO y Legal pasa a la lista maestra (DIR.PS1-001-EV-<contrato>). Se reevalúa a los 36 meses, o a los 12 si el riesgo PII es Alto (00_definiciones.md §4).'),
+      re.length ? table(['Proveedor', 'Última evaluación', 'Periodo', 'Reevaluar antes de', 'Situación', 'En trámite'],
+        re.map((x) => [h('span', {}, x.tercero, h('br'), h('span', { class: 'small mute' }, x.documento)), x.ultima_evaluacion, `${x.periodo_meses} meses`,
+          x.reevaluar_antes_de, sitTag(x.situacion), x.en_tramite ? 'Sí' : 'No']))
+        : h('p', { class: 'mute' }, 'Todas las reevaluaciones están al día.')),
+    card(h('h3', {}, `Subencargados (${sub.length}) y transferencias internacionales (${tr.length})`),
+      h('p', { class: 'small mute' }, 'A.2.5.7–A.2.5.9: un subencargado que aparece en una reevaluación es un cambio; si el contrato no garantiza el aviso previo, la alerta es Alta. A.2.5.3: países destino.'),
+      sub.length ? table(['Proveedor', 'Subencargado', 'País', 'Servicio', 'Garantías', 'Alerta'],
+        sub.map((s) => [h('span', {}, s.tercero, h('br'), h('span', { class: 'small mute' }, s.contrato)), s.subencargado, s.pais || '—', s.servicio || '—',
+          s.garantias_transferencia == null ? '—' : s.garantias_transferencia ? 'Sí' : 'No',
+          s.alerta ? h('span', { class: s.alerta === 'Alta' ? 'tag-bad' : 'tag-warn' }, s.alerta + (s.nuevo_en_reevaluacion ? ' · nuevo' : '')) : '—'])) : null,
+      tr.length ? h('div', {}, h('h4', {}, 'Transferencias internacionales'),
+        table(['Proveedor', 'Contrato', 'Países del contrato', 'Países de subencargados', 'A.2.5.3'],
+          tr.map((t) => [t.tercero, t.contrato, (t.paises_contrato || []).join(', ') || '—', (t.paises_subencargados || []).join(', ') || '—', t.control_a253 || '—']))) : null),
+  ];
 }
 
 // ---- Gestión documental (ISO/IEC 27701:2025 §7.5): vigencias por sede, versiones, citaciones y cobertura ----

@@ -108,6 +108,8 @@ services:
       llm-gateway: {condition: service_healthy}
     environment:
       G4_BRIDGE_TOKEN: ${G4_BRIDGE_TOKEN:-}
+      # G5: shared secret for the agent's state-changing webhooks (approvals, deletions, amendments). Same value in agent-g5.
+      G5_WEBHOOK_TOKEN: ${G5_WEBHOOK_TOKEN:-g5_webhook_dev_token}
       DB_HOST: postgres
       DB_NAME: ${POSTGRES_DB:-gestitel}
       DB_USER: orchestrator_rw
@@ -353,6 +355,9 @@ services:
       additional_contexts: {wrap: ./docker/agents}
     restart: unless-stopped
     environment:
+      # Required header X-PIMS-Token on pims/aprobar, perfil/validar, eliminar, config and remediacion (only its SHA-256
+      # is written into the flows). Without it, the n8n page cannot approve: decisions are taken in /revision with login.
+      G5_WEBHOOK_TOKEN: ${G5_WEBHOOK_TOKEN:-g5_webhook_dev_token}
       GATEWAY_V1_URL: http://llm-gateway:8080/g5/v1
       LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       N8N_USER_FOLDER: /n8n-home

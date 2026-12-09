@@ -21,6 +21,8 @@ Subes un contrato (PDF, Word, Markdown o texto) y el sistema entrega un expedien
 - **Registro JSON** para el Registro de DPAs.
 - **Doble aprobación humana:** el DPO decide primero y Legal después. El sistema recomienda; deciden personas.
 - **Chat sobre los resultados:** preguntas al modelo sobre un expediente ("¿por qué A.3.10 no cumple?", "redacta la cláusula que falta") o sobre toda la organización ("¿qué contratos vencen?"). Responde con el expediente como contexto, cita la fuente y no cambia nada.
+- **Seguimiento del proveedor (v2.1, con la base Gestitel):** después de auditar, el sistema propone el riesgo al registro de riesgos (G2), lleva el plan de remediación con plazos, registra subencargados y transferencias y avisa si aparece uno nuevo, pasa el expediente aprobado a la lista maestra y programa su reevaluación (36 meses, o 12 con datos de riesgo alto). La cartera compara 8 indicadores contra sus metas.
+- **Minimización:** antes de enviar el contrato a un modelo en la nube se seudonimizan los datos personales (nombres de firmantes, DNI, correos, teléfonos).
 
 ## Principios de diseño
 
@@ -110,7 +112,10 @@ Los resultados de la UNSA son evaluaciones de referencia propuestas, pendientes 
 | `pims-dpa-auditor_pruebas/ejecutar_pruebas.py`: regresión, jurisdicciones, perfil, validador | 28/28 |
 | `n8n/pruebas/equivalencia_py_js.py`: cálculo JavaScript = Python | 5 012 casos idénticos |
 | `n8n/pruebas/equivalencia_perfil.py`: validador de perfiles JavaScript = Python | 1 503 casos idénticos |
-| `n8n/pruebas/probar_flujos.py`: los 13 flujos de extremo a extremo | 30/30 |
+| `n8n/pruebas/probar_flujos.py`: los flujos de extremo a extremo (con `G5_WEBHOOK_TOKEN`: incluye el 401 sin cabecera) | 30/30 |
+| `bd/pruebas/02_reglas.sql` y `bd/pruebas/03_ciclo_vida.sql`: reglas del motor y ciclo de vida del proveedor | 10/10 y 15/15 |
+| `tests/unit/test_g5_documental.py` y `test_g5_ciclo_vida.py` (raíz del repo) | en verde |
+| `pims-dpa-auditor_pruebas/sensibilidad_puntaje.py`: qué cambia si se eligen otros valores en la fórmula | ver `criterios_semaforo.md` §9 |
 | `web/pruebas/probar_pagina.py`: la página en un Chromium real | 10/10 |
 
 La primera se ejecuta solo con Python, sin n8n ni modelo.
@@ -150,7 +155,7 @@ La primera se ejecuta solo con Python, sin n8n ni modelo.
 - Los identificadores y títulos de los controles están verificados contra el texto oficial de ISO/IEC 27701:2025; la evaluación se hace solo contra la edición 2025. El texto de la norma tiene licencia: no lo subas al repositorio.
 - La calidad de la calificación depende del modelo; el cálculo no.
 - Solo la jurisdicción de Perú está en uso; la plantilla permite agregar otras con revisión legal.
-- Herramienta local de demostración: sin usuarios ni contraseñas, y la aprobación registra quién decidió, no es una firma electrónica.
+- Instalada sola (sin la plataforma), es una herramienta local sin usuarios ni contraseñas. En la plataforma, las acciones que cambian estado exigen el token `G5_WEBHOOK_TOKEN` y las decisiones se toman en `/revision` con login. La aprobación registra quién decidió, no es una firma electrónica.
 - **No es asesoría legal** ni reemplaza la decisión del DPO y de Legal.
 
 ## Antes de subir a GitHub

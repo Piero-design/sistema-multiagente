@@ -52,14 +52,19 @@ SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO agente7, agente7_lectu
 GRANT INSERT, UPDATE ON core_thirdparty, core_dpacontract, core_dpacontract_assets,
                         core_dpaassessment, core_dpacontrolresult TO agente7;
 GRANT INSERT ON core_dpaapproval TO agente7;               -- solo inserción: historial inmutable
+-- Ciclo de vida del proveedor (§10): lo deriva la propia auditoría y el seguimiento de enmiendas.
+GRANT INSERT, UPDATE ON g5_riesgo_propuesto, g5_remediacion, g5_subencargado TO agente7;
 SELECT format('GRANT USAGE ON ALL SEQUENCES IN SCHEMA %I TO agente7', :'schema') \gexec
 
 -- Las funciones se ejecutan con los permisos de quien llama (SECURITY INVOKER):
 -- agente7_lectura puede invocarlas, pero sus INSERT fallan por falta de privilegios.
 REVOKE ALL ON FUNCTION agente7_guardar_auditoria(jsonb, text, integer),
-                       agente7_registrar_decision(text, text, text, text, text, text, timestamptz) FROM PUBLIC;
+                       agente7_registrar_decision(text, text, text, text, text, text, timestamptz),
+                       g5_derivar_ciclo(bigint), agente7_actualizar_remediacion(bigint, text, text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION agente7_guardar_auditoria(jsonb, text, integer),
-                          agente7_registrar_decision(text, text, text, text, text, text, timestamptz) TO agente7;
+                          agente7_registrar_decision(text, text, text, text, text, text, timestamptz),
+                          g5_derivar_ciclo(bigint), agente7_actualizar_remediacion(bigint, text, text, text) TO agente7;
+-- g5_registrar_expediente (SECURITY DEFINER) no se concede: solo lo invoca el disparador de la aprobación de Legal.
 
 COMMIT;
 
