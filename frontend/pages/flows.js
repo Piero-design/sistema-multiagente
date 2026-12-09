@@ -177,7 +177,7 @@ function timeline(f) {
 }
 
 export async function flowsPanel(root) {
-  root.append(h('h2', { style: 'margin-top:24px' }, 'Flujos entre agentes'),
+  root.append(h('div', { class: 'sec-head', style: 'margin-top:34px' }, h('span', { class: 'sec-bar' }), h('h2', {}, 'Flujos entre agentes')),
     h('p', { class: 'small mute' }, 'Cada paso es una ejecución real de un agente a través del orquestador y queda registrado en Actividad.'));
   const grid = h('div', { class: 'grid g2' });
   const cards = new Map();
