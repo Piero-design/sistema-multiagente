@@ -97,7 +97,86 @@ LEFT JOIN demo.core_annexacontrol ac ON ac.id = t.annex_a_control_id
 -- Si el riesgo pasó al periodo siguiente (carried_from_id), sus actividades abiertas quedan reemplazadas por el nuevo plan.
 LEFT JOIN LATERAL (SELECT n.id FROM demo.core_riskevaluation n WHERE n.carried_from_id = e.id AND NOT n.is_deleted LIMIT 1) sig ON true;
 
+-- Evaluación documental: riesgos que el AGENTE identifica al analizar documentos institucionales que sube una persona.
+-- Son resultados reales del agente (no datos sembrados). Pestañas «Dashboard de riesgos» y «Matriz de riesgos».
+CREATE TABLE IF NOT EXISTS riesgos_g2.evaluacion_doc (
+    id                  UUID PRIMARY KEY,
+    creado              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    terminado           TIMESTAMPTZ,
+    titulo              TEXT NOT NULL,
+    fecha_evaluacion    DATE NOT NULL,             -- fecha de corte que indica quien la ejecuta
+    creado_por          TEXT NOT NULL,
+    documentos          JSONB NOT NULL,            -- [{nombre, sha256, secciones}]
+    estado              TEXT NOT NULL DEFAULT 'en_curso' CHECK (estado IN ('en_curso', 'completada', 'con_errores', 'fallida')),
+    secciones_total     INTEGER NOT NULL DEFAULT 0,
+    secciones_hechas    INTEGER NOT NULL DEFAULT 0,
+    errores             JSONB NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS riesgos_g2.hallazgo_doc (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    evaluacion_id       UUID NOT NULL REFERENCES riesgos_g2.evaluacion_doc(id) ON DELETE CASCADE,
+    codigo              TEXT NOT NULL,             -- ID del documento (p. ej. RP-2026-01) o uno asignado por el agente
+    area                TEXT NOT NULL,
+    riesgo              TEXT NOT NULL,
+    descripcion         TEXT NOT NULL,
+    activo              TEXT NOT NULL,
+    causa               TEXT NOT NULL,
+    impacto             INTEGER NOT NULL CHECK (impacto BETWEEN 1 AND 4),
+    probabilidad        INTEGER NOT NULL CHECK (probabilidad BETWEEN 1 AND 4),
+    nivel               INTEGER GENERATED ALWAYS AS (impacto * probabilidad) STORED,
+    severidad           TEXT GENERATED ALWAYS AS (CASE WHEN impacto * probabilidad >= 12 THEN 'C' WHEN impacto * probabilidad >= 8 THEN 'H'
+                                                       WHEN impacto * probabilidad >= 4 THEN 'M' ELSE 'L' END) STORED,
+    clausula            TEXT NOT NULL,
+    control_codigo      TEXT,
+    control_nombre      TEXT,
+    justificacion       TEXT NOT NULL,
+    evidencias          JSONB NOT NULL,            -- [{documento, seccion, cita, verificada}]
+    evidencia_verificada BOOLEAN NOT NULL,         -- alguna cita aparece textualmente en el documento
+    tratamiento         TEXT NOT NULL,
+    valoracion_documento TEXT,                     -- valoración propia del documento, si la trae (otra escala)
+    UNIQUE (evaluacion_id, codigo)
+);
+CREATE INDEX IF NOT EXISTS hallazgo_doc_eval ON riesgos_g2.hallazgo_doc(evaluacion_id);
+
+-- Inventario de activos y datos personales: ficha de privacidad de cada activo (pestaña «Inventario»). Los activos de G6
+-- (demo.core_asset) se leen sin modificarlos; aquí G2 guarda lo que el inventario de G6 aún no registra (titulares,
+-- base legal, conservación, terceros, transferencias). origen = 'G2' marca activos complementarios que G2 propone y
+-- que aún no existen en el inventario de G6 (llevan su propio nombre, área y sede). Datos sintéticos.
+CREATE TABLE IF NOT EXISTS riesgos_g2.activo_privacidad (
+    activo_codigo       TEXT PRIMARY KEY,          -- mismo código que el inventario de G6 (G6-A-MED-CEN) o G2-A-...
+    origen              TEXT NOT NULL CHECK (origen IN ('G6', 'G2')),
+    nombre              TEXT,                      -- solo origen G2 (en G6 se lee de core_asset)
+    area                TEXT,
+    sede                TEXT,
+    finalidad           TEXT,                      -- si es NULL se usa core_asset.purpose
+    datos               TEXT[] NOT NULL,           -- datos personales tratados
+    datos_sensibles     TEXT[] NOT NULL DEFAULT '{}',  -- subconjunto sensible (Ley 29733, art. 2)
+    titulares           TEXT[] NOT NULL,
+    base_legal          TEXT NOT NULL,             -- categoría corta (filtro)
+    base_legal_detalle  TEXT NOT NULL,
+    plazo_conservacion  TEXT NOT NULL,
+    terceros            TEXT[] NOT NULL DEFAULT '{}',
+    transferencia_internacional BOOLEAN NOT NULL DEFAULT false,
+    pais_destino        TEXT,
+    actualizado         DATE NOT NULL,
+    CHECK (origen = 'G6' OR (nombre IS NOT NULL AND area IS NOT NULL AND sede IS NOT NULL)),
+    CHECK (NOT transferencia_internacional OR pais_destino IS NOT NULL)
+);
+
+-- Envío real de avisos (decisión humana del DPO): destinatario editable, fecha e identificador del envío o el error.
+-- «enviado» = el DPO lo envió; «rechazado» = descartado (no se envía). «aprobado» queda para avisos anteriores.
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS para TEXT;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS enviado_en TIMESTAMPTZ;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS envio_id TEXT;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS envio_error TEXT;
+-- Texto que el DPO envió de verdad (puede editarlo); asunto y cuerpo conservan el borrador original del agente.
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS asunto_enviado TEXT;
+ALTER TABLE riesgos_g2.avisos ADD COLUMN IF NOT EXISTS cuerpo_enviado TEXT;
+ALTER TABLE riesgos_g2.avisos DROP CONSTRAINT IF EXISTS avisos_estado_check;
+ALTER TABLE riesgos_g2.avisos ADD CONSTRAINT avisos_estado_check CHECK (estado IN ('pendiente', 'aprobado', 'rechazado', 'enviado'));
+
 GRANT USAGE ON SCHEMA riesgos_g2 TO agente_g2;
 GRANT SELECT ON ALL TABLES IN SCHEMA riesgos_g2 TO agente_g2;
 GRANT INSERT ON riesgos_g2.avisos TO agente_g2;
-GRANT UPDATE (estado, decidido_por, decidido_en, nota) ON riesgos_g2.avisos TO agente_g2;
+GRANT UPDATE (estado, decidido_por, decidido_en, nota, para, enviado_en, envio_id, envio_error, asunto_enviado, cuerpo_enviado) ON riesgos_g2.avisos TO agente_g2;
+GRANT INSERT, UPDATE, DELETE ON riesgos_g2.evaluacion_doc, riesgos_g2.hallazgo_doc TO agente_g2;

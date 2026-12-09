@@ -61,13 +61,13 @@ export async function extractDocument({buffer,originalname},options={}) {
     if(text.trim()) sections.push(...groupLines(text,'sección',3000));
     note=result.messages?.some(m=>m.type==='warning')?'Se omitieron elementos no textuales del Word.':'';
   } else if(ext==='.xlsx'){
-    const wb=new ExcelJS.Workbook();await wb.xlsx.load(buffer);
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(await xlsxRelativo(buffer));
     let total=0;
     for(const sheet of wb.worksheets.slice(0,10)){
       const rows=[];
       sheet.eachRow({includeEmpty:false}, (row,index)=> {
         if(rows.length>=220 || total>=MAX_TEXT_CHARS) return;
-        const values=row.values.slice(1).map(v=> typeof v==='object'&&v!==null ? (v.text??v.result??v.formula??JSON.stringify(v)) : String(v??''));
+        const values=row.values.slice(1).map(v=> typeof v==='object'&&v!==null ? (v.richText?v.richText.map(t=>t.text).join(''):v.text??v.result??v.formula??JSON.stringify(v)) : String(v??''));
         const str=`Fila ${index}: ${values.join(' | ')}`;
         rows.push(truncate(str,900));total+=str.length;
       });
@@ -80,6 +80,30 @@ export async function extractDocument({buffer,originalname},options={}) {
   }
   if(!sections.length) throw new Error('No se encontró texto utilizable en el archivo.');
   return {name, type:ext.slice(1), size:buffer.length, sections, characters:sections.reduce((n,s)=>n+s.text.length,0),note};
+}
+
+// Libros generados con .NET/OpenXML SDK son válidos para Excel pero ExcelJS no los lee: apuntan a sus partes con rutas
+// absolutas ("/xl/workbook.xml") y ponen prefijo al espacio de nombres principal (<x:workbook>). Se reescriben ambas
+// cosas sin tocar los datos. jszip ya viene con exceljs y mammoth; solo se reempaqueta si hace falta.
+const SSML='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+async function xlsxRelativo(buffer){
+  const {default:JSZip}=await import('jszip');
+  const zip=await JSZip.loadAsync(buffer);
+  let cambio=false;
+  for(const nombre of Object.keys(zip.files).filter(n=>/\.(rels|xml)$/.test(n)&&!zip.files[n].dir)){
+    const xml=await zip.file(nombre).async('string');
+    let nuevo=xml;
+    if(nombre.endsWith('.rels')){
+      const base=nombre.replace(/_rels\/[^/]+$/,'');
+      nuevo=nuevo.replace(/Target="\/([^"]+)"/g,(_,t)=>`Target="${path.posix.relative(base||'.',t)}"`);
+    }
+    const pre=nuevo.match(new RegExp(`xmlns:(\\w+)="${SSML}"`))?.[1];
+    if(pre && !new RegExp(`xmlns="${SSML}"`).test(nuevo)){
+      nuevo=nuevo.replace(new RegExp(`<(/?)${pre}:`,'g'),'<$1').replace(`xmlns:${pre}="${SSML}"`,`xmlns="${SSML}"`);
+    }
+    if(nuevo!==xml){zip.file(nombre,nuevo);cambio=true;}
+  }
+  return cambio?zip.generateAsync({type:'nodebuffer'}):buffer;
 }
 
 function groupLines(content,prefix,max){
