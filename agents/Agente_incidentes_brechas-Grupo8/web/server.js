@@ -44,11 +44,11 @@ function expedienteInfo(id) {
   if (fs.existsSync(inf)) {
     const lines = read(inf).split('\n');
     const l = lines.find(x => /hora l[ií]mite/i.test(x) && /\d{4}-\d{2}-\d{2}/.test(x));
-    const m = l && l.match(/(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+    const m = l && l.match(/(\d{4}-\d{2}-\d{2})[ T,]+\s*(\d{2}:\d{2})/);
     if (m) limite = `${m[1]}T${m[2]}:00`;
     const cell = re => { const x = lines.find(y => re.test(y)); return x ? (x.split('|')[2] || '').replace(/\*/g, '').trim() : null; };
-    clasif = cell(/^\|\s*Clasificaci[oó]n/i);
-    sev = cell(/^\|\s*Severidad/i);
+    clasif = cell(/^\|\s*\**\s*Clasificaci[oó]n/i);
+    sev = cell(/^\|\s*\**\s*Severidad/i);
   }
   const acciones = leerAcciones(id);
   return { id, files, docx: files.filter(f => exportables[f]).map(f => f.replace(/\.md$/, '.docx')), limite, clasif, sev, accionesPendientes: acciones.filter(a => a.estado === 'pendiente').length, mtime: fs.existsSync(dir) ? fs.statSync(dir).mtimeMs : 0 };
