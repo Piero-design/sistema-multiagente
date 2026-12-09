@@ -73,6 +73,16 @@ function mcpConfigFile() {
   return f;
 }
 
+// Expediente del análisis: la carpeta donde se escribieron los documentos .md. Si el modelo guarda
+// acciones-propuestas.json en una carpeta con otro nombre, no debe desplazar a la de los documentos.
+function marcaIncidente(job, ruta) {
+  const m = ruta.match(/salidas\/(INC-[\w.-]+)\/([^/]+)$/);
+  if (!m) return;
+  const esDoc = /\.md$/i.test(m[2]);
+  if (esDoc || !job.incidenteDocs) job.incidente = m[1];
+  if (esDoc) job.incidenteDocs = true;
+}
+
 function startJobClaude({ reporte, contexto, ahora, extra }) {
   const id = 'job' + Date.now();
   fs.mkdirSync(path.join(SALIDAS, '_entradas'), { recursive: true });
@@ -104,8 +114,7 @@ function startJobClaude({ reporte, contexto, ahora, extra }) {
           const verbo = { Read: 'Leyendo', Write: 'Escribiendo', Grep: 'Buscando', Glob: 'Listando', Skill: 'Skill' }[b.name] || b.name;
           const mcp = /^mcp__conectores__(\w+)$/.exec(b.name);
           note(mcp ? `${VERBOS_CONECTOR[mcp[1]] || mcp[1]} ${resumenConector(b.input)}` : `${verbo} ${short}`);
-          const m = short.match(/^salidas\/(INC-[\w.-]+)\//);
-          if (m) job.incidente = m[1];
+          marcaIncidente(job, short);
         }
         if (ev.type === 'result') { job.resultado = ev.result; if (ev.is_error) job.error = ev.result; }
       } catch { /* línea parcial */ }
@@ -239,8 +248,7 @@ function makeNoteHandler(job) {
     const verbo = { Read: 'Leyendo', Write: 'Escribiendo', Grep: 'Buscando', Glob: 'Listando' }[name] || name;
     job.eventos.push({ t: Date.now() - job.start, texto: `${verbo} ${short}` });
     if (name === 'Write') {
-      const m = (args?.file_path || '').match(/salidas\/(INC-[\w.-]+)\//);
-      if (m) job.incidente = m[1];
+      marcaIncidente(job, String(args?.file_path || '').replace(/\\/g, '/'));
     }
   };
 }
