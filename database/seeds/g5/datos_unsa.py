@@ -395,6 +395,19 @@ EVALUACIONES = [
     ("G5-2026-0006", "C-2026-034", "2026-05-20", "A"),
 ]
 
+# Subencargados declarados en los contratos (empresas ficticias). nuevo = apareció en una REEVALUACIÓN (cambio de
+# subencargado, A.2.5.9): con las evaluaciones del agente esto lo detecta g5_derivar_ciclo(); aquí se siembra.
+# contrato: [(nombre, país, servicio, garantías de transferencia, evaluación que lo detectó, nuevo)]
+SUBENCARGADOS = {
+    "C-2024-002": [("Centro de Datos Norteamérica LLC", "Estados Unidos", "Alojamiento del correo y los archivos", True, "G5-2024-0002", False)],
+    "C-2024-003": [("Verifica Tarjetas S.A.C.", "Perú", "Validación de tarjetas y prevención de fraude", None, "G5-2024-0003", False),
+                   ("Antifraude Digital Global Ltd.", "Reino Unido", "Puntuación de riesgo de transacciones", False, "G5-2026-0005", True)],
+    "C-2024-013": [("Hosting Académico Global Inc.", "Estados Unidos", "Alojamiento de la biblioteca digital", True, "G5-2024-0009", False)],
+    "C-2024-016": [("Almacenamiento Austral SpA", "Chile", "Centro de datos de respaldo", True, "G5-2024-0010", False)],
+    "C-2026-021": [("Modelos de Lenguaje Cloud Inc.", "Estados Unidos", "Inferencia del modelo de IA del chatbot", False, "G5-2026-0001", False)],
+    "C-2026-034": [("Nordic Cloud AB", "Suecia", "Alojamiento del repositorio de tesis", True, "G5-2026-0006", False)],
+}
+
 CONTROLES = ["A.2.2.2", "A.2.2.3", "A.2.2.4", "A.2.2.5", "A.2.2.6", "A.2.2.7", "A.2.3.2", "A.2.4.2", "A.2.4.3",
              "A.2.4.4", "A.2.5.2", "A.2.5.3", "A.2.5.4", "A.2.5.5", "A.2.5.6", "A.2.5.7", "A.2.5.8", "A.2.5.9",
              "A.3.9", "A.3.10", "A.3.11", "A.3.12", "A.3.13", "A.3.15", "A.3.18", "A.3.24"]

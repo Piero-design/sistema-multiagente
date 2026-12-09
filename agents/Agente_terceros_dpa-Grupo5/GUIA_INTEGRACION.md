@@ -38,6 +38,15 @@ Todas las rutas empiezan con `http://localhost:5678/webhook/`. La tabla completa
 | `POST pims/aprobar` | Decisión humana `{id_registro, rol: DPO o Legal, decision, usuario}`. Primero el DPO y después Legal; fuera de turno responde 409. |
 | `GET pims/organizaciones` | Organizaciones, con la lista de **terceros sin DPA evaluado**. |
 | `GET pims/renovaciones` | Contratos por vencer o renovar. |
+| `GET pims/cartera` | Panorama de todos los proveedores: indicadores con meta y tendencia, riesgos propuestos, enmiendas, subencargados, transferencias y reevaluaciones (§4.2). |
+| `POST pims/remediacion` | Seguimiento de una enmienda `{id, estado: en_curso o cumplida, usuario, nota?}`. |
+
+**Token (`G5_WEBHOOK_TOKEN`).** Los webhooks que **cambian estado** (`pims/aprobar`, `pims/perfil/validar`, `pims/eliminar`,
+la configuración y `pims/remediacion`) exigen la cabecera `X-PIMS-Token` y responden **401** sin ella. En los flujos solo se
+escribe el SHA-256 del token (n8n v2 no deja leer variables de entorno desde los nodos de código). El backend
+(`backend/api/human.py`) y el adaptador (`backend/adapters/agents.py`) la envían; la página original de n8n ya no puede
+aprobar si el token está configurado: las decisiones se toman en `/revision` con usuario y contraseña. Sin la variable,
+los flujos quedan abiertos (modo local de un solo usuario).
 
 El formato del expediente está en `pims-dpa-auditor/assets/esquema_salida.json`.
 
@@ -63,11 +72,29 @@ Si el sistema común usa Gestitel, los scripts de `bd/` pueden servir de modelo 
 - **Eliminar sin entrar al servidor.** `POST pims/eliminar {tipo: expediente, id}` borra el expediente (`.json`, `.md`, copia del contrato y su chat); `{tipo: perfil, organizacion}` borra el perfil y los archivos del perfilador (la configuración y los documentos se conservan); `{tipo: documento, organizacion, nombre}` borra un documento institucional. Lo hace `n8n/scripts/eliminar.js`, que arma las rutas a partir del id y no acepta rutas. En la plataforma es una **acción humana**: botón «Eliminar» en la página de G5, que exige sesión de **DPO** (`POST /api/human/terceros/eliminar`) y queda registrada con quién la hizo. Si la escritura en la base está activa (`G5_BD_EXTENSION=true`), las filas de la base no se borran.
 - **Página en la plataforma:** `frontend/pages/terceros.js` (Gestión documental, Auditar con archivo y contexto, Expedientes con descargas, Organización y perfil, Cartera de proveedores, Renovaciones, Chat). La cartera (`GET pims/cartera`) resume todos los terceros desde las vistas `v_dpa_*` de Gestitel: bandas, dictámenes, aprobaciones, controles más incumplidos, vencimientos y terceros sin auditar; se descarga en `.csv`. Las decisiones humanas (DPO → Legal y validar el perfil) están en «Revisión humana».
 
+### 4.2 Ciclo de vida del proveedor (v2.1)
+
+Lo que pasa **después** de auditar queda en la base, calculado con reglas fijas en la misma transacción que la auditoría
+(detalle en [bd/LEEME.md](bd/LEEME.md), «v2.1»):
+
+- **Riesgo propuesto (§6.1.2):** con dictamen «No recomendable» o banda «Riesgo alto» se propone un riesgo (P × I). G5 no
+  escribe en el registro de riesgos de G2: el orquestador lo lleva con el flujo `terceros_a_riesgos`.
+- **Enmiendas (§10.1, A.3.10):** cada enmienda del plan de remediación tiene plazo y estado; las vencidas entran a Citaciones.
+- **Subencargados y transferencias (A.2.5.3, A.2.5.7–A.2.5.9):** registro por contrato; un subencargado nuevo sin aviso
+  garantizado es alerta Alta.
+- **Expediente aprobado = documento controlado (§7.5):** cuando Legal aprueba, la evaluación pasa a la lista maestra como
+  `DIR.PS1-001-EV-<contrato>` (categoría RE) con su fecha de reevaluación (36 meses; 12 si el riesgo PII es Alto).
+- **Indicadores con meta (§9.1):** 8 metas en `g5_meta_indicador`, comparadas en la cartera.
+- **Seudonimización:** antes de mandar el contrato a un modelo en la nube se reemplazan correos, DNI, RUC de persona,
+  teléfonos y nombres de firmantes por marcadores (`[PERSONA_1]`); el hash y la copia guardada son del texto original. Con
+  Ollama (local) no se aplica. Queda registrado en `_registro.contexto.seudonimizacion`.
+
 ## 5. Relación con otros agentes
 
 | Agente | Relación | Estado |
 |---|---|---|
 | Grupo 3 · Derechos DSAR | Envía un handoff `to_agent: "terceros"` con la acción `notificar_destinatarios` cuando se aprueba una rectificación, supresión u oposición. | **Disponible.** El orquestador (`backend/orchestrator/flows.py`) entrega el sobre original a `pims/documental` (`accion: recibir_handoff`): se verifica su SHA-256, se cruzan los sistemas con los terceros y contratos DPA vigentes y queda en `g5_handoff_recibido` como `pendiente_humano`, con un borrador de comunicación (A.1.3.8). No se envía nada a terceros automáticamente. |
+| Grupo 2 · Riesgos | Flujo del orquestador `terceros_a_riesgos` (G5 → G2): la propuesta de riesgo del proveedor se convierte en pregunta para G2 (solo datos de la empresa) y su respuesta se guarda junto a la propuesta (`orchestrator_rw` solo puede actualizar 4 columnas). | **Disponible** en la página Flujos. El G2 debe tener su alcance habilitado (`G2_SCOPE_N8N_REVIEWED=true`); si no, responde 423 y el flujo lo informa. |
 | Grupo 6 · Inventario de datos | `GET pims/organizaciones` devuelve los terceros que tratan datos y no tienen DPA evaluado. | Disponible. |
 | Grupo 7 · Controles/SoA | Los 26 controles evaluados quedan ligados a `core_annexacontrol` en Gestitel. | Disponible si la base está activa. |
 | Grupo 4 · Evidencia | Cada expediente guarda el hash SHA-256 del contrato evaluado. | Disponible en el JSON del expediente. |
@@ -80,4 +107,6 @@ Si el sistema común usa Gestitel, los scripts de `bd/` pueden servir de modelo 
 
 ## 7. Pendiente
 
-- Probar una auditoría completa con un modelo real (requiere clave de API en el gateway).
+- Probar una auditoría completa con un modelo real (requiere clave de API en el gateway) y medir el kappa con `ejecutar_casos_unsa.py`.
+- Validar 2 evaluaciones de referencia con criterio legal (`pims-dpa-auditor_pruebas/unsa/LEEME.md`).
+- Ver la lista completa y su estado en `PENDIENTES-G5.md` (documento del grupo).

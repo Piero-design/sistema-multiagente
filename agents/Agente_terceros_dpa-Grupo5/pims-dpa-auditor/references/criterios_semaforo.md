@@ -99,3 +99,39 @@ Mayor puntaje = mejor postura contractual.
    - A.3 Consideraciones de seguridad: A.3.9 a A.3.13 y A.3.15 (6 controles)
 
    El informe muestra este desglose como tabla y como diagrama de radar (eje 0-100, línea de referencia en 80). Una sección con todos sus controles en "No aplica" queda sin valor (—). A.2.3 tiene un solo control: su valor solo puede ser 0, 25, 50 o 100.
+
+## 9. Por qué estos valores (decisiones de diseño, no de la norma)
+
+ISO/IEC 27701:2025 dice **qué** controles exige, pero no cómo convertirlos en un número. Los valores de §8 son una
+decisión del grupo, con estas razones:
+
+| Valor | Razón |
+|---|---|
+| Cumple 1 · No cumple 0 | Los extremos: la cláusula garantiza el control o lo contradice. |
+| Parcial 0,5 | La cláusula existe pero le falta un elemento exigido (plazo, alcance, quién decide): la mitad del camino. |
+| Sin evidencia 0,25 | La ausencia de cláusula no prueba que el proveedor incumpla, pero deja el riesgo **abierto**: vale menos que Parcial y más que No cumple. Solo existe en controles **no críticos**: un crítico sin cláusula es «No cumple» (§2). |
+| Peso 3 a los 9 críticos | Son los que, si faltan, permiten un daño directo al titular sin que la organización se entere: instrucciones del responsable, finalidad, subencargados (A.2.5.7–A.2.5.9), países destino, seguridad en el acuerdo e incidentes. |
+| −5 por alerta Alta (tope −20) | Una alerta Alta (p. ej. instrucciones escondidas en el contrato) es un problema que no captura ningún control; el tope evita que solo las alertas lleven a 0. |
+| Bandas 80 / 50 | 80 = al menos cuatro quintos del cumplimiento ponderado; por debajo de 50 falta más de la mitad. |
+| Dictamen = el más desfavorable de dos reglas | Un puntaje alto **no compensa** un crítico incumplido (regla B). |
+
+**Análisis de sensibilidad** (`pims-dpa-auditor_pruebas/sensibilidad_puntaje.py`): recalcula los 34 casos (29
+evaluaciones sintéticas de Gestitel + 5 referencias UNSA) con otras variantes y cuenta cuántos resultados cambian:
+
+| Variante | Puntaje medio | Δ medio | Bandas que cambian | Dictámenes que cambian |
+|---|---|---|---|---|
+| Vigente | 69,6 | 0 | — | — |
+| «Sin evidencia» = 0 | 68,5 | 1,1 | 1 de 34 | **0** |
+| «Sin evidencia» = 0,5 | 70,7 | 1,1 | 1 de 34 | **0** |
+| «Parcial» = 0,6 | 72,9 | 3,3 | 3 de 34 | 3 de 34 |
+| «Parcial» = 0,4 | 66,3 | 3,3 | 7 de 34 | 6 de 34 |
+| Peso de críticos = 2 | 69,3 | 1,2 | 2 de 34 | 2 de 34 |
+| Sin pesos | 68,5 | 3,0 | 4 de 34 | 4 de 34 |
+| Sin penalización por alertas | 71,4 | 1,8 | 1 de 34 | **0** |
+| −10 por alerta (tope −30) | 68,4 | 1,2 | 1 de 34 | **0** |
+| Bandas 75 / 45 | 69,6 | 0 | 5 de 34 | 4 de 34 |
+
+Lectura: el **0,25** de «Sin evidencia» y la **penalización** por alertas mueven el puntaje en promedio 1–2 puntos y
+**no cambian ningún dictamen** (la regla B ya decide los casos con alertas). Lo que más influye es cuánto vale
+«Parcial» y dónde se ponen los cortes de las bandas: por eso la calificación de Parcial exige citar qué elemento
+falta (§2) y por eso el dictamen nunca se aprueba solo (DPO → Legal).

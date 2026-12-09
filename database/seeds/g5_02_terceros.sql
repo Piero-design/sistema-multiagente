@@ -1762,6 +1762,71 @@ INSERT INTO demo.g5_mapa_sistema_tercero (source_system, tercero_codigo, nota)
 VALUES ('payunsa', 'TER-003', 'Pasarela de pagos en línea') ON CONFLICT (source_system, tercero_codigo) DO NOTHING;
 INSERT INTO demo.g5_mapa_sistema_tercero (source_system, tercero_codigo, nota)
 VALUES ('payunsa', 'TER-025', 'Recaudación de tasas educativas') ON CONFLICT (source_system, tercero_codigo) DO NOTHING;
+
+-- Ciclo de vida del proveedor (extensión §10): subencargados declarados, riesgo propuesto y enmiendas derivados de
+-- cada evaluación (g5_derivar_ciclo es idempotente). Los expedientes aprobados ya pasaron a la lista maestra con el
+-- disparador de la aprobación de Legal.
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Centro de Datos Norteamérica LLC', 'Estados Unidos', 'Alojamiento del correo y los archivos', true, a.id, a.id, false,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2024-0002'
+WHERE c.contract_code = 'C-2024-002'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Verifica Tarjetas S.A.C.', 'Perú', 'Validación de tarjetas y prevención de fraude', NULL, a.id, a.id, false,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2024-0003'
+WHERE c.contract_code = 'C-2024-003'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Antifraude Digital Global Ltd.', 'Reino Unido', 'Puntuación de riesgo de transacciones', false, a.id, a.id, true,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2026-0005'
+WHERE c.contract_code = 'C-2024-003'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Hosting Académico Global Inc.', 'Estados Unidos', 'Alojamiento de la biblioteca digital', true, a.id, a.id, false,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2024-0009'
+WHERE c.contract_code = 'C-2024-013'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Almacenamiento Austral SpA', 'Chile', 'Centro de datos de respaldo', true, a.id, a.id, false,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2024-0010'
+WHERE c.contract_code = 'C-2024-016'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Modelos de Lenguaje Cloud Inc.', 'Estados Unidos', 'Inferencia del modelo de IA del chatbot', false, a.id, a.id, false,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2026-0001'
+WHERE c.contract_code = 'C-2026-021'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, 'Nordic Cloud AB', 'Suecia', 'Alojamiento del repositorio de tesis', true, a.id, a.id, false,
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = 'G5-2026-0006'
+WHERE c.contract_code = 'C-2026-034'
+ON CONFLICT (contract_id, nombre) DO NOTHING;
+SELECT count(*) AS g5_derivadas FROM (SELECT demo.g5_derivar_ciclo(id) FROM demo.core_dpaassessment
+  WHERE model_provider = 'sintetico' ORDER BY created_at) x;
+-- Seguimiento sintético de las enmiendas: las de evaluaciones aprobadas con plazo anterior a octubre de 2026 se
+-- cumplieron en su mayoría; una de cada ocho sigue pendiente y otra de cada ocho está en curso (regla fija, md5).
+UPDATE demo.g5_remediacion m
+   SET estado = CASE WHEN substr(md5(a.assessment_code || m.orden), 1, 1) IN ('0', '1') THEN 'P'
+                     WHEN substr(md5(a.assessment_code || m.orden), 1, 1) IN ('2', '3') THEN 'E' ELSE 'C' END,
+       actualizado_por = 'g5.oficial.datos', actualizado_at = (m.fecha_compromiso - 3)::timestamptz,
+       nota = 'Seguimiento sintético (datos de demostración)'
+  FROM demo.core_dpaassessment a
+ WHERE a.id = m.assessment_id AND a.model_provider = 'sintetico' AND a.approval_status = 'A'
+   AND m.estado = 'P' AND m.actualizado_por IS NULL AND m.fecha_compromiso < '2026-10-01';
 COMMIT;
 \else
 \echo '[g5_02] Extensión del Agente 7 no instalada (G5_BD_EXTENSION=false): se omiten terceros y DPA.'

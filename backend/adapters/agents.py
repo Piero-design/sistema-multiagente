@@ -297,6 +297,7 @@ class G5(_HttpAdapter):
         "cartera": ("GET", "cartera", False),
         "conversacion": ("GET", "chat", False), "estado": ("GET", "estado", False),
         "crear_organizacion": ("POST", "organizacion", False), "subir_documento": ("POST", "documento", False),
+        "remediacion": ("POST", "remediacion", False),
     }
 
     def get_capabilities(self):
@@ -317,7 +318,11 @@ class G5(_HttpAdapter):
             "renovaciones": ("GET pims/renovaciones", {}),
             "jurisdicciones": ("GET pims/jurisdicciones", {}),
             "cartera": ("GET pims/cartera: panorama de todos los proveedores desde Gestitel (bandas, dictámenes, "
-                        "aprobaciones, controles más incumplidos, vencimientos y terceros sin auditar); solo lectura", {}),
+                        "aprobaciones, controles más incumplidos, vencimientos, terceros sin auditar, riesgos propuestos, "
+                        "enmiendas, subencargados, transferencias, reevaluaciones e indicadores con meta); solo lectura", {}),
+            "remediacion": ("POST pims/remediacion: seguimiento de una enmienda del plan de remediación (quién y cuándo "
+                            "queda registrado en Gestitel)", {"id": "int", "estado": "pendiente|en_curso|cumplida",
+                                                              "usuario": "str", "nota": "str?"}),
             "conversacion": ("GET pims/chat?ambito=&id= (conversación guardada)", {"ambito": "str", "id": "str"}),
             "estado": ("GET pims/estado", {}),
             "crear_organizacion": ("POST pims/organizacion", {"id": "str", "nombre": "str", "jurisdiccion": "str",
@@ -332,7 +337,9 @@ class G5(_HttpAdapter):
 
     async def _call(self, method: str, path: str, i: dict, timeout: float = 60):
         url = f"{self.base}/webhook/pims/{path}"
-        r = await (_post(url, json=i, timeout=timeout) if method == "POST" else _get(url, params=i, timeout=timeout))
+        # The agent's state-changing webhooks require this shared secret (G5_WEBHOOK_TOKEN, same value in both containers).
+        h = {"X-PIMS-Token": os.getenv("G5_WEBHOOK_TOKEN", "")}
+        r = await (_post(url, json=i, headers=h, timeout=timeout) if method == "POST" else _get(url, params=i, headers=h, timeout=timeout))
         try:
             body = r.json()
         except ValueError:

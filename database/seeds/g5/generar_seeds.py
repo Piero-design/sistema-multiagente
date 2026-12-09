@@ -241,6 +241,31 @@ FROM demo.core_dpaassessment a WHERE a.assessment_code = {q(ecod)}
         for ter, nota in filas_m:
             out.append(f"""INSERT INTO demo.g5_mapa_sistema_tercero (source_system, tercero_codigo, nota)
 VALUES ({q(sistema)}, {q(ter)}, {q(nota)}) ON CONFLICT (source_system, tercero_codigo) DO NOTHING;""")
+    out.append("""
+-- Ciclo de vida del proveedor (extensión §10): subencargados declarados, riesgo propuesto y enmiendas derivados de
+-- cada evaluación (g5_derivar_ciclo es idempotente). Los expedientes aprobados ya pasaron a la lista maestra con el
+-- disparador de la aprobación de Legal.""")
+    for ccod, subs in D.SUBENCARGADOS.items():
+        for nom, pais, serv, gar, ecod, nuevo in subs:
+            out.append(f"""INSERT INTO demo.g5_subencargado (contract_id, nombre, pais, servicio, garantias_transferencia, primera_evaluacion_id,
+       ultima_evaluacion_id, nuevo_en_reevaluacion, aviso_garantizado)
+SELECT c.id, {q(nom)}, {q(pais)}, {q(serv)}, {q(gar)}, a.id, a.id, {q(nuevo)},
+       EXISTS (SELECT 1 FROM demo.core_dpacontrolresult r WHERE r.assessment_id = a.id AND r.control_code = 'A.2.5.9' AND r.result_status = 'C')
+FROM demo.core_dpacontract c JOIN demo.core_dpaassessment a ON a.assessment_code = {q(ecod)}
+WHERE c.contract_code = {q(ccod)}
+ON CONFLICT (contract_id, nombre) DO NOTHING;""")
+    out.append("""SELECT count(*) AS g5_derivadas FROM (SELECT demo.g5_derivar_ciclo(id) FROM demo.core_dpaassessment
+  WHERE model_provider = 'sintetico' ORDER BY created_at) x;
+-- Seguimiento sintético de las enmiendas: las de evaluaciones aprobadas con plazo anterior a octubre de 2026 se
+-- cumplieron en su mayoría; una de cada ocho sigue pendiente y otra de cada ocho está en curso (regla fija, md5).
+UPDATE demo.g5_remediacion m
+   SET estado = CASE WHEN substr(md5(a.assessment_code || m.orden), 1, 1) IN ('0', '1') THEN 'P'
+                     WHEN substr(md5(a.assessment_code || m.orden), 1, 1) IN ('2', '3') THEN 'E' ELSE 'C' END,
+       actualizado_por = 'g5.oficial.datos', actualizado_at = (m.fecha_compromiso - 3)::timestamptz,
+       nota = 'Seguimiento sintético (datos de demostración)'
+  FROM demo.core_dpaassessment a
+ WHERE a.id = m.assessment_id AND a.model_provider = 'sintetico' AND a.approval_status = 'A'
+   AND m.estado = 'P' AND m.actualizado_por IS NULL AND m.fecha_compromiso < '2026-10-01';""")
     out += ["COMMIT;", "\\else", "\\echo '[g5_02] Extensión del Agente 7 no instalada (G5_BD_EXTENSION=false): se omiten terceros y DPA.'",
             "\\endif"]
     return "\n".join(out) + "\n"

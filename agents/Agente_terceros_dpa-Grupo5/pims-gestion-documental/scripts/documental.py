@@ -9,7 +9,8 @@ en demo.g5_handoff_recibido (rol agente7; con agente_g5_lectura responde que el 
 Imprime UN objeto JSON en stdout: {"ok": true, ...} o {"ok": false, "error": "..."}.
 
 Acciones
-  vigencias      documentos y contratos DPA vencidos / por vencer / al día, filtrables por sede, proceso o responsable
+  vigencias      documentos, contratos DPA, reevaluaciones de proveedores y enmiendas de los contratos vencidos /
+                 por vencer / al día, filtrables por sede, proceso o responsable
   consultar      ficha de un documento: metadatos, historial de versiones y texto de la versión vigente
   comparar       diferencias por sección entre dos versiones (p. ej. Alcance v2.00 -> v3.10)
   citaciones     estado de cada responsable (cumplió / a medias / no hizo nada / por vencer) y citación propuesta;
@@ -127,22 +128,40 @@ def vigencias(cx, e):
     docs = filas(cx, f"""SELECT 'documento' AS tipo, codigo, nombre, sede, proceso_codigo, version_actual::text AS version,
         fecha_aprobacion AS desde, fecha_proxima_revision AS vence, dias_para_revision AS dias, situacion,
         revision_en_curso AS en_tramite, responsable, responsable_cargo, responsable_correo
-        FROM demo.v_g5_vigencia_documentos WHERE {' AND '.join(cond)} ORDER BY fecha_proxima_revision""", p)
+        FROM demo.v_g5_vigencia_documentos WHERE {' AND '.join(cond)} AND left(codigo, 15) <> 'DIR.PS1-001-EV-'
+        ORDER BY fecha_proxima_revision""", p)
     contratos = []
     if hay_tabla(cx, "v_g5_vigencia_contratos"):
         contratos = filas(cx, f"""SELECT 'contrato_dpa' AS tipo, codigo, nombre || ' — ' || tercero AS nombre, sede, proceso_codigo,
             NULL AS version, start_date AS desde, end_date AS vence, dias_para_vencer AS dias, situacion,
             renovacion_en_tramite AS en_tramite, responsable, responsable_cargo, responsable_correo
             FROM demo.v_g5_vigencia_contratos WHERE {' AND '.join(cond)} ORDER BY end_date""", p)
-    items = docs + contratos
+    # Ciclo de vida del proveedor (extensión §10): la evaluación aprobada se reevalúa a los 36 meses (12 si el riesgo PII
+    # es Alto) y cada enmienda exigida al proveedor tiene un plazo. Sus registros DIR.PS1-001-EV-* salen aquí, no arriba.
+    reevaluaciones, enmiendas = [], []
+    if hay_tabla(cx, "v_g5_reevaluaciones"):
+        reevaluaciones = filas(cx, f"""SELECT 'reevaluacion_dpa' AS tipo, documento AS codigo,
+            'Reevaluar a ' || tercero || ' (' || contrato || ')' AS nombre, sede, proceso_codigo, NULL AS version,
+            NULL AS desde, reevaluar_antes_de AS vence, dias, situacion, en_tramite, responsable, responsable_cargo, responsable_correo
+            FROM demo.v_g5_reevaluaciones WHERE {' AND '.join(cond)} ORDER BY reevaluar_antes_de""", p)
+    if hay_tabla(cx, "v_g5_remediacion"):
+        enmiendas = filas(cx, f"""SELECT 'enmienda_dpa' AS tipo, contrato || ' #' || orden AS codigo,
+            control_code || ': ' || left(accion, 140) || ' — ' || tercero AS nombre, sede, proceso_codigo, NULL AS version,
+            NULL AS desde, fecha_compromiso AS vence, dias, situacion, (estado = 'en_curso') AS en_tramite,
+            responsable, responsable_cargo, responsable_correo
+            FROM demo.v_g5_remediacion WHERE {' AND '.join(cond)} AND situacion <> 'cumplida' ORDER BY fecha_compromiso""", p)
+    items = docs + contratos + reevaluaciones + enmiendas
     resumen = {s: sum(1 for x in items if x["situacion"] == s) for s in ("vencido", "por_vencer", "al_dia")}
     por_sede = {}
     for x in items:
         por_sede.setdefault(x["sede"], {"vencido": 0, "por_vencer": 0, "al_dia": 0})[x["situacion"]] += 1
     return {"filtro": {"sede": sede, "proceso": proceso, "responsable": resp}, "ventana_dias": VENTANA,
             "resumen": resumen, "por_sede": por_sede, "items": items,
+            "por_tipo": {t: sum(1 for x in items if x["tipo"] == t) for t in ("documento", "contrato_dpa", "reevaluacion_dpa", "enmienda_dpa")},
             "regla": "Documentos: revisión ≤ 24 meses (DIR.PE2-001 §7.6), Política y Alcance 12 meses. Contratos DPA: fin "
-                     "del contrato menos el preaviso. 'Por vencer' = dentro de 60 días."}
+                     "del contrato menos el preaviso. Reevaluación del proveedor: 36 meses desde la última evaluación "
+                     "aprobada (12 si el riesgo PII es Alto). Enmiendas: plazo por prioridad (Alta 30, Media 60, Baja 90 días). "
+                     "'Por vencer' = dentro de 60 días."}
 
 
 def consultar(cx, e):
@@ -324,7 +343,8 @@ def lista_maestra(cx, e):
         f["fecha_modificacion"] = mods[-1]["fecha_aprobacion"] if len(mods) > 1 else None
         if len(mods) > 1:
             f["documento_aprobacion"], f["fecha_aprobacion"] = mods[0]["documento_aprobacion"], mods[0]["fecha_aprobacion"]
-        f["documento_baja"] = "Sustituido por POL.PS4-001" if f["estado"] == "O" else None
+        f["documento_baja"] = None if f["estado"] != "O" else (
+            "Contrato DPA terminado" if f["codigo"].startswith("DIR.PS1-001-EV-") else "Sustituido por POL.PS4-001")
     return {"columnas_anexo_ii": ["Tipo", "Código", "Versión", "Unidad de organización", "Documento de aprobación",
                                   "Fecha de aprobación", "Documento de modificación", "Fecha de modificación", "Documento de baja",
                                   "Fecha de derogación"], "total": len(filas_), "documentos": filas_}

@@ -9,6 +9,9 @@ Only connections that the agents' code or catalogs really support are implemente
                                               the orchestrator hands it to G4's audit.
   terceros_a_controles G5 -> G7             : G7's catalog names the Third-Parties agent as owner of A.1.2.7 etc.; G5's per-control
                                               results become G7's `evidencias` input (Cumple -> implementado, Parcial -> parcial).
+  terceros_a_riesgos   G5 -> G2             : a supplier with an unfavourable verdict is a privacy risk (ISO/IEC 27701 6.1.2). G5 derives
+                                              the risk proposal in its own tables; the orchestrator asks G2 to assess it and stores
+                                              G2's answer next to the proposal (columns granted to orchestrator_rw). Companies only, no PII.
   inventario_a_riesgos G6 -> G2             : the inventoried system (field NAMES, categories, declared purpose, data subjects; never values)
                                               becomes the question G2 answers about privacy risk (ISO/IEC 27701 6.1.2).
   incidente_a_formacion G8 -> G1            : G8's lessons learned (references only, no personal data) become the question to G1.
@@ -86,6 +89,8 @@ def _describe(agent: str, action: str, p: dict) -> tuple[str, str]:
         return "Genera la declaración de aplicabilidad (SoA)", f"Rol {(p.get('perfil') or {}).get('rol', '—')} · {n} evidencias recibidas" if n else f"Rol {(p.get('perfil') or {}).get('rol', '—')} · sin evidencias enviadas (usa las suyas)"
     if (agent, action) == ("terceros", "registro"):
         return "Busca sus expedientes de auditoría de contratos", f"Organización {org}"
+    if (agent, action) == ("terceros", "cartera"):
+        return "Lee su cartera de proveedores y las propuestas de riesgo", "Vistas de Gestitel (solo lectura)"
     if (agent, action) == ("dsar", "dsar_handoffs"):
         return "Entrega los handoffs que generó la decisión humana", f"Caso {p.get('case_id', '')}"
     return f"Ejecuta {action}", ""
@@ -119,6 +124,9 @@ def _produce(agent: str, action: str, out) -> tuple[str, list[str]]:
             return f"SoA con {r.get('implementados', 0)} controles implementados y {r.get('parciales', 0)} parciales (de {r.get('controles_en_soa', '?')})", []
         if (agent, action) == ("terceros", "registro"):
             return f"{len(o.get('registros') or [])} expedientes encontrados", []
+        if (agent, action) == ("terceros", "cartera"):
+            rp = o.get("riesgos_propuestos") or []
+            return f"{len(rp)} riesgos propuestos ({sum(1 for x in rp if x.get('estado') == 'propuesto')} sin enviar a G2)", []
         if (agent, action) == ("dsar", "dsar_handoffs"):
             n = len(out) if isinstance(out, list) else 1
             return f"{n} handoffs generados", []
@@ -166,6 +174,8 @@ PLANS = {
                              ("controles", "Genera la SoA de partida"), ("controles", "Genera la SoA con las evidencias de G5")],
     "inventario_a_auditoria": [("inventario", "Exporta el inventario como evidencia"), ("auditoria", "Audita la evidencia")],
     "inventario_a_riesgos": [("inventario", "Lee el inventario"), ("riesgos", "Evalúa los riesgos del sistema elegido")],
+    "terceros_a_riesgos": [("terceros", "Entrega su propuesta de riesgo del proveedor"), ("riesgos", "Evalúa el riesgo propuesto"),
+                           ("terceros", "Guarda la respuesta de G2 junto a la propuesta")],
     "dsar_handoffs": [("dsar", "Entrega los handoffs del caso decidido"), ("auditoria", "G4 evalúa el sobre de evidencia"),
                       ("terceros", "G5 recibe su sobre (pendiente de una persona)"), ("inventario", "G6 verifica el sobre de inventario")],
 }
@@ -392,5 +402,39 @@ async def inventario_a_riesgos(rid: str, p: dict, steps: list) -> dict:
             "nota": "Evaluación propuesta por G2 a partir de nombres de campos y contexto declarado: la valida una persona. No se enviaron valores de datos."}
 
 
-FLOWS = {"inventario_a_riesgos": inventario_a_riesgos, "inventario_a_auditoria": inventario_a_auditoria, "dsar_handoffs": dsar_handoffs, "terceros_a_controles": terceros_a_controles,
+# ---------------------------------------------------------------- G5 -> G2
+NIVEL = {"B": "bajo", "M": "medio", "A": "alto", "C": "crítico"}
+
+
+async def terceros_a_riesgos(rid: str, p: dict, steps: list) -> dict:
+    cart = await _step("terceros", "cartera", {}, steps)
+    props = cart.get("riesgos_propuestos") or []
+    if not props:
+        raise ValueError("G5 no tiene propuestas de riesgo: solo se generan con un dictamen «No recomendable» o una banda «Riesgo alto».")
+    want = (p.get("id_registro") or "").strip()
+    pr = next((x for x in props if x.get("id_registro") == want), None) if want else \
+        next((x for x in props if x.get("estado") == "propuesto"), props[0])
+    if not pr:
+        raise ValueError(f"No hay propuesta de riesgo para el expediente «{want}».")
+    q = ("El agente de Terceros (G5) auditó el contrato de encargo de tratamiento de un proveedor y propone este riesgo de "
+         "privacidad para el registro de riesgos (ISO/IEC 27701:2025, cláusula 6.1.2). Solo hay datos de la empresa, ninguno personal.\n"
+         f"- Proveedor: {pr['tercero']} (contrato {pr['contrato']}, expediente {pr['id_registro']})\n"
+         f"- Riesgo: {pr['titulo']}\n- Escenario: {pr['amenaza']}\n"
+         f"- Controles críticos del Anexo A sin garantizar: {', '.join(pr.get('controles') or []) or 'ninguno'}\n"
+         f"- Estimación de G5 (reglas fijas): probabilidad {NIVEL.get(pr['probabilidad'])}, impacto {NIVEL.get(pr['impacto'])}, "
+         f"nivel {NIVEL.get(pr['nivel'])}\n- Tratamiento sugerido: {pr['tratamiento']}\n"
+         "Valida o corrige la probabilidad, el impacto y el nivel, propone el tratamiento (mitigar, transferir, evitar o aceptar) "
+         "con 3 acciones concretas y di qué información adicional del proveedor cambiaría tu evaluación.")
+    chat = await _step("riesgos", "chat", {"message": q, "sessionId": f"flujo-{rid[:8]}-g5-g2"}, steps, wait=900,
+                       prep=f"El orquestador toma la propuesta de G5 sobre {pr['tercero']} (nivel {NIVEL.get(pr['nivel'])}) y la convierte en la pregunta para G2")
+    resp = chat.get("answer") or chat.get("text") or chat.get("output") or ""
+    db.execute("UPDATE demo.g5_riesgo_propuesto SET estado = 'enviado_g2', respuesta_g2 = %s, flujo_id = %s, enviado_at = now() "
+               "WHERE id = %s", (str(resp)[:20000], rid, pr["id"]))
+    _note(steps, "terceros", "registrar_respuesta_g2", "Guarda la respuesta de G2 junto a su propuesta de riesgo",
+          f"Propuesta {pr['id']} ({pr['tercero']})", "Estado: enviado_g2 (la acepta o descarta una persona)")
+    return {"propuesta_g5": pr, "evaluacion_g2": resp,
+            "nota": "Riesgo propuesto por G5 con reglas fijas y evaluado por G2: lo acepta, trata o descarta una persona (DPO)."}
+
+
+FLOWS = {"terceros_a_riesgos": terceros_a_riesgos, "inventario_a_riesgos": inventario_a_riesgos, "inventario_a_auditoria": inventario_a_auditoria, "dsar_handoffs": dsar_handoffs, "terceros_a_controles": terceros_a_controles,
          "incidente_a_formacion": incidente_a_formacion}

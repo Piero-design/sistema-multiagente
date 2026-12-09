@@ -19,6 +19,7 @@ una COPIA del proyecto, no sobre la carpeta con datos reales.
 import argparse
 import hashlib
 import json
+import os
 import sys
 import time
 import urllib.error
@@ -30,10 +31,12 @@ A = None
 RES = []
 
 
-def http(metodo, ruta, cuerpo=None):
+def http(metodo, ruta, cuerpo=None, token=True):
     datos = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
-    req = urllib.request.Request(f"{A.n8n}/webhook/{ruta}", data=datos, method=metodo,
-                                 headers={"Content-Type": "application/json"} if datos else {})
+    cab = {"Content-Type": "application/json"} if datos else {}
+    if token and A.token:
+        cab["X-PIMS-Token"] = A.token          # webhooks que cambian estado (G5_WEBHOOK_TOKEN)
+    req = urllib.request.Request(f"{A.n8n}/webhook/{ruta}", data=datos, method=metodo, headers=cab)
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             return r.status, json.loads(r.read().decode("utf-8") or "{}")
@@ -154,6 +157,8 @@ def main():
     ap.add_argument("--n8n", default="http://localhost:5678")
     ap.add_argument("--simulado", default="http://127.0.0.1:11435")
     ap.add_argument("--sin-claude", action="store_true")
+    ap.add_argument("--token", default=os.environ.get("G5_WEBHOOK_TOKEN", ""),
+                    help="Valor de G5_WEBHOOK_TOKEN con el que se construyeron los flujos (vacío = modo local abierto)")
     ap.add_argument("--log", help="Registro del modelo simulado (--log de modelo_simulado.py), para revisar los prompts")
     A = ap.parse_args()
     raiz = Path(A.raiz)
@@ -323,6 +328,21 @@ def main():
             configurar(proveedor="ollama", url_ollama=A.simulado)
         assert t["estado"] == "error" and "ollama" in t["mensaje"].lower(), t
         return t["mensaje"][:90]
+
+    @prueba("Token: sin X-PIMS-Token los webhooks que cambian estado responden 401")
+    def _():
+        if not A.token:
+            return "omitida: flujos construidos sin G5_WEBHOOK_TOKEN (modo local abierto)"
+        rid = next(iter(reg.values()))
+        for ruta, cuerpo in (("pims/aprobar", {"id_registro": rid, "rol": "DPO", "decision": "aprobar", "usuario": "x"}),
+                             ("pims/eliminar", {"tipo": "registro", "id": rid}),
+                             ("pims/remediacion", {"id": 1, "estado": "cumplida", "usuario": "x"})):
+            c, j = http("POST", ruta, cuerpo, token=False)
+            assert c == 401 and "X-PIMS-Token" in j.get("error", ""), (ruta, c, j)
+        c, _ = http("POST", "pims/aprobar", {"id_registro": rid, "rol": "DPO", "decision": "aprobar", "usuario": "x"}, token=False)
+        _, d = http("GET", f"pims/registro/detalle?id={rid}")
+        assert not (d["resultado"].get("aprobacion") or {}).get("historial"), "una petición sin token cambió el estado"
+        return "aprobar, eliminar y remediacion → 401; el expediente no cambió"
 
     @prueba("Aprobaciones: orden obligatorio DPO → Legal y estados cerrados")
     def _():
