@@ -160,21 +160,24 @@ def hist_consentimientos(ctx: ServiceContext, desde: str | None = None, hasta: s
 
 
 @_guard
-def alertas_plazos(ctx: ServiceContext, dias_aviso: int = 5) -> dict[str, Any]:
-    """Casos ARCO abiertos por responsable: atrasados, por vencer y al día (códigos de caso, sin datos personales)."""
+def alertas_plazos(ctx: ServiceContext, dias_aviso: int = 5, estatus: str | None = None) -> dict[str, Any]:
+    """Responsables por estatus (atrasado / a medias / al día) con sus casos ARCO abiertos (códigos, sin datos personales)."""
     if not 0 <= dias_aviso <= 30:
         raise CaseInputError("dias_aviso debe estar entre 0 y 30.")
-    return analysis.alertas_plazos(_leer(ctx, "arco"), ctx.today(), dias_aviso)
+    if estatus is not None and estatus not in analysis.ESTATUS:
+        raise CaseInputError(f"estatus debe ser uno de: {', '.join(analysis.ESTATUS)}.")
+    return analysis.alertas_plazos(_leer(ctx, "arco"), ctx.today(), dias_aviso, estatus)
 
 
 @_guard
 def preparar_recordatorios(ctx: ServiceContext, situacion: str | None = None, responsable: str | None = None,
-                           dias_aviso: int = 5) -> dict[str, Any]:
-    """Acción operativa: crea BORRADORES de correo diferenciados (atrasado / por vencer / al día) por responsable.
+                           dias_aviso: int = 5, estatus: str | None = None) -> dict[str, Any]:
+    """Acción operativa: crea BORRADORES de correo diferenciados (atrasado / por vencer / al día) por responsable,
+    opcionalmente solo para los responsables de un estatus (atrasado / a_medias / al_dia).
 
     Lee PostgreSQL; no envía nada (aprobar y enviar es una decisión humana en la plataforma)."""
     try:
-        return recordatorios.preparar(ctx, situacion, responsable, dias_aviso)
+        return recordatorios.preparar(ctx, situacion, responsable, dias_aviso, estatus)
     except (ValueError, CaseInputError):
         raise
     except Exception as exc:

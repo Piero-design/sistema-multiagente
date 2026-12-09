@@ -222,8 +222,6 @@ services:
       # The agent's own records live in PostgreSQL (schema dsar_g3, role agente_g3). G3_STORAGE=sqlite goes back to the file.
       DSAR_STORAGE: ${G3_STORAGE:-postgres}
       DSAR_PG_RW_DSN: postgresql://agente_g3:${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}@postgres:5432/${POSTGRES_DB:-gestitel}
-      DSAR_HANDOFF_DIR: /data/handoffs
-      DSAR_EXPORT_DIR: /data/exports
       # Historical queries (read-only role of db-init; only aggregates leave the agent)
       DSAR_PG_DSN: postgresql://agente_g3_lectura:${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}@postgres:5432/${POSTGRES_DB:-gestitel}
       HUMAN_BRIDGE_TOKEN: ${HUMAN_BRIDGE_TOKEN:-bridge_dev_token}

@@ -40,8 +40,8 @@ def test_count_days_is_inverse_of_add_days(profiles):
 
 def test_year_without_holidays_fails(profiles):
     pe = holidays(profiles["PE-LEY29733"])
-    with pytest.raises(CalendarError, match="2028"):
-        add_days(date(2027, 12, 20), 20, "business", pe)
+    with pytest.raises(CalendarError, match="2029"):
+        add_days(date(2028, 12, 20), 20, "business", pe)
 
 
 def test_peru_2027_holidays_are_skipped(profiles):
@@ -54,8 +54,8 @@ def test_peru_2027_holidays_are_skipped(profiles):
 
 def test_case_crossing_into_year_without_holidays_fails(build, peru_request):
     request = peru_request(["access"])
-    request["received_at"] = "2027-12-20"
-    with pytest.raises(CaseInputError, match="2028"):
+    request["received_at"] = "2028-12-20"
+    with pytest.raises(CaseInputError, match="2029"):
         build(request)
 
 

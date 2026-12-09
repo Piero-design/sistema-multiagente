@@ -73,12 +73,13 @@ async def pendientes(who: dict = Depends(auth.current)):
                                     if (o.get("perfil") or {}).get("existe") and not str((o.get("perfil") or {}).get("estado") or "").startswith("Validado")]
     except Exception as e:  # noqa: BLE001
         out["terceros_perfiles_error"] = type(e).__name__
-    try:  # G3: cases not yet decided
+    try:  # G3: cases still waiting for a person (decide, record the fulfillment or close)
         from backend.adapters.agents import ADAPTERS
         lst = await ADAPTERS["dsar"]._call("dsar_listar", {})
         items = lst if isinstance(lst, list) else (lst.get("cases") or lst.get("items") or []) if isinstance(lst, dict) else []
-        out["dsar"] = [{"case_id": c.get("case_id") or c.get("id"), "status": c.get("status")} for c in items
-                       if isinstance(c, dict) and c.get("status") not in ("APPROVED", "REJECTED", "CANCELLED")]
+        out["dsar"] = [{"case_id": c.get("case_id") or c.get("id"), "status": c.get("status"),
+                        "request_types": c.get("request_types"), "approver": c.get("approver")} for c in items
+                       if isinstance(c, dict) and c.get("status") not in ("CLOSED", "CANCELLED")]
     except Exception as e:  # noqa: BLE001
         out["dsar_error"] = type(e).__name__
     try:  # G8: every expediente with pending proposed actions (created here, by the autonomous mode, or from the mailbox)
@@ -161,6 +162,28 @@ class DecideBody(BaseModel):
     note: str
 
 
+class FulfillBody(BaseModel):
+    case_id: str
+    outcome: str             # FULFILLED | PARTIALLY_FULFILLED
+    evidence: str
+    responded_on: str        # YYYY-MM-DD
+    note: str = ""
+
+
+class CloseBody(BaseModel):
+    case_id: str
+    note: str
+    evidence: str | None = None
+
+
+async def _g3(route: str, body: dict, who: dict, action: str, case_id: str, detail: str) -> dict:
+    r = await _call("POST", f"{G3_BRIDGE}/{route}", headers=BRIDGE_HEADERS, json=body)
+    _audit(who, "dsar", action, case_id, f"{detail} (HTTP {r.status_code})")
+    if r.status_code >= 400:
+        raise HTTPException(r.status_code, r.json().get("detail", r.text[:300]))
+    return r.json()
+
+
 @router.post("/human/dsar/verificar")
 async def dsar_verificar(b: VerifyBody, who: dict = Depends(auth.require("DPO"))):
     r = await _call("POST", f"{G3_BRIDGE}/verify", headers=BRIDGE_HEADERS,
@@ -172,13 +195,24 @@ async def dsar_verificar(b: VerifyBody, who: dict = Depends(auth.require("DPO"))
 
 
 @router.post("/human/dsar/decidir")
-async def dsar_decidir(b: DecideBody, who: dict = Depends(auth.require("DPO"))):
-    r = await _call("POST", f"{G3_BRIDGE}/decide", headers=BRIDGE_HEADERS,
-                    json={"case_id": b.case_id, "reviewer": who["user"], "decision": b.decision, "note": b.note})
-    _audit(who, "dsar", "decision_caso", b.case_id, f"{b.decision} (HTTP {r.status_code})")
-    if r.status_code >= 400:
-        raise HTTPException(r.status_code, r.json().get("detail", r.text[:300]))
-    return r.json()
+async def dsar_decidir(b: DecideBody, who: dict = Depends(auth.require("DPO", "Legal"))):
+    # Erasure and objection need two approvals (DPO and Legal); G3 enforces it. Legal only approves or rejects.
+    if who["role"] == "Legal" and b.decision not in ("APPROVED", "REJECTED"):
+        raise HTTPException(403, "Asesoría Legal solo aprueba o rechaza")
+    return await _g3("decide", {"case_id": b.case_id, "reviewer": who["user"], "decision": b.decision, "note": b.note,
+                                "role": who["role"]}, who, "decision_caso", b.case_id, b.decision)
+
+
+@router.post("/human/dsar/atender")
+async def dsar_atender(b: FulfillBody, who: dict = Depends(auth.require("DPO"))):
+    return await _g3("fulfill", {"case_id": b.case_id, "reviewer": who["user"], "outcome": b.outcome, "evidence": b.evidence,
+                                 "responded_on": b.responded_on, "note": b.note}, who, "atencion_caso", b.case_id, b.outcome)
+
+
+@router.post("/human/dsar/cerrar")
+async def dsar_cerrar(b: CloseBody, who: dict = Depends(auth.require("DPO"))):
+    return await _g3("close", {"case_id": b.case_id, "reviewer": who["user"], "note": b.note, "evidence": b.evidence},
+                     who, "cierre_caso", b.case_id, "CLOSED")
 
 
 # G3 case work (expediente, draft, extension, export, mail intake, outbox, indicators, policy): DPO only.

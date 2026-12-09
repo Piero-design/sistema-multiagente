@@ -51,7 +51,7 @@ La salida de un LLM no es idéntica byte a byte. Se compararon estructura, campo
 
 - Al auditar un contrato, G5 guarda en PostgreSQL: 1 evaluación (`core_dpaassessment`), 26 resultados de control, 1 contrato y 1 tercero; sin fila de aprobación (queda pendiente del DPO).
 - Un test comprueba que el rol `agente7` no puede borrar en `core_asset` (permission denied).
-- **Por qué no lo usan G1, G2, G3, G4, G7 ni G8:** las tablas de negocio de Gestitel guardan códigos de listas (tipo, estado, clasificación) definidos en los modelos Django, no en la base; mapearlos sería inventar valores. G3 además no debe guardar datos del solicitante (`core_arcorequest` exige nombre y documento). G2 y G7 no tienen almacén propio que migrar. Para hacerlo falta el código de los modelos Django del profesor.
+- **Por qué no lo usan G1, G2, G4, G7 ni G8** (G3 sí lo usa desde diciembre: ver la actualización del Grupo 3 al final): las tablas de negocio de Gestitel guardan códigos de listas (tipo, estado, clasificación) definidos en los modelos Django, no en la base; mapearlos sería inventar valores. G3 además no debe guardar datos del solicitante (`core_arcorequest` exige nombre y documento). G2 y G7 no tienen almacén propio que migrar. Para hacerlo falta el código de los modelos Django del profesor.
 
 - **Adaptación posible sin inventar datos:** cada ejecución de cualquier agente deja una fila de solo metadatos en `demo.core_securitylog` (texto libre y JSON; las tablas de negocio no se tocan). Test: la fila existe y no contiene datos de entrada.
 - Se comprobó que el script del profesor no trae comentarios, restricciones CHECK ni catálogos para los códigos de las tablas de negocio (solo las tablas de G5 los tienen), por lo que no se mapearon incidentes, auditorías ni solicitudes.
@@ -114,7 +114,34 @@ Límites: la prueba automática `test_integral_case_uses_the_eight_agents_and_wa
 
 - **Modo `ollama`**: solo `docker compose --profile ollama config`. Ver `docs/installation/OLLAMA_OTRA_PC.md`.
 - **G2** queda bloqueado por defecto (control de alcance del grupo). El chat se probó con el control abierto de forma temporal; para dejarlo operativo: `G2_SCOPE_N8N_REVIEWED=true` en `.env`.
-- Las reglas de aprobación humana de G3, G5 y G8 se verifican a nivel de **capacidades expuestas** (ninguna acción de aprobar/decidir/enviar); no se probó contra los endpoints nativos de decisión.
+- Las reglas de aprobación humana de G5 y G8 se verifican a nivel de **capacidades expuestas** (ninguna acción de aprobar/decidir/enviar); no se probó contra los endpoints nativos de decisión. Las de G3 se prueban contra los endpoints de `/api/human/dsar/*` (`tests/integration/test_human.py`).
 - No hay test de la regla de G3 "la nube solo recibe hechos minimizados": su servidor MCP no usa LLM.
-- Handoffs de G3 a otros agentes: no se transportan todavía; la tabla `orchestrator.handoff` existe pero está sin uso.
+- ~~Handoffs de G3 a otros agentes: no se transportan todavía.~~ Superado: el flujo `dsar_handoffs` los transporta y registra en `orchestrator.handoff` (ver «Flujos entre agentes»).
 - Las cuentas de la página de revisión son de demostración (`HUMAN_USERS`); no es un sistema de identidad completo.
+
+## Actualización del Grupo 3 (2026-12-08, rama `grupo3-revision`)
+
+Pruebas del agente ejecutadas en la laptop de desarrollo (Python 3.14, sin Docker):
+
+| Prueba | Resultado |
+|---|---|
+| `pytest -q` (SQLite) | 172 pasan, 2 omitidas (las 2 exigen PostgreSQL) |
+| `DSAR_TEST_PG_DSN=… pytest -q` (PostgreSQL 18 real, un esquema temporal por prueba) | 174 pasan |
+| `pytest -q tests/core` | 129 pasan (eran 115 en la línea base) |
+| Seed `g3_01` en una base nueva y en una con la versión anterior | Mismo resultado; recargar no cambia nada ni deja historial huérfano |
+| Rol `agente_g3_lectura` | Lee `core_arcorequest` y `core_process`; `auth_user` y `DELETE`: permission denied |
+| Puente `g3_human.py` (TestClient): aprobación doble → atención → cierre | 1.ª aprobación sin handoffs; cerrar antes de atender → 422; al cerrar, 1 sobre más a `evidencia` |
+
+Cambios cubiertos: seed en `database/seeds` (issue #5), feriados 2024-2028, sobre a Inventario con códigos de proceso UNSA (issue #8), sobres y exportaciones guardados en la base (sin archivos propios), estatus del responsable en la Demo 2, ciclo `APPROVED → FULFILLED/PARTIALLY_FULFILLED → CLOSED` y doble aprobación DPO + Asesoría Legal en supresión y oposición.
+
+**Plataforma completa** (`docker compose up --build`, `LLM_MODE=mock`, 2026-12-08):
+
+| Prueba | Resultado |
+|---|---|
+| `db-init` | Seeds en dos pasos (G5 → G3, G7) sin errores; `demo` tiene 190 ARCO, 120 consentimientos y 177 eventos del G3 en ids 3001-3190 / 3001-3120 / 3001-3177 |
+| `tests/integration` de G3 y decisiones humanas (`test_human.py`, `test_flows.py`) | 8 pasan: roles, doble aprobación DPO → Legal, atención y cierre, gestión DSAR y transporte de sobres a G4/G5/G6 |
+| Demo 1 por el orquestador (Q1-Q5) | Las cifras coinciden con `docs/entregables/grupo3/preguntas_demo.md` |
+| Demo 2 por el orquestador y Gestión DPO | 12 abiertos (5/3/4); responsables 3 atrasados, 2 a medias, 2 al día; `estatus=atrasado` prepara 5 correos diferenciados y repetir no duplica |
+
+Las otras 6 pruebas de esos archivos fallan por causas ajenas al G3: G2 bloqueado por su control de alcance (`G2_SCOPE_N8N_REVIEWED`) y G5/G8 sin modelo real en modo `mock`. Se corrigió una prueba del G3 que usaba una fecha fija (2026-11-03): su plazo ya había vencido y el agente rechazaba la prórroga, como exige el art. 71.2.
+

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .profiles import MUTATING_RIGHTS
-from .states import ALLOWED_STATES, ENGINE_FINAL_STATES, HUMAN_ONLY_STATES
+from .states import ALLOWED_STATES, CLOSABLE_STATES, ENGINE_FINAL_STATES, FULFILLMENT_STATES, HUMAN_ONLY_STATES
 
 REQUIRED_FIELDS = frozenset({
     "case_id", "request_type", "status", "deadline_at", "identity_verification",
@@ -81,6 +81,37 @@ def _decision(package: dict[str, Any]) -> list[str]:
         errors.append(f"Un estado {status} exige una decision humana registrada")
     if status in {"APPROVED", "REJECTED"} and package["identity_verification"].get("status") != "verified":
         errors.append("No se puede decidir un caso sin identidad verificada")
+    required = decision.get("approvals_required", 1)
+    if status == "APPROVED" and required > 1:
+        reviewers = {item.get("reviewer") for item in package.get("approvals") or [] if item.get("reviewer")}
+        if len(reviewers) < required:
+            errors.append(f"La aprobacion exige {required} personas distintas")
+    return errors
+
+
+def _lifecycle(package: dict[str, Any]) -> list[str]:
+    """Atención y cierre: solo tras una decisión humana y con quién, cuándo y con qué evidencia."""
+    status = package["status"]
+    decision = (package.get("human_decision") or {}).get("decision")
+    fulfillment = package.get("fulfillment")
+    errors = []
+    if status in FULFILLMENT_STATES or (status == "CLOSED" and fulfillment):
+        if decision != "APPROVED":
+            errors.append("Solo se atiende una solicitud aprobada por una persona")
+        if not isinstance(fulfillment, dict) or not fulfillment.get("reviewer") or not fulfillment.get("evidence"):
+            errors.append("La atencion no registra quien la hizo ni su evidencia")
+        elif status in FULFILLMENT_STATES and fulfillment.get("outcome") != status:
+            errors.append("El resultado de la atencion no coincide con el estado")
+    elif fulfillment:
+        errors.append("Hay una atencion registrada fuera de los estados de atencion o cierre")
+    closure = package.get("closure")
+    if status == "CLOSED":
+        if not isinstance(closure, dict) or not closure.get("reviewer") or closure.get("previous_status") not in CLOSABLE_STATES:
+            errors.append("El cierre no registra quien lo hizo ni el estado previo")
+        elif closure["previous_status"] == "REJECTED" and (decision != "REJECTED" or not closure.get("evidence")):
+            errors.append("Cerrar un rechazo exige la decision humana y la evidencia de la comunicacion al titular")
+    elif closure:
+        errors.append("Hay un cierre registrado en un expediente abierto")
     return errors
 
 
@@ -153,7 +184,7 @@ def validate(package: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     if package["status"] not in ALLOWED_STATES:
         errors.append("Estado no admitido")
-    for check in (_actions, _rights, _deadlines, _decision, _suspension, _audit, _records):
+    for check in (_actions, _rights, _deadlines, _decision, _lifecycle, _suspension, _audit, _records):
         errors.extend(check(package))
     if set(package["source_hashes"]) != SOURCE_HASH_KEYS:
         errors.append("Faltan hashes de las entradas")

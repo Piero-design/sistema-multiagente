@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "fuente": "Procesos UNSA del issue #8 (G6, PII Process). Códigos PROPUESTOS por el G3 para demo.core_process.code hasta que G6 publique los suyos: si cambian, se editan aquí y el código del agente no se toca.",
+  "procesos": {
+    "PROC-ADM": {"nombre": "Admisión", "tipo": "core"},
+    "PROC-MAT": {"nombre": "Matrícula", "tipo": "core"},
+    "PROC-NOT": {"nombre": "Notas", "tipo": "core"},
+    "PROC-PAY": {"nombre": "PayUNSA", "tipo": "core"},
+    "PROC-PLA": {"nombre": "Planillas CAS/Docentes", "tipo": "apoyo"},
+    "PROC-BIE": {"nombre": "Bienestar/Centro Médico", "tipo": "apoyo"}
+  },
+  "sistemas": {
+    "crm-demo": "PROC-ADM",
+    "benefits-demo": "PROC-BIE",
+    "hris-demo": "PROC-PLA"
+  }
+}
