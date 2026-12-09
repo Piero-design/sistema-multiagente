@@ -120,3 +120,24 @@ test('una pregunta sobre la norma no arrastra cifras del registro', () => {
   assert.equal(intencionDatos('¿Cuántos riesgos críticos hay?').resumen, true);
   assert.equal(intencionDatos('¿Cuántos riesgos tiene el registro según la norma ISO?').resumen, true);
 });
+
+test('intencionDatos detecta sede y año para listar riesgos concretos', () => {
+  assert.deepEqual(intencionDatos('¿Qué riesgos hubo en la UNSA sede Camaná en el año 2025?').filtro, {anio: 2025, sede: 'Camaná'});
+  assert.deepEqual(intencionDatos('¿Cuál fue el riesgo más alto de la sede El Pedregal?').filtro, {anio: null, sede: 'El Pedregal'});
+  assert.deepEqual(intencionDatos('¿Cuáles fueron los riesgos críticos en 2026?').filtro, {anio: 2026, sede: null});
+  assert.equal(intencionDatos('Resumen del registro de riesgos 2026').filtro, undefined);           // sin petición de detalle
+  assert.equal(intencionDatos('¿Qué riesgos son recurrentes en 2024-2026?').filtro, undefined);     // rango de años, no uno
+});
+
+test('contextoDatos lista los riesgos filtrados antes del resumen', async () => {
+  const db = {
+    resumen: async () => [{anio: 2025, riesgos: 35, recurrentes: 20, abiertos: 0, en_tratamiento: 17, cerrados: 18, residual: {C: 1, H: 4, M: 21, L: 9}}],
+    riesgosDe: async (f) => { assert.deepEqual(f, {anio: 2025, sede: 'Camaná'}); return [
+      {codigo: 'G2-R25-07', anio: 2025, sede: 'Camaná', proceso: 'Matrícula', amenaza: 'Acceso no autorizado', vulnerabilidad: 'Contraseñas débiles',
+        inicial: {severidad: 'H', nivel: 9}, residual: {severidad: 'M', nivel: 6}, owner: 'Ana Ruiz', planes: ['G2-PT25-07']}]; },
+  };
+  const ctx = await contextoDatos(db, {resumen: true, filtro: {anio: 2025, sede: 'Camaná'}});
+  assert.match(ctx, /Riesgos de sede Camaná, año 2025: 1/);
+  assert.match(ctx, /G2-R25-07 \| Matrícula \| Acceso no autorizado \(Contraseñas débiles\) \| H 9→M 6 \| Ana Ruiz \| G2-PT25-07/);
+  assert.ok(ctx.indexOf('Riesgos de sede') < ctx.indexOf('Resumen por año'));
+});

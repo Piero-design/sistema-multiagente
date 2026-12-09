@@ -323,7 +323,7 @@ Si citas un adjunto, indica archivo y página/sección si está disponible. No l
     if (webResult) parts.push(webContext(webResult.sources,webResult.query));
     const mapa=mapaNormativo(message); if(mapa)parts.push(mapa);   // cláusulas y anexos que la respuesta debe cubrir
     const intencion=riesgosDb?intencionDatos(message):null;
-    if (intencion) { try { const ctx=await contextoDatos(riesgosDb,intencion,Math.min(4500,7400-parts.join('').length)); if(ctx)parts.push(ctx); } catch(err) { console.error('[riesgos] contexto', err?.message||err); } }
+    if (intencion) { try { const ctx=await contextoDatos(riesgosDb,intencion,Math.min(4500,6600-parts.join('').length)); if(ctx)parts.push(ctx); } catch(err) { console.error('[riesgos] contexto', err?.message||err); } }
     // Respaldo normativo: lo pone la plataforma, no hace falta que el usuario lo pida.
     parts.push('Fundamenta toda referencia normativa en ISO/IEC 27701:2025 (y en las normas ISO que ella cita) recuperada del RAG; si una afirmación no tiene respaldo en la norma, dilo en lugar de suponerlo.'
       + (mapa ? ' El MAPA NORMATIVO es una guía interna para cubrir los apartados correctos: inclúyelo como sección propia solo si la consulta pregunta qué cláusulas o anexos aplican.' : ''));
