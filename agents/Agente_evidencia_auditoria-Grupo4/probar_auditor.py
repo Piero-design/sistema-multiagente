@@ -26,7 +26,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E1",
         "nombre": "Política de Privacidad (POL-PRI-01 v1.0)",
         "tipo": "Política interna",
-        "control": "CL-04 – Política de Privacidad del PIMS",
+        "control": "5.2 – Política de Privacidad del PIMS",
         "rol": "Responsable",
         "texto": (
             "POLÍTICA DE PRIVACIDAD - Organización Ejemplo S.A.C. Versión 1.0 (Aprobada en marzo 2021).\n"
@@ -45,7 +45,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("No", "Omite la designación del Oficial de Datos Personales exigida por el nuevo reglamento.")
         },
         "resultado": "No conformidad menor",
-        "hallazgo": "Requisito: Mantener la política de privacidad actualizada y alineada a la normativa vigente (CL-04; D.S. 016-2024-JUS). Evidencia: POL-PRI-01 v1.0 data de 2021 y cita el D.S. 003-2013-JUS. Desviación: La política está desactualizada frente al marco normativo vigente desde el 30/03/2025.",
+        "hallazgo": "Requisito: Mantener la política de privacidad actualizada y alineada a la normativa vigente (5.2; D.S. 016-2024-JUS). Evidencia: POL-PRI-01 v1.0 data de 2021 y cita el D.S. 003-2013-JUS. Desviación: La política está desactualizada frente al marco normativo vigente desde el 30/03/2025.",
         "base_legal": "Ley 29733 y D.S. N.º 016-2024-JUS (Seguridad y Gobernanza).",
         "recomendacion": "Actualizar la política, adecuarla al D.S. 016-2024-JUS, formalizar la figura del Oficial de Datos Personales y fijar ciclo anual de revisión.",
         "evidencia_adicional": "Nueva versión aprobada por Gerencia General con firma del ODP."
@@ -54,7 +54,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E2",
         "nombre": "Registro de Consentimientos de Marketing (REG-CON-01)",
         "tipo": "Registro de base de datos",
-        "control": "RT-02 – Demostración del Consentimiento",
+        "control": "A.1.2.5 – Demostración del Consentimiento",
         "rol": "Responsable",
         "texto": (
             "REGISTRO CRM MARKETING - Organización Ejemplo S.A.C.\n"
@@ -73,7 +73,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("No", "Faltan campos obligatorios: fecha, mecanismo y texto informativo aceptado.")
         },
         "resultado": "No conformidad mayor",
-        "hallazgo": "Requisito: El responsable debe demostrar que el titular otorgó consentimiento libre, previo, expreso e informado (RT-02; Ley 29733 art. 13). Evidencia: En REG-CON-01, 4 de 12 titulares carecen de fecha y canal. Desviación: Tratamiento comercial sin prueba de consentimiento legal.",
+        "hallazgo": "Requisito: El responsable debe demostrar que el titular otorgó consentimiento libre, previo, expreso e informado (A.1.2.5; Ley 29733 art. 13). Evidencia: En REG-CON-01, 4 de 12 titulares carecen de fecha y canal. Desviación: Tratamiento comercial sin prueba de consentimiento legal.",
         "base_legal": "Ley 29733, Arts. 5 (Principio de Consentimiento) y 13.",
         "recomendacion": "Bloquear temporalmente los 4 registros de campañas de marketing hasta obtener ratificación del consentimiento o depurarlos de la base.",
         "evidencia_adicional": "Logs de trazabilidad del CRM o correo de reconfirmación de consentimiento."
@@ -82,7 +82,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E3",
         "nombre": "Procedimiento de Derechos ARCO (PRO-ARCO-01 v2.0)",
         "tipo": "Procedimiento operativo",
-        "control": "RT-07 – Mecanismos para Ejercicio de Derechos del Titular",
+        "control": "A.1.3.10 – Mecanismos para Ejercicio de Derechos del Titular",
         "rol": "Responsable",
         "texto": (
             "PROCEDIMIENTO DE DERECHOS ARCO - PRO-ARCO-01 v2.0 (Enero 2026).\n"
@@ -101,7 +101,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("Parcial", "Remite genéricamente a 'plazos del reglamento' sin detallar días hábiles específicos.")
         },
         "resultado": "No conformidad menor",
-        "hallazgo": "Requisito: Procedimiento documentado con plazos operacionales claros (RT-07; D.S. 016-2024-JUS). Evidencia: PRO-ARCO-01 v2.0 omite fijar plazos numéricos para medir el cumplimiento del servicio. Desviación: Dificulta la medición objetiva del cumplimiento de plazos legales.",
+        "hallazgo": "Requisito: Procedimiento documentado con plazos operacionales claros (A.1.3.10; D.S. 016-2024-JUS). Evidencia: PRO-ARCO-01 v2.0 omite fijar plazos numéricos para medir el cumplimiento del servicio. Desviación: Dificulta la medición objetiva del cumplimiento de plazos legales.",
         "base_legal": "Ley 29733 art. 19 y Reglamento D.S. 016-2024-JUS.",
         "recomendacion": "Incorporar en el procedimiento la tabla explícita de plazos de respuesta en días hábiles y formatos de expedientes.",
         "evidencia_adicional": "Expedientes de atención ARCO tramitados en el último semestre."
@@ -110,7 +110,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E4",
         "nombre": "Acta de Capacitación en Protección de Datos",
         "tipo": "Registro / Acta",
-        "control": "CL-09 – Competencia y Concienciación",
+        "control": "7.2 – Competencia y Concienciación",
         "rol": "Responsable",
         "texto": (
             "ACTA DE CAPACITACIÓN - Organización Ejemplo S.A.C.\n"
@@ -129,7 +129,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("Parcial", "Falta el instrumento de evaluación de eficacia de la formación.")
         },
         "resultado": "Oportunidad de mejora",
-        "hallazgo": "Requisito: Evaluar la eficacia de las acciones de formación en privacidad (CL-09; ISO 27701 cláusula 7.2). Evidencia: Acta de capacitación con 96% de asistencia sin medición de aprendizaje. Desviación: Se cumplió con impartir la charla pero no se midió la asimilación del conocimiento.",
+        "hallazgo": "Requisito: Evaluar la eficacia de las acciones de formación en privacidad (7.2; ISO 27701 cláusula 7.2). Evidencia: Acta de capacitación con 96% de asistencia sin medición de aprendizaje. Desviación: Se cumplió con impartir la charla pero no se midió la asimilación del conocimiento.",
         "base_legal": "ISO/IEC 27701:2025 Cláusula 7.2 y Ley 29733.",
         "recomendacion": "Implementar un test corto post-capacitación y un seguimiento semestral de incidentes atribuibles a error humano.",
         "evidencia_adicional": "Resultados de encuestas o evaluaciones de desempeño en privacidad."
@@ -138,7 +138,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E5",
         "nombre": "Contrato de Prestación de Servicios Call Center",
         "tipo": "Contrato comercial",
-        "control": "RT-15 – Relaciones con Encargados del Tratamiento",
+        "control": "A.1.2.7 – Relaciones con Encargados del Tratamiento",
         "rol": "Responsable",
         "texto": (
             "CONTRATO DE SERVICIOS DE TELEVENDEDORES - Organización Ejemplo S.A.C. y TeleCall Perú S.A.\n"
@@ -157,7 +157,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("No", "Omite el 100% de exigencias del art. 30 del D.S. 016-2024-JUS.")
         },
         "resultado": "No conformidad mayor",
-        "hallazgo": "Requisito: El tratamiento por encargo debe formalizarse por contrato con cláusulas mínimas de seguridad, confidencialidad, subcontratación y destrucción (RT-15; D.S. 016-2024-JUS art. 30). Evidencia: Contrato con TeleCall sin firmar y sin estipulaciones de protección de datos. Desviación: Transmisión de PII a terceros sin amparo contractual vinculante.",
+        "hallazgo": "Requisito: El tratamiento por encargo debe formalizarse por contrato con cláusulas mínimas de seguridad, confidencialidad, subcontratación y destrucción (A.1.2.7; D.S. 016-2024-JUS art. 30). Evidencia: Contrato con TeleCall sin firmar y sin estipulaciones de protección de datos. Desviación: Transmisión de PII a terceros sin amparo contractual vinculante.",
         "base_legal": "Ley 29733 art. 16 y Reglamento D.S. 016-2024-JUS art. 30.",
         "recomendacion": "Suscribir de inmediato una adenda DPA (Data Processing Agreement) con las cláusulas tipo de la ANPD antes de continuar la transferencia de bases de datos.",
         "evidencia_adicional": "Adenda firmada digitalmente y constancia de auditoría al proveedor."
@@ -166,7 +166,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E6",
         "nombre": "Procedimiento de Gestión de Incidentes (PRO-INC-01 v0.3)",
         "tipo": "Procedimiento de seguridad",
-        "control": "SG-04 – Notificación y Respuesta a Brechas de Privacidad",
+        "control": "A.3.11 / A.3.12 – Notificación y Respuesta a Brechas de Privacidad",
         "rol": "Responsable",
         "texto": (
             "PROCEDIMIENTO DE INCIDENTES DE PRIVACIDAD - Versión 0.3 (Borrador de trabajo).\n"
@@ -184,7 +184,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("No", "Omite el registro de incidentes y fija un plazo ilegal.")
         },
         "resultado": "No conformidad mayor",
-        "hallazgo": "Requisito: Notificar a la Autoridad Nacional de Protección de Datos Personales dentro del plazo legal de 48 horas (SG-04; D.S. 016-2024-JUS). Evidencia: PRO-INC-01 v0.3 fija un plazo de 72 horas y está sin aprobar. Desviación: Incumplimiento directo de la normativa legal peruana en materia de brechas de seguridad.",
+        "hallazgo": "Requisito: Notificar a la Autoridad Nacional de Protección de Datos Personales dentro del plazo legal de 48 horas (A.3.11 / A.3.12; D.S. 016-2024-JUS). Evidencia: PRO-INC-01 v0.3 fija un plazo de 72 horas y está sin aprobar. Desviación: Incumplimiento directo de la normativa legal peruana en materia de brechas de seguridad.",
         "base_legal": "D.S. N.º 016-2024-JUS (Obligación de notificación en 48 horas).",
         "recomendacion": "Corregir el procedimiento fijando el plazo de 48 horas, aprobarlo por Alta Dirección y poner en producción la bitácora de incidentes.",
         "evidencia_adicional": "Procedimiento v1.0 aprobado y constancia de difusión al equipo de TI/CISO."
@@ -193,7 +193,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E7",
         "nombre": "Inventario de Tratamientos (INV-TRA-01 v1.1)",
         "tipo": "Registro / RoPA",
-        "control": "CL-12 – Registro de Actividades de Tratamiento (RoPA)",
+        "control": "8.1 – Registro de Actividades de Tratamiento (RoPA)",
         "rol": "Responsable",
         "texto": (
             "REGISTRO DE BANCOS Y ACTIVIDADES DE TRATAMIENTO - INV-TRA-01 v1.1 (Actualizado dic 2025).\n"
@@ -211,7 +211,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("No", "Faltan procesos y columnas esenciales de licitud y retención.")
         },
         "resultado": "No conformidad menor",
-        "hallazgo": "Requisito: Identificar y documentar todas las actividades de tratamiento con su respectiva base jurídica (CL-12; ISO 27701 cláusula 6.1.2). Evidencia: INV-TRA-01 v1.1 omite 3 procesos y no indica base legal para videovigilancia. Desviación: Inventario parcial que vulnera el principio de legalidad.",
+        "hallazgo": "Requisito: Identificar y documentar todas las actividades de tratamiento con su respectiva base jurídica (8.1; ISO 27701 cláusula 6.1.2). Evidencia: INV-TRA-01 v1.1 omite 3 procesos y no indica base legal para videovigilancia. Desviación: Inventario parcial que vulnera el principio de legalidad.",
         "base_legal": "Ley 29733 art. 12 y D.S. 016-2024-JUS.",
         "recomendacion": "Completar los 3 procesos faltantes e incorporar las bases jurídicas (interés legítimo / cumplimiento legal) y plazos de supresión.",
         "evidencia_adicional": "Formularios de recolección de datos de videovigilancia y control de accesos."
@@ -220,7 +220,7 @@ EVIDENCIAS_PRUEBA = {
         "codigo": "E8",
         "nombre": "Nota de Entrevista al Jefe de TI",
         "tipo": "Entrevista verbal",
-        "control": "SG-02 – Cifrado y Salvaguardas Técnicas de PII",
+        "control": "A.3.26 – Cifrado y Salvaguardas Técnicas de PII",
         "rol": "Responsable",
         "texto": (
             "MINUTA DE REUNIÓN DE AUDITORÍA - 28/09/2026.\n"
@@ -238,7 +238,7 @@ EVIDENCIAS_PRUEBA = {
             "Completitud": ("No", "Carece de todo elemento técnico probatorio.")
         },
         "resultado": "No verificable",
-        "hallazgo": "Requisito: Demostrar la aplicación de medidas técnicas de cifrado de PII (SG-02; ISO 27701 cláusula 8). Evidencia: Nota testimonial del Jefe de TI sin soporte técnico. Desviación: Regla de oro: Sin evidencia no hay conformidad. La declaración verbal es insuficiente para dictaminar cumplimiento.",
+        "hallazgo": "Requisito: Demostrar la aplicación de medidas técnicas de cifrado de PII (A.3.26; ISO 27701 cláusula 8). Evidencia: Nota testimonial del Jefe de TI sin soporte técnico. Desviación: Regla de oro: Sin evidencia no hay conformidad. La declaración verbal es insuficiente para dictaminar cumplimiento.",
         "base_legal": "D.S. N.º 016-2024-JUS (Medidas de seguridad técnicas obligatorias).",
         "recomendacion": "Solicitar la política de cifrado formal, captura de configuración de TDE/pgcrypto en PostgreSQL y certificado TLS del servidor.",
         "evidencia_adicional": "Reporte de auditoría de configuración de base de datos y matriz de roles de acceso."

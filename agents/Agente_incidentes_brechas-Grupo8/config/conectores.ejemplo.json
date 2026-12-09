@@ -11,6 +11,10 @@
     { "id": "casos-previos", "tipo": "carpeta", "ruta": "salidas", "descripcion": "Expedientes de incidentes ya analizados" }
   ],
   "sistemas": [
+    {
+      "id": "gestitel-incidentes", "tipo": "postgres",
+      "descripcion": "Histórico de incidentes 2024-2026 de la UNSA (sede central y filiales) en la base PostgreSQL compartida, solo lectura. Se consulta con la herramienta ConsultarHistorico (métricas fijas) y PrepararAlertas, no con ConsultarSistema."
+    },
     { "id": "sisacad-auditoria", "tipo": "archivos", "ruta": "demo/unsa-notas/logs", "descripcion": "Registro de auditoría del Sistema Académico (SISACAD): cambios de notas y accesos de docentes" },
     { "id": "portal-admision", "tipo": "archivos", "ruta": "demo/unsa-admision/logs", "descripcion": "Accesos y errores del portal web de admisión" },
     { "id": "seguridad-perimetral", "tipo": "archivos", "ruta": "demo/unsa-ransomware/logs", "descripcion": "VPN, firewall, antivirus, autenticación y respaldos del Registro Académico" }

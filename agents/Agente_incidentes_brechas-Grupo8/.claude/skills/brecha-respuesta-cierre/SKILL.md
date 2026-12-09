@@ -24,7 +24,7 @@ Archivos previos de `salidas/<ID>/`. Información de la investigación si existe
 6. **Lecciones aprendidas** (control 5.27): qué funcionó, qué no, qué cambiar. Propón controles de `knowledge/estandares-incidentes.md` (sección 2) con su número.
 7. **Registro del incidente** (art. 35; ISO/IEC 27701 6.13.1.5): hechos, efectos, medidas, notificaciones realizadas y fechas.
 8. **Criterios de cierre**: contenido, erradicado, recuperado, notificaciones hechas o descartadas con fundamento, acciones correctivas asignadas.
-9. **Entregar** con `plantilla-informe-cierre.md` en `salidas/<ID>/04-respuesta-y-cierre.md`.
+9. **Entregar** con `plantilla-informe-cierre.md` en `salidas/<ID>/04-respuesta-y-cierre.md`. Completa **todos** los campos de la plantilla: metadatos (código = código base de `knowledge/codigos-documentos.md` + `-` + ID, versión 0.1, fecha actual, creado por «Agente de incidentes (borrador)», aprobado por «Pendiente»), historial, secciones 1, 2, 4 y 5 (cópialas de la plantilla; solo sustituye los `{{ }}`) y el contenido en la sección 3 sin quitar ningún campo. Nombre de la organización y cargos, del contexto; lo que no esté, `NO INDICADO` o `[VERIFICAR]`. El tiempo de retención no se inventa. El plan de respuesta, la causa raíz, las lecciones, los controles, el registro del art. 35 y los criterios de cierre van como subsecciones 3.1 en adelante. Aprobado por: Oficial de Datos Personales y responsable de seguridad.
 
 ## Acciones de contención típicas
 | Categoría | Contención | Cuidado con la evidencia |

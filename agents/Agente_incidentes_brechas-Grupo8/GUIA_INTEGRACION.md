@@ -68,6 +68,11 @@ El agente usa un servidor MCP propio (`web/autonomia/mcp.js`) con estas herramie
 | `ConsultarSistema` | Consulta logs o APIs de un sistema, solo lectura |
 | `BuscarQuejas` | Busca en el buzón de quejas |
 | `ProponerAccion` | Registra una acción propuesta que debe aprobar una persona |
+| `ConsultarHistorico` | Métricas del histórico 2024-2026 en PostgreSQL (solo lectura): tendencias, sedes, tipos, plazo de 48 h, tiempos de resolución, acciones pendientes y cumplimiento por responsable |
+| `PrepararAlertas` | Deja borradores de correo para los responsables con acciones vencidas o por vencer, diferenciados por situación (sin avance / a medias / al día). No envía nada |
+
+### Histórico en PostgreSQL
+`ConsultarHistorico` y `PrepararAlertas` (`web/autonomia/historico.js`) leen las tablas `demo.core_incident`, `core_incidentaction`, `core_incidenthistory` y `core_incidentrecipient` de la base compartida. El modelo **no escribe SQL**: elige una métrica de un catálogo cerrado y los filtros (fechas, sede, tipo, severidad, responsable) se validan y viajan como parámetros; cada consulta corre en una transacción de solo lectura con tope de 10 s. Conexión por variables de entorno: `G8_DB_HOST`, `G8_DB_PORT`, `G8_DB_NAME`, `G8_DB_USER` (`agente_g8`), `G8_DB_PASSWORD`, o `G8_DATABASE_URL`; sin ellas las herramientas responden que la base no está configurada y el resto del agente sigue funcionando. Los datos de prueba están en `database/seeds/g8_incidentes.sql` (convenciones en `database/seeds/README.md`). Pruebas: `G8_DB_HOST=… node --test pruebas/` (se omiten solas sin base).
 
 Otros grupos pueden declarar sus propios servicios como sistemas en `config/conectores.json` para que el agente los consulte.
 
@@ -83,7 +88,7 @@ Otros grupos pueden declarar sus propios servicios como sistemas en `config/cone
 | **Grupo 7 · Controles/SoA** | Controles ISO/IEC 27002 propuestos tras el incidente | Estado de implementación de los controles |
 | **Grupo 1 · Formación** | Lecciones aprendidas para capacitaciones (p. ej. phishing) | — |
 
-El intercambio es por referencias (id de expediente, activos, categorías de datos), nunca con valores de datos personales. Hoy no hay una conexión automática con los demás agentes ni con la base común: se hace por la API de la sección 4 o declarando sus servicios como conectores.
+El intercambio es por referencias (id de expediente, activos, categorías de datos), nunca con valores de datos personales. Con los demás agentes no hay conexión automática: se hace por la API de la sección 4 o declarando sus servicios como conectores. Con la base común sí: ver «Histórico en PostgreSQL» en la sección 5.
 
 ## 7. Reglas que deben respetarse
 

@@ -12,13 +12,17 @@ from pydantic import BaseModel
 from backend.adapters.agents import ADAPTERS
 from backend.api.controles_ui import router as controles_router
 from backend.api.formacion_ui import router as formacion_router
+from backend.api.audits_actions import router as g4_router
 from backend.api.human import router as human_router
+from backend.api.riesgos_ui import router as riesgos_router
 from backend.orchestrator import flows, orchestrator as orch
-from backend.services import db
+from backend.services import db, documents
 
 app = FastAPI(title="Plataforma multiagente PIMS")
 app.include_router(human_router)
 app.include_router(formacion_router)   # G1 own UI (/api/g1/*): isolated, outside the orchestrator
+app.include_router(riesgos_router)     # G2 ISO Studio exports (/api/g2/*); its chat goes through the orchestrator
+app.include_router(g4_router)
 app.include_router(controles_router)   # G7 indicators (/api/g7/indicadores/*): read-only, outside the orchestrator
 GATEWAY = os.getenv("GATEWAY_URL", "http://llm-gateway:8080")
 
@@ -92,6 +96,27 @@ async def execution(eid: str):
     if not s:
         raise HTTPException(404, "No existe")
     return {**s, **{k: v for k, v in (orch.get_result(eid) or {}).items() if k == "result"}}
+
+
+def _exec_docs(eid: str) -> list[dict]:
+    s = orch.get_status(eid)
+    if not s:
+        raise HTTPException(404, "No existe")
+    out = ((orch.get_result(eid) or {}).get("result") or {}).get("output")
+    return documents.extract(s["agent_id"], s["action"], out) if out is not None else []
+
+
+@app.get("/api/executions/{eid}/documentos")
+async def execution_documents(eid: str):
+    return documents.listing(_exec_docs(eid))
+
+
+@app.get("/api/executions/{eid}/documentos/{n}")
+async def execution_document(eid: str, n: int):
+    docs = _exec_docs(eid)
+    if not 0 <= n < len(docs):
+        raise HTTPException(404, "No existe ese documento")
+    return docs[n]
 
 
 @app.get("/api/activity")

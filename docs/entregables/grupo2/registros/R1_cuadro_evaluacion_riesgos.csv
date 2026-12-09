@@ -1,0 +1,4 @@
+codigo_riesgo,periodo,proceso,sede,activo_g6,codigo_amenaza,amenaza,codigo_vulnerabilidad,vulnerabilidad,risk_owner,probabilidad,impacto,nivel,severidad,riesgo_previo
+G2-R2026-001,2026,Admisión,Camaná,G6-A-ADM-CAM,AM-28,Fuga o revelación de información,VU-21,Información disponible para personas no autorizadas,Jorge Huamaní Ccori,2,4,8,H,G2-R2025-003
+G2-R2026-018,2026,Planillas CAS,El Pedregal,G6-A-CAS-PED,AM-28,Fuga o revelación de información,VU-21,Información disponible para personas no autorizadas,Iván Herrera Zúñiga,4,4,16,C,
+G2-R2026-019,2026,Planillas Docentes,Camaná,G6-A-DOC-CAM,AM-42,Acceso no autorizado al sistema de información,VU-20,Inadecuados derechos de usuario,Óscar Llerena Bustamante,4,3,12,C,

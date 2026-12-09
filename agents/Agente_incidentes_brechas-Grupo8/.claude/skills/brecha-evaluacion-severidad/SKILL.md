@@ -27,7 +27,7 @@ Preferible: `salidas/<ID>/01-ficha-incidente.md`. Alternativa: descripción libr
    - Notificar al **CNSD** (art. 34.5) si fue en entorno digital.
    - **Documentar** siempre (art. 35).
 8. **Plazos.** Repite la hora límite (48 h desde la toma de conocimiento) y cuánto falta. Si ya venció, indica que la notificación debe incluir los motivos de la demora (art. 34.1).
-9. **Entregar** con `plantilla-severidad.md` en `salidas/<ID>/02-evaluacion-severidad.md`.
+9. **Entregar** con `plantilla-severidad.md` en `salidas/<ID>/02-evaluacion-severidad.md`. Completa **todos** los campos de la plantilla: metadatos (código = código base de `knowledge/codigos-documentos.md` + `-` + ID, versión 0.1, fecha actual, creado por «Agente de incidentes (borrador)», aprobado por «Pendiente»), historial, secciones 1, 2, 4 y 5 (cópialas de la plantilla; solo sustituye los `{{ }}`) y el contenido en la sección 3 sin quitar ningún campo. Nombre de la organización y cargos, del contexto; lo que no esté, `NO INDICADO` o `[VERIFICAR]`. El tiempo de retención no se inventa. El cálculo ENISA y la decisión de notificación no cambian: solo cambia dónde se escriben (subsecciones 3.1 en adelante).
 
 ## Reglas
 - Cada valor numérico lleva su **justificación en una línea**: la puntuación debe ser reproducible por otra persona.

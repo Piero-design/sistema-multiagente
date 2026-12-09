@@ -163,3 +163,26 @@ def test_g5_deletion_is_a_dpo_only_human_action_and_rejects_paths():
                 {"tipo": "documento", "id": "unsa", "nombre": "ROF.exe"}):
         assert post("/api/human/terceros/eliminar", bad, dpo).status_code == 400, bad
     assert post("/api/human/terceros/eliminar", body, dpo).status_code == 404       # nothing to delete
+
+
+def test_integral_case_uses_the_eight_agents_and_waits_for_a_real_human_decision():
+    import time
+    dpo = login("dpo")
+    rid = httpx.post(f"{BASE}/api/flows/caso_integral", json={"params": {"organizacion": "UNSA-DEMO", "sistema": "SISACAD", "espera_minutos": 20}},
+                     timeout=30).json()["flow_run_id"]
+    end, decided, f = time.time() + 1500, False, {}
+    while time.time() < end:
+        f = get(f"/api/flows/{rid}").json()
+        wait = next((s for s in f["steps"] if s["action"] == "esperar_decision" and s["status"] == "running"), None)
+        if wait and not decided:                                  # the flow is paused: a person verifies and decides
+            case = wait["lee"].split()[1].rstrip(":")
+            assert post("/api/human/dsar/verificar", {"case_id": case, "method": "DNI presencial", "reference": "REF-INT"}, dpo).status_code == 200
+            assert post("/api/human/dsar/decidir", {"case_id": case, "decision": "APPROVED", "note": "ok"}, dpo).status_code == 200
+            decided = True
+        if f["status"] != "running":
+            break
+        time.sleep(5)
+    assert f["status"] == "succeeded", f.get("error")
+    assert {s["agent"] for s in f["steps"]} >= {"inventario", "incidentes", "terceros", "formacion", "riesgos", "controles", "dsar", "auditoria"}
+    r = f["result"]
+    assert r["decision_humana"] == "APPROVED" and r["controles_reflejados_en_g7"] and r["severidad"] != "no determinada"

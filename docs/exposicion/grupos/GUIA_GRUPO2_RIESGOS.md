@@ -23,7 +23,7 @@ Pregunta → Express (control de alcance) → Chat Trigger → agente → (a) sk
 Entrada: "Evalúa los riesgos de privacidad de un sistema de matrícula en línea que almacena DNI y correos de estudiantes." Salida obtenida en la prueba real: evaluación estructurada (contexto, activos, partes interesadas, rol de responsable) apoyada en las cláusulas 6.1.2 y 6.1.3. Pregunta de control: «¿qué exige la norma para la evaluación de riesgos?» → cita la cláusula 6.1.2 (páginas 13–14) recuperada de Qdrant. Una pregunta fuera de tema («receta de pizza») es rechazada por el propio agente (`OUT_OF_SCOPE`).
 
 ## 9. Original frente a integrada
-La UI React original se conserva en su carpeta. La integrada solo invoca el chat; PDF/DOCX, subidas y diagramas siguen en la original.
+La UI React original se conserva en su carpeta. Sus funciones están en `/agentes/riesgos` con el diseño común de la plataforma: asistente con memoria por conversación, respuestas en Markdown, diagramas Mermaid (SVG/PNG), exportación PDF/Word con los generadores del agente, herramientas y metodología de 7 etapas. Cada consulta pasa por el orquestador y queda en el historial. Las subidas de archivos siguen solo en la original.
 
 ## 10. Conexión al gateway LLM — qué es integración y qué es original
 El original está atado a **Gemini** (chat y embeddings). La integración genera, **solo al desplegar**, copias de los workflows con nodos compatibles con OpenAI apuntando al gateway (detalle en `docs/integration/MODIFICACIONES_A_AGENTES.md`). Los JSON originales no se tocan. La visión de Gemini queda desactivada porque evitaría el gateway.
@@ -59,3 +59,10 @@ No usa Gestitel. Su conocimiento vive en **Qdrant** (colección `iso27701_2025`,
 
 ## 16. Conclusiones
 Es el agente más complejo de integrar: se automatizó su puesta en marcha y se redirigió al gateway sin editar su fuente, con límites documentados.
+
+## 17. Registro de riesgos 2024-2026 y avisos a Risk Owners (issue #11)
+
+- **Datos:** `agents/Agente_evaluacion_riesgos-Grupo2/bd/` carga 105 evaluaciones sintéticas 2024-2026 en el módulo Risks de Gestitel (`demo.core_riskevaluation`, tratamientos, actividades y controles), enlazadas a los activos del Grupo 6. Además usa el esquema privado `riesgos_g2` (proceso y sede, avance, costos en S/ y borradores de aviso). `db-init` lo ejecuta al final; `G2_SEED_DATA=false` omite los datos. Supuestos: `bd/CODIGOS_SUPUESTOS.md`.
+- **Consultas:** la pestaña «Registro 2024-2026» muestra los riesgos recurrentes, los costos de mitigación y los Risk Owners atrasados. El chat recibe esas cifras como datos cuando la pregunta trata del registro.
+- **Demo 2:** en la pestaña «Avisos a Risk Owners», el DPO (con sesión iniciada) prepara un borrador por Risk Owner según su situación (atrasado, a medias o al día) y lo aprueba o rechaza. No se envía ningún correo.
+- **Entregable:** `docs/entregables/grupo2/` (documentos D1-D6 y registros R1-R6).

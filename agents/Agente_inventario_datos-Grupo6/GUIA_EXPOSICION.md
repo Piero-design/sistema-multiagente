@@ -1,3 +1,5 @@
+Para Continua 3, consulta la [guía de ejecución, demos y video](../../docs/entregables/grupo6/guia.md).
+
 # Explicación del Grupo 06 · 3 minutos
 
 ## Qué decir
@@ -30,6 +32,6 @@ Si el panel falla por estar abierto como archivo, usa la URL del servidor. Alter
 
 - **¿La skill sola hace el trabajo?** No. Son instrucciones de dominio cargadas por el servidor MCP; las operaciones reales están en el núcleo Python.
 - **¿Usa IA?** Un modelo cliente puede usar la skill y las herramientas MCP. El motor implementado usa reglas locales y no requiere un LLM. No se verificó razonamiento con un modelo real.
-- **¿Qué es simulado?** Los datos de matrícula y el expediente DSAR son ficticios. El registro SQLite, la validación, el hash y las llamadas MCP/HTTP son reales. No hay respuestas prefabricadas del agente.
+- **¿Qué es simulado?** Los datos de matrícula y el expediente DSAR son ficticios. El registro PostgreSQL, la validación, el hash y las llamadas MCP/HTTP son reales. No hay respuestas prefabricadas del agente.
 - **¿Qué falta para integrar todo?** El ejecutor central, las decisiones de base compartida/permisos y las llamadas de los demás consumidores. También faltan revisión humana autenticada y extracción semántica si se desea usar un modelo.
 - **¿Puede afirmar cumplimiento?** No. Es un borrador técnico con evidencia y pendientes; no sustituye una validación normativa.

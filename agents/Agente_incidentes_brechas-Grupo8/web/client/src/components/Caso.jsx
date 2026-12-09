@@ -11,7 +11,7 @@ function useAhora(ms = 30000) {
 }
 
 function extraeDecisiones(texto = '') {
-  const m = texto.match(/##\s*\d*\.?\s*Decisiones[^\n]*\n([\s\S]*?)(?=\n##\s|$)/i);
+  const m = texto.match(/#{2,3}\s*[\d.]*\s*Decisiones[^\n]*\n([\s\S]*?)(?=\n#{2,3}\s|$)/i);
   return m ? [...m[1].matchAll(/^\s*\d+\.\s+(.*)$/gm)].map(x => x[1]) : [];
 }
 
@@ -129,6 +129,10 @@ export default function Caso({ id }) {
           <header className="docbar"><span className="grow">{NOMBRES[doc] || doc}</span>
             <button className="btn sm" onClick={copiar}>{copiado}</button>
             <button className="btn sm" onClick={descargar}>Descargar .md</button>
+            {(e.docx || []).includes(doc.replace(/\.md$/, '.docx')) && (
+              <a className="btn sm primary" href={`/api/expediente/${id}/docx/${doc.replace(/\.md$/, '.docx')}`} download>Descargar .docx</a>
+            )}
+            {!!(e.docx || []).length && <a className="btn sm" href={`/api/expediente/${id}/docx.zip`} download>Expediente .zip</a>}
           </header>
           <div className="body"><Markdown text={e.docs[doc] || ''} onDoc={f => e.docs[f] && setDoc(f)} /></div>
         </div>

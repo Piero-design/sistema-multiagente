@@ -1,0 +1,4 @@
+cadena,proceso,sede,amenaza,vulnerabilidad,severidad_inicial_por_anio,severidad_residual_por_anio,eficacia_por_anio,estado_actual,risk_owner
+G2-R2024-004 → G2-R2025-003 → G2-R2026-001,Admisión,Camaná,Fuga o revelación de información,Información disponible para personas no autorizadas,C → C → H,C → H → M,P → P → P,T,Jorge Huamaní Ccori
+G2-R2024-035 → G2-R2025-020 → G2-R2026-010,Centro Médico,El Pedregal,Incumplimiento de leyes,Ausencia de registro del consentimiento del titular,C → C → H,C → H → M,P → P → (sin verificar),T,Sergio Del Carpio Montes
+G2-R2024-022 → G2-R2025-012 → G2-R2026-005,Matrícula,Mollendo,Modificación no autorizada de registros,Inadecuado control de cambios,C → H → M,H → M → M,P → P → (sin verificar),T,Carmen Rivera Talavera

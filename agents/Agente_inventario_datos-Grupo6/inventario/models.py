@@ -1,6 +1,8 @@
 """Contrato propio del Grupo 6, sin sustituir un protocolo común inexistente."""
 from __future__ import annotations
 
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -42,7 +44,7 @@ class Fuente(Model):
         return self
 
 
-Action = Literal["analizar", "registrar_activos", "clasificar_datos", "consultar_inventario", "mapear_tratamientos", "confirmar_cobertura", "exportar_evidencia"]
+Action = Literal["analizar", "registrar_activos", "clasificar_datos", "consultar_inventario", "mapear_tratamientos", "confirmar_cobertura", "exportar_evidencia", "historico_ropa", "redactar_recordatorios"]
 
 
 class Solicitud(Model):
@@ -55,8 +57,16 @@ class Solicitud(Model):
     missing_systems: list[Text] = Field(default_factory=list, max_length=100)
     found_systems: list[Text] = Field(default_factory=list, max_length=100)
 
+    desde: int = Field(default=2024, ge=2000, le=2100)
+    hasta: int = Field(default=2026, ge=2000, le=2100)
+    corte: date = Field(default_factory=lambda: datetime.now(ZoneInfo("America/Lima")).date(), strict=False)
+    sede: Literal["", "Central", "Camaná", "Mollendo", "El Pedregal"] = ""
+    estado: Literal["todos","atrasado","a_medias","al_dia","en_plazo"] = "todos"
+
     @model_validator(mode="after")
     def argumentos_segun_accion(self):
+        if self.desde > self.hasta:
+            raise ValueError("Revisa el intervalo de años")
         if self.accion in {"analizar", "registrar_activos"}:
             if not self.fuentes:
                 raise ValueError("Se requiere al menos una fuente.")

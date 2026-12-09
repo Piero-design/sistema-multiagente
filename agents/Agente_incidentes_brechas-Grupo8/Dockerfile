@@ -16,7 +16,7 @@ COPY knowledge ./knowledge
 COPY examples ./examples
 COPY demo ./demo
 COPY archivos-demo ./archivos-demo
-COPY web/server.js ./web/server.js
+COPY web/server.js web/docx-export.js ./web/
 COPY web/autonomia ./web/autonomia
 COPY config ./config
 COPY package.json package-lock.json ./

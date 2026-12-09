@@ -87,6 +87,22 @@ export async function agentPage(root, key, { header = true } = {}) {
   function showResult(e) {
     if (e.status === 'failed') return out.replaceChildren(alertBox('bad', `Falló: ${e.error}`));
     const r = e.result || {}, o = r.output ?? r, text = pickText(o);
+    if (key === 'inventario' && ['historico_ropa', 'redactar_recordatorios'].includes(o.accion)) {
+      const data = o.data;
+      const rows = data.registros || [];
+      const drafts = data.borradores || [];
+      const byYear = Object.entries(data.por_anio).map(([year, v]) =>
+        [year, v.atrasado || 0, v.a_medias || 0, v.al_dia || 0, v.en_plazo || 0]);
+      return out.replaceChildren(h('section', {class:'card'},
+        h('h2', {}, data.borradores ? 'Borradores de seguimiento ROPA' : 'Revisiones de tratamientos'),
+        h('p', {}, `${data.total} registros sintéticos · Corte ${data.corte} · PostgreSQL`),
+        table(['Año','Atrasadas','Parciales','Al día','En plazo'], byYear),
+        rows.length ? h('div',{class:'audit-table-scroll'},table(['Año','Sede','Proceso / ID','Activo / ID','ROPA','Responsable','Estado'],
+          rows.map(r=>[r.anio,r.sede,`${r.proceso_codigo} / ${r.proceso_id}`,`${r.activo_codigo} / ${r.activo_id}`,r.operation_id,r.responsable,r.estado]))) : null,
+        data.borradores ? h('p',{},`Correos enviados: ${data.enviados}`) : null,
+        ...drafts.map(d=>h('details',{},h('summary',{},`${d.para} · ${d.asunto}`),h('p',{},d.cuerpo))),
+        h('details',{},h('summary',{},'Fuente y ejecución'),h('pre',{},JSON.stringify({id:e.id,...data},null,2)))));
+    }
     if (o && o.docs) return out.replaceChildren(h('div', { class: 'card' }, docsView(o)));
     const incId = o && typeof o.incidente === 'string' && o.incidente !== 'None' ? o.incidente : null;
     out.replaceChildren(h('div', { class: 'card' },
@@ -94,7 +110,7 @@ export async function agentPage(root, key, { header = true } = {}) {
       o.motor_contingencia ? alertBox('warn', 'Resultado de contingencia mediante plantillas; no proviene de un modelo de IA.') : null,
       o.modo === 'M1' ? h('div', {}, h('h2', {}, 'Checklist inicial de evidencias'),
         h('p', {}, `${o.total} ítems · rol: ${o.rol} · alcance: ${o.alcance}`), alertBox('info', o.nota),
-        table(['Código interno', 'Tema', 'Requisito', 'Evidencia esperada', 'Responsable', 'Base legal del catálogo'], o.items.map(x => [x.codigo_interno, x.tema, x.requisito, x.evidencia_esperada, x.responsable, x.base_legal]))) : null,
+        table(['Referencia ISO', 'Tema', 'Requisito', 'Evidencia esperada', 'Responsable', 'Base legal del catálogo'], o.items.map(x => [x.referencia_iso || x.codigo_interno, x.tema, x.requisito, x.evidencia_esperada, x.responsable, x.base_legal]))) : null,
       o.modo === 'M3' ? h('div', {}, h('h2', {}, 'Matriz consolidada de evaluación de evidencias'),
         h('p', {}, `${o.total_evaluaciones} evaluaciones. No es la SoA de G7. Sin porcentaje de cumplimiento inferido.`),
         table(['Evidencia vinculada', 'Ejecución', 'SHA-256 del texto', 'Resultado propuesto', 'Revisión'], o.filas.map(x => [x.evidencia + (x.simulado ? ' (simulada)' : '') + (x.motor_contingencia ? ' (contingencia sin LLM)' : ''), x.ejecucion_id, x.sha256, x.severidad_propuesta, x.estado_revision])),

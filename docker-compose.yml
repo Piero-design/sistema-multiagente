@@ -50,6 +50,8 @@ services:
     depends_on:
       postgres: {condition: service_healthy}
     environment:
+      G6_DB_PASSWORD: ${G6_DB_PASSWORD:-}
+      G4_DB_PASSWORD: ${G4_DB_PASSWORD:-}
       POSTGRES_USER: ${POSTGRES_USER:-gestitel}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gestitel_dev_pw}
       POSTGRES_DB: ${POSTGRES_DB:-gestitel}
@@ -57,6 +59,7 @@ services:
       AGENTE_G1_DB_PASSWORD: ${AGENTE_G1_DB_PASSWORD:-agente_g1_dev_pw}   # G1: login of agente_g1 (schema formacion_g1)
       AGENTE7_DB_PASSWORD: ${AGENTE7_DB_PASSWORD:-agente7_dev_pw}
       AGENTE7_RO_PASSWORD: ${AGENTE7_RO_PASSWORD:-agente7ro_dev_pw}
+      AGENTE_G8_DB_PASSWORD: ${AGENTE_G8_DB_PASSWORD:-agente_g8_dev_pw}
       # G5: terceros/DPA extension + write role agente7 (default). false = only migration 007 + read-only role.
       G5_BD_EXTENSION: ${G5_BD_EXTENSION:-true}
       AGENTE_G5_RO_PASSWORD: ${AGENTE_G5_RO_PASSWORD:-agente_g5_ro_dev_pw}
@@ -65,11 +68,15 @@ services:
       AGENTE_G3_RO_PASSWORD: ${AGENTE_G3_RO_PASSWORD:-agente_g3_ro_dev_pw}
       AGENTE_G3_DB_PASSWORD: ${AGENTE_G3_DB_PASSWORD:-agente_g3_dev_pw}
       AGENTE_G7_DB_PASSWORD: ${AGENTE_G7_DB_PASSWORD:-agente_g7_dev_pw}   # G7: read-only login of agente_g7
+      # G2: role agente_g2 + schema riesgos_g2 + synthetic risks 2024-2026 (G2_SEED_DATA=false skips the data)
+      G2_SEED_DATA: ${G2_SEED_DATA:-true}
+      AGENTE_G2_DB_PASSWORD: ${AGENTE_G2_DB_PASSWORD:-agente_g2_dev_pw}
     volumes:
       - ./database:/database:ro
       - ./agents/Agente_terceros_dpa-Grupo5/bd:/g5bd:ro
       - ./agents/Agente_derechos_dsar-Grupo3/bd:/g3bd:ro
       - ./agents/Agente_controles_soa-Grupo7/bd:/g7bd:ro
+      - ./agents/Agente_evaluacion_riesgos-Grupo2/bd:/g2bd:ro
       - ./docker/scripts/db-init.sh:/db-init.sh:ro
     entrypoint: ["sh", "/db-init.sh"]
     networks: [internal]
@@ -100,6 +107,7 @@ services:
       db-init: {condition: service_completed_successfully}
       llm-gateway: {condition: service_healthy}
     environment:
+      G4_BRIDGE_TOKEN: ${G4_BRIDGE_TOKEN:-}
       DB_HOST: postgres
       DB_NAME: ${POSTGRES_DB:-gestitel}
       DB_USER: orchestrator_rw
@@ -129,6 +137,7 @@ services:
       AGENT_G2_URL: http://agent-g2:4318
       AGENT_G3_URL: http://agent-g3:8001/mcp
       AGENT_G4_URL: http://agent-g4:8004
+      AGENT_G4_MCP_URL: http://agent-g4-mcp:8014/mcp
       AGENT_G5_URL: http://agent-g5:5678
       AGENT_G6_URL: http://agent-g6:8006
       AGENT_G7_URL: http://agent-g7:5007
@@ -235,6 +244,43 @@ services:
       context: ./agents/Agente_evidencia_auditoria-Grupo4
       dockerfile: ../../docker/agents/g4.Dockerfile
     restart: unless-stopped
+    environment:
+      G4_DB_HOST: postgres
+      G4_DB_NAME: ${POSTGRES_DB:-gestitel}
+      G4_DB_USER: agente_g4
+      G4_DB_PASSWORD: ${G4_DB_PASSWORD:-}
+      G4_BRIDGE_TOKEN: ${G4_BRIDGE_TOKEN:-}
+      G4_GATEWAY_URL: http://llm-gateway:8080/g4/v1
+      LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
+      # Citaciones: servidor SMTP de prueba (Mailpit). Solo se aceptan destinatarios de estos dominios.
+      G4_SMTP_HOST: ${G4_SMTP_HOST:-mailpit}
+      G4_SMTP_PORT: ${G4_SMTP_PORT:-1025}
+      G4_MAIL_FROM: ${G4_MAIL_FROM:-auditoria-pims@pims-demo.invalid}
+      G4_MAIL_ALLOWED_DOMAINS: ${G4_MAIL_ALLOWED_DOMAINS:-pims-demo.invalid}
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+    networks: [internal]
+
+  agent-g4-mcp:                     # MCP server of G4 (read-only tools: SQL + RAG); same image as agent-g4
+    build:
+      context: ./agents/Agente_evidencia_auditoria-Grupo4
+      dockerfile: ../../docker/agents/g4.Dockerfile
+    restart: unless-stopped
+    command: ["python", "mcp_server.py", "--http", "--host", "0.0.0.0", "--port", "8014"]
+    environment:
+      G4_DB_HOST: postgres
+      G4_DB_NAME: ${POSTGRES_DB:-gestitel}
+      G4_DB_USER: agente_g4
+      G4_DB_PASSWORD: ${G4_DB_PASSWORD:-}
+    depends_on:
+      db-init: {condition: service_completed_successfully}
+    networks: [internal]
+
+  mailpit:                          # demo inbox for G4 notices (UI on localhost:8025 only)
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
     networks: [internal]
 
   agent-g6:
@@ -243,8 +289,12 @@ services:
       dockerfile: ../../docker/agents/g6.Dockerfile
     restart: unless-stopped
     environment:
-      INVENTARIO_DB_PATH: /data/inventario.sqlite3     # its own SQLite, in a volume; rule-based engine, no model
-    volumes: [g6data:/data]
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-gestitel}
+      PGUSER: agente_g6
+      PGPASSWORD: ${G6_DB_PASSWORD:-}
+    depends_on:
+      db-init: {condition: service_completed_successfully}
     networks: [internal]
 
   agent-g7:
@@ -281,12 +331,19 @@ services:
       HOST: 0.0.0.0
       PORT: "3100"
       BUZON_WEBHOOK_TOKEN: ${G8_BUZON_TOKEN:-}    # empty = the complaints webhook stays disabled (the agent's own default)
+      # Historical metrics connector (ConsultarHistorico / PrepararAlertas): read-only login on the shared Gestitel database.
+      G8_DB_HOST: postgres
+      G8_DB_NAME: ${POSTGRES_DB:-gestitel}
+      G8_DB_USER: agente_g8
+      G8_DB_PASSWORD: ${AGENTE_G8_DB_PASSWORD:-agente_g8_dev_pw}
     volumes:
       - ./docker/agents/g8_conectores.json:/app/config/conectores.json:ro   # systems G8 may read, incl. the other agents (GET only)
       - g8salidas:/app/salidas
       - g8buzon:/app/buzon
       - g8contextos:/app/contextos
-    depends_on: {llm-gateway: {condition: service_healthy}}
+    depends_on:
+      llm-gateway: {condition: service_healthy}
+      db-init: {condition: service_completed_successfully}
     networks: [internal]
 
   agent-g5:
@@ -339,6 +396,13 @@ services:
       QDRANT_API_KEY: ${QDRANT_API_KEY:-qdrant_dev_key}
       # The group's own human review gate. Left false until someone reviews the workflows (see docs).
       SCOPE_N8N_REVIEWED: ${G2_SCOPE_N8N_REVIEWED:-false}
+      # Risk register 2024-2026: role agente_g2 reads demo and writes only riesgos_g2.avisos (reminder drafts).
+      PG_HOST: postgres
+      PG_DATABASE: ${POSTGRES_DB:-gestitel}
+      PG_USER: agente_g2
+      PG_PASSWORD: ${AGENTE_G2_DB_PASSWORD:-agente_g2_dev_pw}
+      # Preparing/deciding reminder drafts is accepted only from the platform (which authenticates the DPO).
+      G2_BRIDGE_TOKEN: ${HUMAN_BRIDGE_TOKEN:-bridge_dev_token}
       # Gemini Vision stays disabled: it would bypass the gateway.
       GEMINI_VISION_API_KEY: ""
     volumes:

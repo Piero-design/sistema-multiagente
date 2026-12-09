@@ -1,6 +1,10 @@
 # Guía Grupo 4 — Agente de Evidencia y Auditoría (AuditPIMS)
 
-Tiempo sugerido: **6–8 min**.
+Para Continua 3, usa la [guía de auditorías y acciones correctivas](../../entregables/grupo4/guia.md). Incluye carga de PostgreSQL, consulta histórica, citaciones y reparto del video de 15 minutos. Las [muestras documentales](../../entregables/grupo4/base_documental.md) acompañan la demo.
+
+## Presentación anterior de M1, M2 y M3
+
+Tiempo sugerido para ese hito: **6–8 min**.
 
 ## 1–2. Objetivo y responsabilidad
 Evaluar evidencias contra los controles de ISO/IEC 27701 y proponer un dictamen. **Es una propuesta que valida un auditor humano.**
@@ -38,7 +42,7 @@ Recibe el handoff `archivar_expediente` de G3 (control A.3.14) y evidencia de G8
 ## Base normativa
 - **ISO/IEC 27701:2025**, **ISO 19011:2018** (auditoría) y **Ley 29733 / D.S. 016-2024-JUS**, según el encabezado de su CLI y sus `references/` (`controles_iso27701.md`, `criterios_evaluacion.md`, `ley29733_resumen.md`).
 - Seis criterios de evaluación de la evidencia: pertinencia, suficiencia, vigencia, aprobación, trazabilidad y completitud, con una tabla de decisión que clasifica en **No conformidad mayor**, **menor**, etc.
-- **Cuidado:** su catálogo usa identificadores propios (CL-, RT-, EN-, SG-) que **no son números de control de la norma**; el propio archivo dice que la numeración es referencial y debe verificarse con el texto oficial.
+- El catálogo usa la numeración de ISO/IEC 27701:2025 (cláusulas 4–10 y Anexo A); el histórico 2024–2025 cita ISO/IEC 27701:2019 y el ciclo de auditoría cita ISO 19011:2018. Equivalencias en `references/iso19011_y_equivalencias.md`.
 
 ## 14. Guion
 "Nuestro agente no certifica: propone. Evalúa una evidencia con la skill de auditoría y entrega un dictamen para el auditor. Aquí cargamos una política incompleta y el agente la marca como no conformidad mayor, calculando además el hash para trazabilidad."

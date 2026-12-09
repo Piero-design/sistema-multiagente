@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ROOT, SALIDAS, BUZON_FILE, leerJson, escribirJson, ls, rutaSegura, cargarConfig, nowStamp, norm } = require('./almacen');
+const historico = require('./historico');
 
 const MAX_ARCHIVO = 1.5e6;
 const EXT_TEXTO = /\.(md|txt|log|json|csv|tsv|yml|yaml|eml|html?)$/i;
@@ -108,6 +109,7 @@ function listarSistemas({ filtro } = {}) {
       const base = rutaSegura(s.ruta);
       o.archivos = base && fs.existsSync(base) ? (fs.statSync(base).isDirectory() ? walk(base, [], 60) : [base]).map(x => path.relative(base, x).replace(/\\/g, '/') || path.basename(x)) : [];
     } else if (s.tipo === 'http') o.rutas_permitidas = s.rutas_permitidas || ['/*'];
+    else if (s.tipo === 'postgres') { o.metricas = Object.fromEntries(Object.entries(historico.METRICAS).map(([k, v]) => [k, v.descripcion])); o.herramienta = 'ConsultarHistorico'; o.conectado = historico.configurada(); }
     return o;
   });
   return { sistemas, fuentes_conocimiento: cfg.conocimiento.map(c => ({ id: c.id, descripcion: c.descripcion || '' })), buzones: cfg.buzones.map(b => ({ id: b.id, tipo: b.tipo })) };
@@ -148,6 +150,7 @@ async function consultarSistema({ sistema, patron, archivo, ultimas, ruta, consu
       if (consulta) for (const [k, v] of new URLSearchParams(String(consulta).replace(/^\?/, ''))) u.searchParams.append(k, v);
       return { aviso: AVISO, sistema, respuesta: (await getHttp(u, s)).slice(0, 20000) };
     }
+    if (s.tipo === 'postgres') return { error: 'Este sistema es una base de datos: use ConsultarHistorico (métricas fijas) o PrepararAlertas.' };
     return { error: `Tipo de sistema no soportado: ${s.tipo}` };
   } catch (e) { return { error: e.message }; }
 }
@@ -194,6 +197,12 @@ const HERRAMIENTAS = [
   { name: 'ProponerAccion', fn: proponerAccion, required: ['incidente', 'accion', 'justificacion'],
     description: 'Propone una acción de contención o corrección (bloquear una cuenta, aislar un equipo, retirar un enlace público…). NO la ejecuta: queda pendiente de aprobación de una persona.',
     params: { incidente: P('ID del expediente, INC-AAAAMMDD-slug'), sistema: P('Sistema afectado'), accion: P('Qué debería hacerse'), justificacion: P('Por qué, con la evidencia (archivo:línea)'), urgencia: P('alta, media o baja') } },
+  { name: 'ConsultarHistorico', fn: historico.consultarHistorico, required: ['metrica'],
+    description: 'Consulta el histórico 2024-2026 de la UNSA (sede central y filiales) en la base PostgreSQL compartida, de solo lectura. Elige una métrica: tendencia_anual, por_sede, por_tipo, plazo_48h, plazo_48h_abiertos, tiempo_resolucion, acciones_pendientes, cumplimiento_responsables o detalle. Úsala para tendencias, comparaciones entre años o sedes, brechas fuera de las 48 h y acciones de contención pendientes.',
+    params: { metrica: P('Una de: tendencia_anual, por_sede, por_tipo, plazo_48h, plazo_48h_abiertos, tiempo_resolucion, acciones_pendientes, cumplimiento_responsables, detalle'), desde: P('Fecha inicial AAAA-MM-DD (opcional)'), hasta: P('Fecha final AAAA-MM-DD (opcional)'), sede: P('central, camana, mollendo o pedregal (opcional)'), tipo: P('Código de tipo: MA, IN, FR, FU, FI, IS, PR, DI, AL, OT (opcional)'), severidad: P('baja, media, alta o muy alta (opcional)'), responsable: P('Parte del nombre del responsable (acciones_pendientes y cumplimiento_responsables)'), dias: P('Días para considerar «por vencer»; por defecto 7', 'number') } },
+  { name: 'PrepararAlertas', fn: historico.prepararAlertas, required: [],
+    description: 'Lee en la base las acciones de contención vencidas o por vencer y deja borradores de correo para cada responsable, diferenciados por su situación (sin avance, a medias, al día) con distinta urgencia y hora sugerida. NO envía nada: quedan pendientes de aprobación humana en salidas/alertas/.',
+    params: { dias: P('Días para considerar «por vencer»; por defecto 7', 'number'), responsable: P('Limitar a un responsable (parte del nombre, opcional)'), desde: P('Solo incidentes desde AAAA-MM-DD (opcional)'), hasta: P('Solo incidentes hasta AAAA-MM-DD (opcional)') } },
 ];
 
 const esHerramienta = n => HERRAMIENTAS.some(h => h.name === n);

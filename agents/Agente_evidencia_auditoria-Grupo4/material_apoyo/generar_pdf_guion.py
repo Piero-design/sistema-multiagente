@@ -11,7 +11,7 @@ import os
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-OUTPUT_PDF = "/Users/piero.o/Downloads/SEMESTRE II - SISTEMAS/AUDITORIA/GUION_EXPOSICION_HITO1_GRUPO4.pdf"
+OUTPUT_PDF = os.getenv("G4_PDF_OUT", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "GUION_EXPOSICION_HITO1_GRUPO4.pdf"))
 
 class GuionPDF(FPDF):
     def __init__(self):
@@ -25,6 +25,12 @@ class GuionPDF(FPDF):
             self.add_font('ArialCustom', '', os.path.join(font_dir, 'Arial.ttf'))
             self.add_font('ArialCustom', 'B', os.path.join(font_dir, 'Arial Bold.ttf'))
             self.add_font('ArialCustom', 'I', os.path.join(font_dir, 'Arial Italic.ttf'))
+            self.font_family_name = 'ArialCustom'
+        elif os.path.exists('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf'):
+            lib = '/usr/share/fonts/truetype/liberation'  # Linux: metric-compatible with Arial
+            self.add_font('ArialCustom', '', os.path.join(lib, 'LiberationSans-Regular.ttf'))
+            self.add_font('ArialCustom', 'B', os.path.join(lib, 'LiberationSans-Bold.ttf'))
+            self.add_font('ArialCustom', 'I', os.path.join(lib, 'LiberationSans-Italic.ttf'))
             self.font_family_name = 'ArialCustom'
         else:
             self.font_family_name = 'Helvetica'
@@ -195,8 +201,8 @@ def compilar_pdf():
     pdf.chapter_title("5", "BANCO DE PREGUNTAS TRAMPA DEL DOCENTE Y RESPUESTAS BLINDADAS")
     
     preguntas = [
-        ("¿Por que crearon codigos propios como CL-04, RT-02, SG-04 y no los de la norma ISO oficial?",
-         "Por dos motivos: primero, el texto integro de ISO/IEC 27701:2025 esta protegido por derechos de autor de ISO, por lo que creamos resumenes propios. Segundo, organizamos funcionalmente los roles: CL para Clausulas del sistema, RT para Responsables, EN para Encargados y SG para Seguridad compartida. Indicamos expresamente que son referenciales."),
+        ("¿Que numeracion usan para los controles?",
+         "La numeracion real: ISO/IEC 27701:2019 para las auditorias 2024-2025 (A.7.2.4, A.7.3.9), ISO/IEC 27701:2025 para 2026 (A.1.2.5, A.1.3.10, 7.5.3, 10.2) e ISO 19011:2018 para el ciclo de auditoria (5.4 programa, 6.3.2 plan, 6.5 informe, 6.7 seguimiento). Los resumenes son propios por derechos de autor de ISO."),
         
         ("¿Por que una Skill y no un simple prompt largo en ChatGPT?",
          "Una Skill es arquitectura de software: tiene un archivo de metadatos (SKILL.md) con activacion semantica automatica, separacion modular de conocimiento en references/ (evita saturar la memoria de contexto), plantillas inmutables y reglas estrictas de no invencion."),
@@ -236,14 +242,14 @@ def compilar_pdf():
     pdf.ln()
 
     datos = [
-        ("E1", "Política de Privacidad v1.0", "CL-04", "Aprobada en 2021; cita D.S. 003 derogado; sin ODP", "No conformidad menor"),
-        ("E2", "Registro Consentimientos CRM", "RT-02", "4 de 12 sin fecha ni canal; datos sin anonimizar", "No conformidad mayor"),
-        ("E3", "Procedimiento Derechos ARCO", "RT-07", "Sin plazos numéricos explícitos ni registros", "NC menor (Rigor IA)"),
-        ("E4", "Acta de Capacitación PIMS", "CL-09", "Asistencia 96% pero sin evaluar efectividad", "Oportunidad de mejora"),
-        ("E5", "Contrato Proveedor Call Center", "RT-15", "Sin cláusulas DPA ni de seguridad; firmas vacías", "No conformidad mayor"),
-        ("E6", "Procedimiento de Incidentes", "SG-04", "Borrador; fija 72h frente a 48h del D.S. 016", "No conformidad mayor"),
-        ("E7", "Inventario Tratamientos RoPA", "CL-12", "Lista 5 de 8 procesos; 2 sin base legal", "No conformidad menor"),
-        ("E8", "Entrevista al Jefe de TI", "SG-02", "Declaración verbal sin soporte técnico alguno", "No verificable")
+        ("E1", "Política de Privacidad v1.0", "5.2", "Aprobada en 2021; cita D.S. 003 derogado; sin ODP", "No conformidad menor"),
+        ("E2", "Registro Consentimientos CRM", "A.1.2.5", "4 de 12 sin fecha ni canal; datos sin anonimizar", "No conformidad mayor"),
+        ("E3", "Procedimiento Derechos ARCO", "A.1.3.10", "Sin plazos numéricos explícitos ni registros", "NC menor (Rigor IA)"),
+        ("E4", "Acta de Capacitación PIMS", "7.2", "Asistencia 96% pero sin evaluar efectividad", "Oportunidad de mejora"),
+        ("E5", "Contrato Proveedor Call Center", "A.1.2.7", "Sin cláusulas DPA ni de seguridad; firmas vacías", "No conformidad mayor"),
+        ("E6", "Procedimiento de Incidentes", "A.3.11", "Borrador; fija 72h frente a 48h del D.S. 016", "No conformidad mayor"),
+        ("E7", "Inventario Tratamientos RoPA", "A.1.2.9", "Lista 5 de 8 procesos; 2 sin base legal", "No conformidad menor"),
+        ("E8", "Entrevista al Jefe de TI", "A.3.9", "Declaración verbal sin soporte técnico alguno", "No verificable")
     ]
 
     pdf.set_font(pdf.font_family_name, '', 7)

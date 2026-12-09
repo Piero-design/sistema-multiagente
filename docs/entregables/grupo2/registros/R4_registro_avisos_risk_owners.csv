@@ -1,0 +1,4 @@
+id,risk_owner,correo,situacion,actividades_incluidas,asunto,estado,decidido_por
+27,Óscar Llerena Bustamante,oscar.llerena@example.invalid,atrasado,6,[Riesgos] Actividades de tratamiento vencidas (4) — acción requerida,pendiente,
+33,Diego Salas Linares,diego.salas@example.invalid,a_medias,2,[Riesgos] Seguimiento: actividades de tratamiento en curso (1),pendiente,
+38,Sergio Del Carpio Montes,sergio.carpio@example.invalid,a_medias,1,[Riesgos] Seguimiento: actividades de tratamiento en curso (1),aprobado,dpo

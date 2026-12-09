@@ -1,6 +1,6 @@
 -- One PostgreSQL role per agent, same pattern as agents/Agente_terceros_dpa-Grupo5/bd/roles_agente7.sql:
 -- read the whole PIMS (schema demo), write only where justified.
--- Today no agent except Group 5 writes to Gestitel (G1/G3/G4/G8 keep private stores),
+-- Group 5 writes to Gestitel; G4 writes only the reviewed columns in roles/04_g4_write.sql (G1/G3/G8 keep private stores),
 -- so the others are read-only. Widen a grant only through a reviewed migration.
 -- Run as the superuser: psql -v schema=demo -v pw_g1=... -f 00_agent_roles.sql  (passwords come from .env)
 \set ON_ERROR_STOP on

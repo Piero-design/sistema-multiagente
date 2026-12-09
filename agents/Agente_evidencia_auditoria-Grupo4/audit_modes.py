@@ -15,16 +15,16 @@ class PlanRequest(BaseModel):
 def planificar(req: PlanRequest):
     if not req.alcance.strip():
         raise HTTPException(422, "Indica el alcance de la auditoría")
-    prefixes = {"CL", "SG"} | ({"RT"} if req.rol == "responsable" else {"EN"} if req.rol == "encargado" else {"RT", "EN"})
+    roles = {"ambos", req.rol} if req.rol != "ambos" else {"ambos", "responsable", "encargado"}
     items = []
     for line in (ROOT / "references/controles_iso27701.md").read_text().splitlines():
         c = [s.strip() for s in line.strip().strip("|").split("|")]
-        if len(c) != 5 or c[0].split("-")[0] not in prefixes:
+        if len(c) != 6 or c[5] not in roles:
             continue
-        management = c[0].startswith("CL-")
-        items.append({"codigo_interno": c[0], "tema": c[1], "requisito": c[2], "evidencia_esperada": c[3],
+        management = c[1][:1].isdigit()
+        items.append({"referencia_iso": c[0], "codigo_interno": c[0], "tema": c[1], "requisito": c[2], "evidencia_esperada": c[3],
                       "responsable": c[4] if management else "Por asignar",
                       "base_legal": "Ver registro legal aplicable" if management else c[4]})
     return {"modo": "M1", "rol": req.rol, "alcance": req.alcance.strip(), "items": items, "total": len(items),
             "estado_revision": "Pendiente de validación humana",
-            "nota": "Checklist inicial filtrado por rol. El auditor ajusta los ítems al alcance y riesgos. Los códigos CL/RT/EN/SG son internos; contrastar referencias normativas y legales con el texto oficial."}
+            "nota": "Checklist inicial filtrado por rol. El auditor ajusta los ítems al alcance y riesgos. Las filas son criterios de revisión, no controles únicos. Contrastarlas con los textos oficiales de ISO y la legislación aplicable."}

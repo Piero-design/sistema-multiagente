@@ -1,0 +1,103 @@
+-- Grupo 2 (Gestión de riesgos): rol de login del agente y esquema privado riesgos_g2. Idempotente.
+-- Uso (como superusuario): psql -v schema=demo -v pw=... -f rol_esquema_g2.sql
+--
+-- Qué puede hacer agente_g2:
+--   * demo (PIMS compartido): SOLO lectura (lo concede database/roles/00_agent_roles.sql; nunca auth_user).
+--   * riesgos_g2 (propio): lee todo; escribe solo los borradores de aviso a Risk Owners y su decisión humana.
+-- Lo que Gestitel no modela y el módulo Risks necesita vive en riesgos_g2:
+--   contexto  -> proceso y sede de cada riesgo (independiente de que G6 haya cargado sus activos)
+--   owners    -> correo y área de cada Risk Owner (core_riskevaluation.risk_owner solo guarda el nombre)
+--   seguimiento -> avance y costos (S/) de cada actividad de tratamiento (core_risktreatmentactivity no los tiene)
+--   avisos    -> borradores de aviso a Risk Owners (Demo 2); NUNCA se envían: los aprueba o rechaza una persona.
+\set ON_ERROR_STOP on
+\if :{?schema}
+\else
+  \set schema demo
+\endif
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'agente_g2') THEN CREATE ROLE agente_g2 NOLOGIN; END IF;
+END $$;
+SELECT format('ALTER ROLE agente_g2 LOGIN PASSWORD %L', :'pw') \gexec
+SELECT format('GRANT CONNECT ON DATABASE %I TO agente_g2', current_database()) \gexec
+SELECT format('GRANT USAGE ON SCHEMA %I TO agente_g2', :'schema') \gexec
+SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO agente_g2', :'schema') \gexec
+SELECT format('REVOKE ALL ON %I.auth_user FROM agente_g2', :'schema') \gexec
+
+CREATE SCHEMA IF NOT EXISTS riesgos_g2;
+
+CREATE TABLE IF NOT EXISTS riesgos_g2.contexto (
+    evaluation_id   BIGINT PRIMARY KEY REFERENCES demo.core_riskevaluation(id),
+    anio            INTEGER NOT NULL CHECK (anio BETWEEN 2024 AND 2026),
+    proceso_codigo  TEXT    NOT NULL,          -- código de proceso de G6 (G6-P-ADM, ...)
+    proceso         TEXT    NOT NULL,
+    activo_codigo   TEXT    NOT NULL,          -- código de activo de G6 (G6-A-ADM-CEN, ...)
+    sede            TEXT    NOT NULL CHECK (sede IN ('Central', 'Camaná', 'Mollendo', 'El Pedregal')),
+    escenario       TEXT    NOT NULL           -- escenario del catálogo de G2 (para detectar recurrencia)
+);
+
+CREATE TABLE IF NOT EXISTS riesgos_g2.owners (
+    nombre  TEXT PRIMARY KEY,                  -- igual a core_riskevaluation.risk_owner
+    cargo   TEXT NOT NULL,
+    area    TEXT NOT NULL,
+    sede    TEXT NOT NULL,
+    correo  TEXT NOT NULL                      -- dominio example.invalid: datos sintéticos, nunca direcciones reales
+);
+
+CREATE TABLE IF NOT EXISTS riesgos_g2.seguimiento (
+    activity_id        BIGINT PRIMARY KEY REFERENCES demo.core_risktreatmentactivity(id),
+    avance             INTEGER NOT NULL CHECK (avance BETWEEN 0 AND 100),
+    fecha_cierre       DATE,                   -- fecha real de término (solo si avance = 100)
+    costo_estimado     NUMERIC(12,2) NOT NULL CHECK (costo_estimado >= 0),   -- soles (S/)
+    costo_real         NUMERIC(12,2) CHECK (costo_real >= 0),                -- soles (S/), al cerrar
+    actualizado        DATE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS riesgos_g2.avisos (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    creado        TIMESTAMPTZ NOT NULL DEFAULT now(),
+    lote          UUID NOT NULL,               -- una preparación = un lote
+    owner         TEXT NOT NULL,
+    correo        TEXT NOT NULL,
+    situacion     TEXT NOT NULL CHECK (situacion IN ('atrasado', 'a_medias', 'al_dia')),
+    asunto        TEXT NOT NULL,
+    cuerpo        TEXT NOT NULL,
+    actividades   JSONB NOT NULL,
+    sha256        TEXT NOT NULL,
+    estado        TEXT NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'aprobado', 'rechazado')),
+    decidido_por  TEXT,
+    decidido_en   TIMESTAMPTZ,
+    nota          TEXT
+);
+
+-- Estado de cada actividad al día de hoy (se calcula, no se guarda: siempre coherente con la fecha actual).
+--   completada : avance 100
+--   atrasado   : pasó la fecha de fin y no está completa
+--   a_medias   : en plazo, con avance parcial (1-99)
+--   al_dia     : en plazo y aún sin avance que reportar (o aún no empieza)
+--   reprogramada: no se completó y el riesgo pasó al periodo siguiente con un plan nuevo (ya no cuenta como atraso)
+CREATE OR REPLACE VIEW riesgos_g2.v_actividades AS
+SELECT a.id AS activity_id, t.id AS treatment_id, t.plan_code, e.id AS evaluation_id, e.risk_code,
+       c.anio, c.proceso, c.sede, e.risk_owner AS owner, o.correo, a.description AS actividad,
+       a.responsible_area, a.responsible, a.requires_investment, a.start_date, a.end_date,
+       s.avance, s.fecha_cierre, s.costo_estimado, s.costo_real, ac.code AS control,
+       CASE WHEN s.avance = 100 THEN 'completada'
+            WHEN sig.id IS NOT NULL THEN 'reprogramada'
+            WHEN a.end_date < CURRENT_DATE THEN 'atrasado'
+            WHEN s.avance > 0 THEN 'a_medias'
+            ELSE 'al_dia' END AS estado,
+       CASE WHEN s.avance < 100 AND sig.id IS NULL THEN GREATEST(CURRENT_DATE - a.end_date, 0) END AS dias_atraso
+FROM demo.core_risktreatmentactivity a
+JOIN demo.core_risktreatment t ON t.id = a.treatment_id
+JOIN demo.core_riskevaluation e ON e.id = t.evaluation_id AND NOT e.is_deleted
+JOIN riesgos_g2.contexto c ON c.evaluation_id = e.id
+JOIN riesgos_g2.seguimiento s ON s.activity_id = a.id
+LEFT JOIN riesgos_g2.owners o ON o.nombre = e.risk_owner
+LEFT JOIN demo.core_annexacontrol ac ON ac.id = t.annex_a_control_id
+-- Si el riesgo pasó al periodo siguiente (carried_from_id), sus actividades abiertas quedan reemplazadas por el nuevo plan.
+LEFT JOIN LATERAL (SELECT n.id FROM demo.core_riskevaluation n WHERE n.carried_from_id = e.id AND NOT n.is_deleted LIMIT 1) sig ON true;
+
+GRANT USAGE ON SCHEMA riesgos_g2 TO agente_g2;
+GRANT SELECT ON ALL TABLES IN SCHEMA riesgos_g2 TO agente_g2;
+GRANT INSERT ON riesgos_g2.avisos TO agente_g2;
+GRANT UPDATE (estado, decidido_por, decidido_en, nota) ON riesgos_g2.avisos TO agente_g2;

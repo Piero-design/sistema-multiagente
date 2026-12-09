@@ -11,8 +11,8 @@ from .models import Solicitud
 from .service import InventoryAgent, ROOT, respuesta
 
 
-def create_app(db_path: Path | str | None = None) -> FastAPI:
-    agent = InventoryAgent(db_path)
+def create_app(dsn: str | None = None) -> FastAPI:
+    agent = InventoryAgent(dsn)
     app = FastAPI(title="Grupo 6 · Agente de Inventario", version="1.0.0")
     app.state.agent = agent
 

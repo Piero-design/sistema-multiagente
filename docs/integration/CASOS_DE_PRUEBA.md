@@ -24,6 +24,17 @@ Todos los datos son ficticios (UNSA simulada). Plataforma arriba: `docker compos
 
 Cada paso es una ejecución real y aparece en `/actividad`. En el Panel general, al ejecutar un flujo la tarjeta se expande y muestra una **línea de tiempo en vivo**: qué agente actúa (G1–G8, con su color), qué recibe, lo que va leyendo o haciendo (en G8, cada archivo que abre) y qué entrega; entre agentes aparece lo que hace el **orquestador** (la transformación de datos) y los pasos que aún no empezaron figuran «En espera». Lanza un flujo con `POST /api/flows/<nombre>` y consulta con `GET /api/flows/<id>`.
 
+### B0. `caso_integral`: los 8 agentes en un solo caso (la prueba para la exposición)
+Requiere los datos de ejemplo de G6 (`python scripts/seed_demo_data.py [url]`) y los 8 agentes operativos. Dura unos 6–10 minutos. Es el único flujo que se **pausa para una persona**.
+
+**El caso (ficticio):** un funcionario envía por error notas y DNI de 300 estudiantes de SISACAD a una lista externa operada por el proveedor NubeAcademica SAC.
+
+1. Panel general → tarjeta «Caso integral» → **Ejecutar flujo** (déjalo con los valores por defecto).
+2. Orden de los pasos: **G6** lee lo que se sabe de SISACAD → en paralelo **G8** analiza el incidente y **G5** audita el contrato del proveedor → **G8** entrega su expediente → en paralelo **G1** propone capacitaciones y **G2** reevalúa el riesgo del sistema → **G7** genera la SoA de partida y otra con las evidencias de G5 y de G8 → **G3** registra la solicitud de acceso de un estudiante afectado.
+3. **El flujo se pausa** y aparece el aviso «Hace falta una persona». Abre «Revisión humana» como `dpo`, pulsa **Verificar identidad** y luego **Aprobar** en el caso que indica el paso. Sin esa decisión, el flujo espera hasta 30 minutos y continúa sin los handoffs.
+4. Continúa solo: **G3** entrega los handoffs, **G4** evalúa el sobre de evidencia, **G6** verifica el suyo y exporta el inventario, y por último **G4** audita un paquete con las referencias de los siete agentes.
+5. **Esperado:** estado «Listo», los 8 agentes en la línea de tiempo, la severidad leída del expediente de G8, las evidencias reflejadas en la SoA de G7, los handoffs entregados y el dictamen propuesto por G4. El paquete que recibe G4 solo lleva referencias, hashes y estados, ningún valor de datos personales. Todo lo que proponen los agentes lo valida una persona.
+
 ### B1. `terceros_a_controles` — G5 → G7 (también desde el Panel general, sección "Flujos entre agentes")
 Solo 3 controles coinciden entre ambos catálogos: **A.2.5.7** (divulgación de subcontratistas), **A.3.11** (planificación de incidentes) y **A.3.12** (respuesta a incidentes). Por eso el resultado depende del contrato que audites en G5.
 

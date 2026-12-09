@@ -16,7 +16,7 @@
 
 | N.º | ID control | Control/tema | Evidencia (nombre, código, versión) | Pert. | Suf. | Vig. | Apr. | Traz. | Comp. | Resultado | Hallazgo | Recomendación | Responsable | Plazo |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | RT-02 | Registro de consentimientos | Registro de consentimientos CRM, REG-CON-01, v2.0 | ✔ | ◐ | ✔ | ✔ | ✔ | ✖ | No conformidad menor | Requisito: registrar el consentimiento de cada titular (RT-02; Ley 29733, arts. 5 y 13–14). Evidencia: el registro REG-CON-01 v2.0 muestra fecha y canal, pero 12 de 40 registros de la muestra no indican la versión del texto aceptado. Desviación: el registro no permite demostrar qué información se mostró al titular. | Agregar el campo "versión del texto" y completar los registros históricos; verificar su cierre. | Jefe de Marketing | 30 días |
+| 1 | A.1.2.5 | Registro de consentimientos | Registro de consentimientos CRM, REG-CON-01, v2.0 | ✔ | ◐ | ✔ | ✔ | ✔ | ✖ | No conformidad menor | Requisito: registrar el consentimiento de cada titular (A.1.2.5; Ley 29733, arts. 5 y 13–14). Evidencia: el registro REG-CON-01 v2.0 muestra fecha y canal, pero 12 de 40 registros de la muestra no indican la versión del texto aceptado. Desviación: el registro no permite demostrar qué información se mostró al titular. | Agregar el campo "versión del texto" y completar los registros históricos; verificar su cierre. | Jefe de Marketing | 30 días |
 | 2 | {{ID}} | {{tema}} | {{evidencia}} | {{✔/✖/◐}} | {{}} | {{}} | {{}} | {{}} | {{}} | {{resultado}} | {{hallazgo}} | {{recomendación}} | {{responsable}} | {{plazo}} |
 
 > La fila 1 es un ejemplo ficticio de "Organización Ejemplo S.A.C."; elimínala al usar la plantilla.

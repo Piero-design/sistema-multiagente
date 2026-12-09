@@ -101,9 +101,9 @@
 
 ## 🛡️ BANCO DE PREGUNTAS TRAMPA DEL DOCENTE (Y CÓMO RESPONDER)
 
-### ❓ Pregunta 1: "¿Por qué crearon identificadores propios (CL-04, RT-02, SG-04) y no usaron la numeración exacta de la ISO 27701?"
+### ❓ Pregunta 1: "¿Qué numeración usan para los controles y por qué?"
 > **Respuesta:**  
-> *"Por dos motivos técnicos y éticos: primero, el texto íntegro de la norma ISO/IEC 27701:2025 está protegido por derechos de autor y copyright de ISO, por lo que estandarizamos el conocimiento con resúmenes propios. Segundo, organizamos los controles en categorías funcionales de auditoría: `CL` para Cláusulas del sistema de gestión, `RT` para Responsables del tratamiento, `EN` para Encargados y `SG` para controles de Seguridad compartidos. En el informe dejamos explícita la regla de que estos identificadores son referenciales para la organización."*
+> *"Usamos la numeración real de las normas. Las auditorías de 2024 y 2025 citan ISO/IEC 27701:2019 (por ejemplo A.7.2.4 consentimiento o A.7.3.9 solicitudes de titulares), porque la edición 2025 recién se publicó en octubre de 2025; las de 2026 citan ISO/IEC 27701:2025 (A.1.2.5, A.1.3.10, 7.5.3, 10.2). El ciclo de auditoría cita ISO 19011:2018: 5.4 programa, 6.3.2 plan, 6.4.7 hallazgos, 6.5 informe y 6.7 seguimiento. Los resúmenes son de redacción propia porque el texto de ISO tiene derechos de autor, y la tabla de equivalencias 2019→2025 está en `references/iso19011_y_equivalencias.md`."*
 
 ### ❓ Pregunta 2: "¿Por qué dicen que esto es una Skill y no un prompt largo pegado en ChatGPT?"
 > **Respuesta:**  

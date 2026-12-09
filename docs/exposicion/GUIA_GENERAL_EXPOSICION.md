@@ -16,7 +16,7 @@ Cada agente conserva su conocimiento, sus skills y sus reglas (especialización)
 | 3 | Derechos de titulares (DSAR) | Solicitudes, plazos, borradores | Python, servidor MCP, RAG BM25, SQLite |
 | 4 | Evidencia y auditoría | Evaluar evidencias, dictamen propuesto | FastAPI, skill M1/M2/M3 |
 | 5 | Terceros y DPA | Auditar contratos de encargo | n8n (14 flujos), skills, Node |
-| 6 | Inventario de datos | Activos y tratamientos | HTML estático (**fuera de alcance**) |
+| 6 | Inventario de datos | Activos y tratamientos | FastAPI, MCP y PostgreSQL (PII Process) |
 | 7 | Controles y SoA | Declaración de aplicabilidad | Flask, reglas + LLM, FAISS |
 | 8 | Incidentes y brechas | Triaje, severidad, 48 h, borradores | Node + React, 4 skills |
 
@@ -25,7 +25,7 @@ Cada agente conserva su conocimiento, sus skills y sus reglas (especialización)
 navegador ─► frontend (nginx, :8080, único puerto publicado)
                 │  /api
                 ▼
-            backend  ── orquestador ── adaptadores ──► G1 G2 G3 G4 G5 G7 G8   (G6: stub "fuera de alcance")
+            backend  ── orquestador ── adaptadores ──► G1 G2 G3 G4 G5 G6 G7 G8
                 │                                          │
                 ├─► PostgreSQL (Gestitel + esquema orchestrator)
                 └─► llm-gateway ◄──────────────────────────┘  (todos los agentes llaman aquí)
@@ -77,7 +77,7 @@ Panel (estado real y motivo de cada agente) → página de un agente → ejecuci
 | 2 | G2 Riesgos | "…y cuando una persona ejerce un derecho:" |
 | 3 | G3 DSAR | "Cada decisión deja evidencia:" |
 | 4 | G4 Auditoría | "Los proveedores también tratan datos:" |
-| 5 | G5 Terceros | "¿Qué datos hay? (nota: G6 no se integró en esta ronda)" |
+| 5 | G5 Terceros | "¿Qué procesos tratan datos y en qué sedes se revisaron?" |
 | 6 | G6 Inventario (1 min) | "Con riesgos y datos claros, se declaran controles:" |
 | 7 | G7 Controles | "Y si algo falla…" |
 | 8 | G8 Incidentes | Cierre: lecciones aprendidas vuelven a la formación (G1) |
@@ -96,7 +96,7 @@ Lo que **no** existe: un flujo G8 → G7 ni G2 → G7 (la salida de G2 es texto 
 ## 12. Conclusiones generales
 - Se integraron 7 de 8 agentes sin modificar ningún archivo fuente (ver `docs/integration/MODIFICACIONES_A_AGENTES.md`).
 - La plataforma funciona con un solo `.env`; el cambio nube ↔ Ollama no toca el código.
-- Límites honestos: G6 no está integrado a la plataforma (el grupo entregó después una implementación propia, que no se conectó en esta ronda); G2 bloqueado por su propio control de revisión; modo Ollama sin ejecutar; las cuentas de la revisión humana son de demostración; solo 3 controles coinciden entre los catálogos de G5 y G7, así que ese enlace es real pero estrecho.
+- Límites honestos: G2 bloqueado por su propio control de revisión; modo Ollama sin ejecutar; las cuentas de la revisión humana son de demostración; solo 3 controles coinciden entre los catálogos de G5 y G7, así que ese enlace es real pero estrecho.
 
 ## 13. Preguntas probables del profesor
 - **¿Por qué no reescribieron los agentes?** Regla de integración: conservar skills y lógica; adaptar solo en el borde.
