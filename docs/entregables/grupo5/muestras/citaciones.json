@@ -1,15 +1,358 @@
 {
   "ok": true,
   "accion": "citaciones",
-  "fecha_corte": "2026-12-08",
-  "dia_citacion": "2026-12-09",
+  "fecha_corte": "2026-12-09",
+  "dia_citacion": "2026-12-10",
   "resumen": {
-    "no_hizo_nada": 5,
-    "a_medias": 5,
-    "por_vencer": 2,
-    "cumplio": 7
+    "no_hizo_nada": 10,
+    "a_medias": 4,
+    "por_vencer": 0,
+    "cumplio": 5
   },
   "responsables": [
+    {
+      "responsable": "Director de Bienestar Universitario",
+      "cargo": "Director de Bienestar Universitario",
+      "correo": "g5.dir.bienestar@unsa.example",
+      "estado": "no_hizo_nada",
+      "pendientes": [
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-004 #6",
+          "nombre": "A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-21",
+          "dias": -962,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-011 #3",
+          "nombre": "A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-26",
+          "dias": -957,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-011 #4",
+          "nombre": "A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-26",
+          "dias": -957,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-011 #1",
+          "nombre": "A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-26",
+          "dias": -957,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-011 #5",
+          "nombre": "A.2.2.4: Incorporar al contrato una cláusula que cumpla A.2.2.4 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-05-26",
+          "dias": -927,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-018 #1",
+          "nombre": "A.2.2.2: Incorporar al contrato una cláusula que cumpla A.2.2.2 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-09",
+          "dias": -579,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-032 #2",
+          "nombre": "A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-04-22",
+          "dias": -231,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-032 #1",
+          "nombre": "A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-04-22",
+          "dias": -231,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-033 #1",
+          "nombre": "A.2.5.3: Incorporar al contrato una cláusula que cumpla A.2.5.3 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-11-25",
+          "dias": -14,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-033 #3",
+          "nombre": "A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-11-25",
+          "dias": -14,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-033 #2",
+          "nombre": "A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-11-25",
+          "dias": -14,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "documento",
+          "codigo": "RG.PM2-001",
+          "nombre": "Reglamento de Salud Mental",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": "2.00",
+          "desde": "2020-10-12",
+          "vence": "2022-10-12",
+          "dias": -1519,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "documento",
+          "codigo": "PT.PM2-001",
+          "nombre": "Protocolo de tratamiento de datos de salud en el Centro Médico",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": "2.00",
+          "desde": "2024-03-11",
+          "vence": "2026-03-11",
+          "dias": -273,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2024-004",
+          "nombre": "Laboratorio clínico para el Centro Médico — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": "2024-04-01",
+          "vence": "2026-03-31",
+          "dias": -253,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2025-018",
+          "nombre": "Teleorientación psicológica 2025-2026 — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": "2025-04-15",
+          "vence": "2026-10-31",
+          "dias": -39,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "reevaluacion_dpa",
+          "codigo": "DIR.PS1-001-EV-C-2024-004",
+          "nombre": "Reevaluar a Labsur Diagnóstico S.A.C. (C-2024-004)",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-03-28",
+          "dias": -621,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "reevaluacion_dpa",
+          "codigo": "DIR.PS1-001-EV-C-2025-018",
+          "nombre": "Reevaluar a Mente Sana Online S.A.C. (C-2025-018)",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-04-15",
+          "dias": -238,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-004 #5",
+          "nombre": "A.2.5.9: Incorporar al contrato una cláusula que cumpla A.2.5.9 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-21",
+          "dias": -962,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-004 #1",
+          "nombre": "A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-21",
+          "dias": -962,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-004 #3",
+          "nombre": "A.2.5.3: Incorporar al contrato una cláusula que cumpla A.2.5.3 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-21",
+          "dias": -962,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-004 #2",
+          "nombre": "A.2.4.3: Incorporar al contrato una cláusula que cumpla A.2.4.3 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C.",
+          "sede": "Central",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-21",
+          "dias": -962,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-011 #7",
+          "nombre": "A.2.5.4: Incorporar al contrato una cláusula que cumpla A.2.5.4 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2024-05-26",
+          "dias": -927,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-018 #4",
+          "nombre": "A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-09",
+          "dias": -579,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2025-012",
+          "nombre": "Seguro de accidentes estudiantil 2025-2027 — Seguros del Pacífico Sur S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": "2025-04-01",
+          "vence": "2027-03-31",
+          "dias": 112,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-033 #4",
+          "nombre": "A.3.11: Incorporar al contrato una cláusula que cumpla A.3.11 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2026-12-25",
+          "dias": 16,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        }
+      ],
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "plazo": "2026-12-17",
+      "al_dia": 1,
+      "total": 26,
+      "cita": {
+        "fecha": "2026-12-10",
+        "hora": "08:00",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Director de Bienestar Universitario (g5.dir.bienestar@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 08:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| enmienda_dpa | C-2024-004 #6 | A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2024-04-21 | vencido | no |\n| enmienda_dpa | C-2024-011 #3 | A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A. | 2024-04-26 | vencido | no |\n| enmienda_dpa | C-2024-011 #4 | A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A. | 2024-04-26 | vencido | no |\n| enmienda_dpa | C-2024-011 #1 | A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A. | 2024-04-26 | vencido | no |\n| enmienda_dpa | C-2024-011 #5 | A.2.2.4: Incorporar al contrato una cláusula que cumpla A.2.2.4 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A. | 2024-05-26 | vencido | no |\n| enmienda_dpa | C-2025-018 #1 | A.2.2.2: Incorporar al contrato una cláusula que cumpla A.2.2.2 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C. | 2025-05-09 | vencido | no |\n| enmienda_dpa | C-2026-032 #2 | A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2026-04-22 | vencido | no |\n| enmienda_dpa | C-2026-032 #1 | A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2026-04-22 | vencido | no |\n| enmienda_dpa | C-2026-033 #1 | A.2.5.3: Incorporar al contrato una cláusula que cumpla A.2.5.3 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C. | 2026-11-25 | vencido | no |\n| enmienda_dpa | C-2026-033 #3 | A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C. | 2026-11-25 | vencido | no |\n| enmienda_dpa | C-2026-033 #2 | A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C. | 2026-11-25 | vencido | no |\n| documento | RG.PM2-001 | Reglamento de Salud Mental | 2022-10-12 | vencido | sí |\n| documento | PT.PM2-001 | Protocolo de tratamiento de datos de salud en el Centro Médico | 2026-03-11 | vencido | sí |\n| contrato_dpa | C-2024-004 | Laboratorio clínico para el Centro Médico — Labsur Diagnóstico S.A.C. | 2026-03-31 | vencido | sí |\n| contrato_dpa | C-2025-018 | Teleorientación psicológica 2025-2026 — Mente Sana Online S.A.C. | 2026-10-31 | vencido | sí |\n| reevaluacion_dpa | DIR.PS1-001-EV-C-2024-004 | Reevaluar a Labsur Diagnóstico S.A.C. (C-2024-004) | 2025-03-28 | vencido | sí |\n| reevaluacion_dpa | DIR.PS1-001-EV-C-2025-018 | Reevaluar a Mente Sana Online S.A.C. (C-2025-018) | 2026-04-15 | vencido | sí |\n| enmienda_dpa | C-2024-004 #5 | A.2.5.9: Incorporar al contrato una cláusula que cumpla A.2.5.9 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2024-04-21 | vencido | sí |\n| enmienda_dpa | C-2024-004 #1 | A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2024-04-21 | vencido | sí |\n| enmienda_dpa | C-2024-004 #3 | A.2.5.3: Incorporar al contrato una cláusula que cumpla A.2.5.3 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2024-04-21 | vencido | sí |\n| enmienda_dpa | C-2024-004 #2 | A.2.4.3: Incorporar al contrato una cláusula que cumpla A.2.4.3 (ver ISO/IEC 27701:2025). — Labsur Diagnóstico S.A.C. | 2024-04-21 | vencido | sí |\n| enmienda_dpa | C-2024-011 #7 | A.2.5.4: Incorporar al contrato una cláusula que cumpla A.2.5.4 (ver ISO/IEC 27701:2025). — Seguros del Pacífico Sur S.A. | 2024-05-26 | vencido | sí |\n| enmienda_dpa | C-2025-018 #4 | A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C. | 2025-05-09 | vencido | sí |\n| contrato_dpa | C-2025-012 | Seguro de accidentes estudiantil 2025-2027 — Seguros del Pacífico Sur S.A. | 2027-03-31 | por_vencer | no |\n| enmienda_dpa | C-2026-033 #4 | A.3.11: Incorporar al contrato una cláusula que cumpla A.3.11 (ver ISO/IEC 27701:2025). — Mente Sana Online S.A.C. | 2026-12-25 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+    },
     {
       "responsable": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
       "cargo": "Jefe de la OTI y Líder de Gobierno y Transformación Digital",
@@ -25,7 +368,7 @@
           "version": "1.00",
           "desde": "2016-11-28",
           "vence": "2018-11-28",
-          "dias": -2932,
+          "dias": -2933,
           "situacion": "vencido",
           "en_tramite": false
         },
@@ -38,7 +381,111 @@
           "version": "1.00",
           "desde": "2021-06-14",
           "vence": "2023-06-14",
-          "dias": -1273,
+          "dias": -1274,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "reevaluacion_dpa",
+          "codigo": "DIR.PS1-001-EV-C-2024-001",
+          "nombre": "Reevaluar a Nubecampus Perú S.A.C. (C-2024-001)",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2025-02-26",
+          "dias": -651,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "reevaluacion_dpa",
+          "codigo": "DIR.PS1-001-EV-C-2024-016",
+          "nombre": "Reevaluar a Respaldo Seguro Latam S.A. (C-2024-016)",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2025-09-22",
+          "dias": -443,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "reevaluacion_dpa",
+          "codigo": "DIR.PS1-001-EV-C-2025-006",
+          "nombre": "Reevaluar a Andes Software Factory S.A.C. (C-2025-006)",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2026-01-30",
+          "dias": -313,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-010 #5",
+          "nombre": "A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2024-06-12",
+          "dias": -910,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-010 #8",
+          "nombre": "A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2024-06-12",
+          "dias": -910,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-016 #2",
+          "nombre": "A.2.4.3: Incorporar al contrato una cláusula que cumpla A.2.4.3 (ver ISO/IEC 27701:2025). — Respaldo Seguro Latam S.A.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2024-10-16",
+          "dias": -784,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-006 #1",
+          "nombre": "A.2.5.3: Incorporar al contrato una cláusula que cumpla A.2.5.3 (ver ISO/IEC 27701:2025). — Andes Software Factory S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2025-02-23",
+          "dias": -654,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-006 #2",
+          "nombre": "A.2.5.7: Incorporar al contrato una cláusula que cumpla A.2.5.7 (ver ISO/IEC 27701:2025). — Andes Software Factory S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2025-02-23",
+          "dias": -654,
           "situacion": "vencido",
           "en_tramite": false
         },
@@ -51,7 +498,72 @@
           "version": null,
           "desde": "2024-02-01",
           "vence": "2026-11-30",
-          "dias": -8,
+          "dias": -9,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "reevaluacion_dpa",
+          "codigo": "DIR.PS1-001-EV-C-2024-002",
+          "nombre": "Reevaluar a Colabora Cloud Ltd. (C-2024-002)",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2025-01-31",
+          "dias": -677,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-001 #3",
+          "nombre": "A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Nubecampus Perú S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2024-03-21",
+          "dias": -993,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-010 #2",
+          "nombre": "A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2024-06-12",
+          "dias": -910,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-010 #14",
+          "nombre": "A.3.9: Incorporar al contrato una cláusula que cumpla A.3.9 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2024-07-12",
+          "dias": -880,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-010 #13",
+          "nombre": "A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2024-07-12",
+          "dias": -880,
           "situacion": "vencido",
           "en_tramite": true
         },
@@ -64,7 +576,7 @@
           "version": null,
           "desde": "2025-02-01",
           "vence": "2027-01-31",
-          "dias": 54,
+          "dias": 53,
           "situacion": "por_vencer",
           "en_tramite": false
         },
@@ -77,78 +589,387 @@
           "version": null,
           "desde": "2024-03-01",
           "vence": "2027-02-28",
-          "dias": 82,
+          "dias": 81,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-031 #2",
+          "nombre": "A.2.5.9: Incorporar al contrato una cláusula que cumpla A.2.5.9 (ver ISO/IEC 27701:2025). — Colabora Cloud Ltd.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2026-12-16",
+          "dias": 7,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-031 #1",
+          "nombre": "A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Colabora Cloud Ltd.",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": null,
+          "desde": null,
+          "vence": "2026-12-16",
+          "dias": 7,
           "situacion": "por_vencer",
           "en_tramite": false
         }
       ],
       "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
-      "plazo": "2026-12-16",
-      "al_dia": 3,
-      "total": 8,
+      "plazo": "2026-12-17",
+      "al_dia": 4,
+      "total": 24,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "08:00",
+        "fecha": "2026-12-10",
+        "hora": "08:20",
         "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
       },
-      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Jefe de la OTI y Líder de Gobierno y Transformación Digital (g5.jefe.oti@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 08:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PS4-001 | Reglamento de uso de internet, correo electrónico y recursos informáticos | 2018-11-28 | vencido | no |\n| documento | PLN.PS4-001 | Plan de contingencias de tecnologías de la información | 2023-06-14 | vencido | no |\n| contrato_dpa | C-2024-002 | Suscripción de correo y colaboración 2024-2026 — Colabora Cloud Ltd. | 2026-11-30 | vencido | sí |\n| contrato_dpa | C-2025-006 | Mantenimiento del sistema académico 2025-2027 — Andes Software Factory S.A.C. | 2027-01-31 | por_vencer | no |\n| contrato_dpa | C-2024-001 | Servicio de alojamiento de aulas virtuales 2024-2026 — Nubecampus Perú S.A.C. | 2027-02-28 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Jefe de la OTI y Líder de Gobierno y Transformación Digital (g5.jefe.oti@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 08:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PS4-001 | Reglamento de uso de internet, correo electrónico y recursos informáticos | 2018-11-28 | vencido | no |\n| documento | PLN.PS4-001 | Plan de contingencias de tecnologías de la información | 2023-06-14 | vencido | no |\n| reevaluacion_dpa | DIR.PS1-001-EV-C-2024-001 | Reevaluar a Nubecampus Perú S.A.C. (C-2024-001) | 2025-02-26 | vencido | no |\n| reevaluacion_dpa | DIR.PS1-001-EV-C-2024-016 | Reevaluar a Respaldo Seguro Latam S.A. (C-2024-016) | 2025-09-22 | vencido | no |\n| reevaluacion_dpa | DIR.PS1-001-EV-C-2025-006 | Reevaluar a Andes Software Factory S.A.C. (C-2025-006) | 2026-01-30 | vencido | no |\n| enmienda_dpa | C-2024-010 #5 | A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C. | 2024-06-12 | vencido | no |\n| enmienda_dpa | C-2024-010 #8 | A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C. | 2024-06-12 | vencido | no |\n| enmienda_dpa | C-2024-016 #2 | A.2.4.3: Incorporar al contrato una cláusula que cumpla A.2.4.3 (ver ISO/IEC 27701:2025). — Respaldo Seguro Latam S.A. | 2024-10-16 | vencido | no |\n| enmienda_dpa | C-2025-006 #1 | A.2.5.3: Incorporar al contrato una cláusula que cumpla A.2.5.3 (ver ISO/IEC 27701:2025). — Andes Software Factory S.A.C. | 2025-02-23 | vencido | no |\n| enmienda_dpa | C-2025-006 #2 | A.2.5.7: Incorporar al contrato una cláusula que cumpla A.2.5.7 (ver ISO/IEC 27701:2025). — Andes Software Factory S.A.C. | 2025-02-23 | vencido | no |\n| contrato_dpa | C-2024-002 | Suscripción de correo y colaboración 2024-2026 — Colabora Cloud Ltd. | 2026-11-30 | vencido | sí |\n| reevaluacion_dpa | DIR.PS1-001-EV-C-2024-002 | Reevaluar a Colabora Cloud Ltd. (C-2024-002) | 2025-01-31 | vencido | sí |\n| enmienda_dpa | C-2024-001 #3 | A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Nubecampus Perú S.A.C. | 2024-03-21 | vencido | sí |\n| enmienda_dpa | C-2024-010 #2 | A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C. | 2024-06-12 | vencido | sí |\n| enmienda_dpa | C-2024-010 #14 | A.3.9: Incorporar al contrato una cláusula que cumpla A.3.9 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C. | 2024-07-12 | vencido | sí |\n| enmienda_dpa | C-2024-010 #13 | A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — Mensajes Andinos S.A.C. | 2024-07-12 | vencido | sí |\n| contrato_dpa | C-2025-006 | Mantenimiento del sistema académico 2025-2027 — Andes Software Factory S.A.C. | 2027-01-31 | por_vencer | no |\n| contrato_dpa | C-2024-001 | Servicio de alojamiento de aulas virtuales 2024-2026 — Nubecampus Perú S.A.C. | 2027-02-28 | por_vencer | no |\n| enmienda_dpa | C-2026-031 #2 | A.2.5.9: Incorporar al contrato una cláusula que cumpla A.2.5.9 (ver ISO/IEC 27701:2025). — Colabora Cloud Ltd. | 2026-12-16 | por_vencer | no |\n| enmienda_dpa | C-2026-031 #1 | A.2.5.8: Incorporar al contrato una cláusula que cumpla A.2.5.8 (ver ISO/IEC 27701:2025). — Colabora Cloud Ltd. | 2026-12-16 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
-      "responsable": "Jefa de la Subdirección de Recursos Humanos",
-      "cargo": "Jefa de la Subdirección de Recursos Humanos",
-      "correo": "g5.jefe.rrhh@unsa.example",
+      "responsable": "Director Universitario de Admisión",
+      "cargo": "Director Universitario de Admisión",
+      "correo": "g5.dir.admision@unsa.example",
       "estado": "no_hizo_nada",
       "pendientes": [
         {
-          "tipo": "documento",
-          "codigo": "LIN.PS3-001",
-          "nombre": "Lineamientos de tratamiento de datos personales del personal (planillas CAS y docentes)",
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-007 #3",
+          "nombre": "A.2.5.7: Incorporar al contrato una cláusula que cumpla A.2.5.7 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C.",
           "sede": "Institucional",
-          "proceso_codigo": "S3",
-          "version": "1.00",
-          "desde": "2022-11-21",
-          "vence": "2024-11-21",
-          "dias": -747,
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2024-03-14",
+          "dias": -1000,
           "situacion": "vencido",
           "en_tramite": false
         },
         {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2022-026",
-          "nombre": "Convenio de atención de salud EsSalud — Seguro Social de Salud (EsSalud)",
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-007 #5",
+          "nombre": "A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C.",
           "sede": "Institucional",
-          "proceso_codigo": "S3",
+          "proceso_codigo": "M1",
           "version": null,
-          "desde": "2022-07-01",
-          "vence": "2026-06-30",
-          "dias": -161,
+          "desde": null,
+          "vence": "2024-03-14",
+          "dias": -1000,
           "situacion": "vencido",
           "en_tramite": false
         },
         {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2023-014",
-          "nombre": "Procesamiento de planillas 2023-2026 — Planilla Fácil S.A.C.",
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-007 #4",
+          "nombre": "A.2.5.9: Incorporar al contrato una cláusula que cumpla A.2.5.9 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C.",
           "sede": "Institucional",
-          "proceso_codigo": "S3",
+          "proceso_codigo": "M1",
           "version": null,
-          "desde": "2023-10-01",
-          "vence": "2026-09-30",
-          "dias": -69,
+          "desde": null,
+          "vence": "2024-03-14",
+          "dias": -1000,
           "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-007 #6",
+          "nombre": "A.3.13: Incorporar al contrato una cláusula que cumpla A.3.13 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-13",
+          "dias": -970,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-009 #10",
+          "nombre": "A.3.18: Incorporar al contrato una cláusula que cumpla A.3.18 (ver ISO/IEC 27701:2025). — Contacto Total S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-04",
+          "dias": -584,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-021 #3",
+          "nombre": "A.3.9: Incorporar al contrato una cláusula que cumpla A.3.9 (ver ISO/IEC 27701:2025). — Asistentes Inteligentes S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2026-03-24",
+          "dias": -260,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-009 #8",
+          "nombre": "A.2.5.2: Incorporar al contrato una cláusula que cumpla A.2.5.2 (ver ISO/IEC 27701:2025). — Contacto Total S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-04",
+          "dias": -584,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2025-008",
+          "nombre": "Exámenes de admisión 2025-2026 — Evalúa Perú S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": "2025-02-01",
+          "vence": "2026-12-31",
+          "dias": 22,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2026-021",
+          "nombre": "Chatbot de orientación a postulantes — Asistentes Inteligentes S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": "2026-02-01",
+          "vence": "2027-01-31",
+          "dias": 53,
+          "situacion": "por_vencer",
           "en_tramite": false
         }
       ],
       "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
-      "plazo": "2026-12-16",
-      "al_dia": 0,
-      "total": 3,
+      "plazo": "2026-12-17",
+      "al_dia": 4,
+      "total": 13,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "08:20",
+        "fecha": "2026-12-10",
+        "hora": "08:40",
         "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
       },
-      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Jefa de la Subdirección de Recursos Humanos (g5.jefe.rrhh@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 08:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | LIN.PS3-001 | Lineamientos de tratamiento de datos personales del personal (planillas CAS y docentes) | 2024-11-21 | vencido | no |\n| contrato_dpa | C-2022-026 | Convenio de atención de salud EsSalud — Seguro Social de Salud (EsSalud) | 2026-06-30 | vencido | no |\n| contrato_dpa | C-2023-014 | Procesamiento de planillas 2023-2026 — Planilla Fácil S.A.C. | 2026-09-30 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Director Universitario de Admisión (g5.dir.admision@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 08:40, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| enmienda_dpa | C-2024-007 #3 | A.2.5.7: Incorporar al contrato una cláusula que cumpla A.2.5.7 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C. | 2024-03-14 | vencido | no |\n| enmienda_dpa | C-2024-007 #5 | A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C. | 2024-03-14 | vencido | no |\n| enmienda_dpa | C-2024-007 #4 | A.2.5.9: Incorporar al contrato una cláusula que cumpla A.2.5.9 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C. | 2024-03-14 | vencido | no |\n| enmienda_dpa | C-2024-007 #6 | A.3.13: Incorporar al contrato una cláusula que cumpla A.3.13 (ver ISO/IEC 27701:2025). — Evalúa Perú S.A.C. | 2024-04-13 | vencido | no |\n| enmienda_dpa | C-2025-009 #10 | A.3.18: Incorporar al contrato una cláusula que cumpla A.3.18 (ver ISO/IEC 27701:2025). — Contacto Total S.A.C. | 2025-05-04 | vencido | no |\n| enmienda_dpa | C-2026-021 #3 | A.3.9: Incorporar al contrato una cláusula que cumpla A.3.9 (ver ISO/IEC 27701:2025). — Asistentes Inteligentes S.A.C. | 2026-03-24 | vencido | no |\n| enmienda_dpa | C-2025-009 #8 | A.2.5.2: Incorporar al contrato una cláusula que cumpla A.2.5.2 (ver ISO/IEC 27701:2025). — Contacto Total S.A.C. | 2025-05-04 | vencido | sí |\n| contrato_dpa | C-2025-008 | Exámenes de admisión 2025-2026 — Evalúa Perú S.A.C. | 2026-12-31 | por_vencer | no |\n| contrato_dpa | C-2026-021 | Chatbot de orientación a postulantes — Asistentes Inteligentes S.A.C. | 2027-01-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+    },
+    {
+      "responsable": "Directora Universitaria de Formación Académica",
+      "cargo": "Directora Universitaria de Formación Académica",
+      "correo": "g5.dir.academico@unsa.example",
+      "estado": "no_hizo_nada",
+      "pendientes": [
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-023 #1",
+          "nombre": "A.2.4.3: Incorporar al contrato una cláusula que cumpla A.2.4.3 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC",
+          "sede": "Institucional",
+          "proceso_codigo": "M3",
+          "version": null,
+          "desde": null,
+          "vence": "2024-06-26",
+          "dias": -896,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-023 #2",
+          "nombre": "A.2.5.7: Incorporar al contrato una cláusula que cumpla A.2.5.7 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC",
+          "sede": "Institucional",
+          "proceso_codigo": "M3",
+          "version": null,
+          "desde": null,
+          "vence": "2024-06-26",
+          "dias": -896,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-013 #6",
+          "nombre": "A.3.15: Incorporar al contrato una cláusula que cumpla A.3.15 (ver ISO/IEC 27701:2025). — BiblioNube Internacional Inc.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2024-09-20",
+          "dias": -810,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-019 #2",
+          "nombre": "A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Carnetiza Perú S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2024-04-07",
+          "dias": -976,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-019 #5",
+          "nombre": "A.2.3.2: Incorporar al contrato una cláusula que cumpla A.2.3.2 (ver ISO/IEC 27701:2025). — Carnetiza Perú S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2024-05-07",
+          "dias": -946,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-023 #3",
+          "nombre": "A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC",
+          "sede": "Institucional",
+          "proceso_codigo": "M3",
+          "version": null,
+          "desde": null,
+          "vence": "2024-06-26",
+          "dias": -896,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-020 #1",
+          "nombre": "A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — EmpleaU S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2025-09-24",
+          "dias": -441,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-020 #4",
+          "nombre": "A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — EmpleaU S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "M1",
+          "version": null,
+          "desde": null,
+          "vence": "2025-10-24",
+          "dias": -411,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2026-034 #3",
+          "nombre": "A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC",
+          "sede": "Institucional",
+          "proceso_codigo": "M3",
+          "version": null,
+          "desde": null,
+          "vence": "2026-07-19",
+          "dias": -143,
+          "situacion": "vencido",
+          "en_tramite": true
+        }
+      ],
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "plazo": "2026-12-17",
+      "al_dia": 11,
+      "total": 20,
+      "cita": {
+        "fecha": "2026-12-10",
+        "hora": "09:00",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Directora Universitaria de Formación Académica (g5.dir.academico@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 09:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| enmienda_dpa | C-2024-023 #1 | A.2.4.3: Incorporar al contrato una cláusula que cumpla A.2.4.3 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC | 2024-06-26 | vencido | no |\n| enmienda_dpa | C-2024-023 #2 | A.2.5.7: Incorporar al contrato una cláusula que cumpla A.2.5.7 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC | 2024-06-26 | vencido | no |\n| enmienda_dpa | C-2024-013 #6 | A.3.15: Incorporar al contrato una cláusula que cumpla A.3.15 (ver ISO/IEC 27701:2025). — BiblioNube Internacional Inc. | 2024-09-20 | vencido | no |\n| enmienda_dpa | C-2024-019 #2 | A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — Carnetiza Perú S.A.C. | 2024-04-07 | vencido | sí |\n| enmienda_dpa | C-2024-019 #5 | A.2.3.2: Incorporar al contrato una cláusula que cumpla A.2.3.2 (ver ISO/IEC 27701:2025). — Carnetiza Perú S.A.C. | 2024-05-07 | vencido | sí |\n| enmienda_dpa | C-2024-023 #3 | A.3.10: Incorporar al contrato una cláusula que cumpla A.3.10 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC | 2024-06-26 | vencido | sí |\n| enmienda_dpa | C-2025-020 #1 | A.2.2.3: Incorporar al contrato una cláusula que cumpla A.2.2.3 (ver ISO/IEC 27701:2025). — EmpleaU S.A.C. | 2025-09-24 | vencido | sí |\n| enmienda_dpa | C-2025-020 #4 | A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — EmpleaU S.A.C. | 2025-10-24 | vencido | sí |\n| enmienda_dpa | C-2026-034 #3 | A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — Integra Plagio Check LLC | 2026-07-19 | vencido | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+    },
+    {
+      "responsable": "Coordinadora de la Filial Mollendo",
+      "cargo": "Coordinadora de la Filial Mollendo",
+      "correo": "g5.coord.mollendo@unsa.example",
+      "estado": "no_hizo_nada",
+      "pendientes": [
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-022 #6",
+          "nombre": "A.2.4.2: Incorporar al contrato una cláusula que cumpla A.2.4.2 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L.",
+          "sede": "Mollendo",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-11",
+          "dias": -577,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-022 #5",
+          "nombre": "A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L.",
+          "sede": "Mollendo",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-04-11",
+          "dias": -607,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-022 #7",
+          "nombre": "A.2.5.5: Incorporar al contrato una cláusula que cumpla A.2.5.5 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L.",
+          "sede": "Mollendo",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-11",
+          "dias": -577,
+          "situacion": "vencido",
+          "en_tramite": true
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-022 #8",
+          "nombre": "A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L.",
+          "sede": "Mollendo",
+          "proceso_codigo": "M2",
+          "version": null,
+          "desde": null,
+          "vence": "2025-05-11",
+          "dias": -577,
+          "situacion": "vencido",
+          "en_tramite": true
+        }
+      ],
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "plazo": "2026-12-17",
+      "al_dia": 3,
+      "total": 7,
+      "cita": {
+        "fecha": "2026-12-10",
+        "hora": "09:20",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Coordinadora de la Filial Mollendo (g5.coord.mollendo@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 09:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| enmienda_dpa | C-2025-022 #6 | A.2.4.2: Incorporar al contrato una cláusula que cumpla A.2.4.2 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L. | 2025-05-11 | vencido | no |\n| enmienda_dpa | C-2025-022 #5 | A.3.12: Incorporar al contrato una cláusula que cumpla A.3.12 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L. | 2025-04-11 | vencido | sí |\n| enmienda_dpa | C-2025-022 #7 | A.2.5.5: Incorporar al contrato una cláusula que cumpla A.2.5.5 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L. | 2025-05-11 | vencido | sí |\n| enmienda_dpa | C-2025-022 #8 | A.3.24: Incorporar al contrato una cláusula que cumpla A.3.24 (ver ISO/IEC 27701:2025). — Transportes Costa Sur E.I.R.L. | 2025-05-11 | vencido | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Coordinador de la Filial Camaná",
@@ -165,7 +986,7 @@
           "version": "1.00",
           "desde": "2024-04-15",
           "vence": "2026-04-15",
-          "dias": -237,
+          "dias": -238,
           "situacion": "vencido",
           "en_tramite": false
         },
@@ -178,21 +999,148 @@
           "version": null,
           "desde": "2025-03-01",
           "vence": "2026-02-28",
-          "dias": -283,
+          "dias": -284,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2025-015 #6",
+          "nombre": "A.2.4.2: Incorporar al contrato una cláusula que cumpla A.2.4.2 (ver ISO/IEC 27701:2025). — Courier Arequipa Express S.R.L.",
+          "sede": "Camaná",
+          "proceso_codigo": "S5",
+          "version": null,
+          "desde": null,
+          "vence": "2025-04-21",
+          "dias": -597,
+          "situacion": "vencido",
+          "en_tramite": true
+        }
+      ],
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "plazo": "2026-12-17",
+      "al_dia": 1,
+      "total": 4,
+      "cita": {
+        "fecha": "2026-12-10",
+        "hora": "09:40",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Coordinador de la Filial Camaná (g5.coord.camana@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 09:40, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PT.PM1-002 | Protocolo de custodia de expedientes de admisión - Filial Camaná | 2026-04-15 | vencido | no |\n| contrato_dpa | C-2025-015 | Courier filial Camaná — Courier Arequipa Express S.R.L. | 2026-02-28 | vencido | no |\n| enmienda_dpa | C-2025-015 #6 | A.2.4.2: Incorporar al contrato una cláusula que cumpla A.2.4.2 (ver ISO/IEC 27701:2025). — Courier Arequipa Express S.R.L. | 2025-04-21 | vencido | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+    },
+    {
+      "responsable": "Jefa de la Subdirección de Recursos Humanos",
+      "cargo": "Jefa de la Subdirección de Recursos Humanos",
+      "correo": "g5.jefe.rrhh@unsa.example",
+      "estado": "no_hizo_nada",
+      "pendientes": [
+        {
+          "tipo": "documento",
+          "codigo": "LIN.PS3-001",
+          "nombre": "Lineamientos de tratamiento de datos personales del personal (planillas CAS y docentes)",
+          "sede": "Institucional",
+          "proceso_codigo": "S3",
+          "version": "1.00",
+          "desde": "2022-11-21",
+          "vence": "2024-11-21",
+          "dias": -748,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2022-026",
+          "nombre": "Convenio de atención de salud EsSalud — Seguro Social de Salud (EsSalud)",
+          "sede": "Institucional",
+          "proceso_codigo": "S3",
+          "version": null,
+          "desde": "2022-07-01",
+          "vence": "2026-06-30",
+          "dias": -162,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2023-014",
+          "nombre": "Procesamiento de planillas 2023-2026 — Planilla Fácil S.A.C.",
+          "sede": "Institucional",
+          "proceso_codigo": "S3",
+          "version": null,
+          "desde": "2023-10-01",
+          "vence": "2026-09-30",
+          "dias": -70,
           "situacion": "vencido",
           "en_tramite": false
         }
       ],
       "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
-      "plazo": "2026-12-16",
+      "plazo": "2026-12-17",
       "al_dia": 0,
-      "total": 2,
+      "total": 3,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "08:40",
+        "fecha": "2026-12-10",
+        "hora": "10:00",
         "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
       },
-      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Coordinador de la Filial Camaná (g5.coord.camana@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 08:40, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PT.PM1-002 | Protocolo de custodia de expedientes de admisión - Filial Camaná | 2026-04-15 | vencido | no |\n| contrato_dpa | C-2025-015 | Courier filial Camaná — Courier Arequipa Express S.R.L. | 2026-02-28 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Jefa de la Subdirección de Recursos Humanos (g5.jefe.rrhh@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 10:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | LIN.PS3-001 | Lineamientos de tratamiento de datos personales del personal (planillas CAS y docentes) | 2024-11-21 | vencido | no |\n| contrato_dpa | C-2022-026 | Convenio de atención de salud EsSalud — Seguro Social de Salud (EsSalud) | 2026-06-30 | vencido | no |\n| contrato_dpa | C-2023-014 | Procesamiento de planillas 2023-2026 — Planilla Fácil S.A.C. | 2026-09-30 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+    },
+    {
+      "responsable": "Jefe de la Unidad de Servicios Generales",
+      "cargo": "Jefe de la Unidad de Servicios Generales",
+      "correo": "g5.jefe.servicios@unsa.example",
+      "estado": "no_hizo_nada",
+      "pendientes": [
+        {
+          "tipo": "enmienda_dpa",
+          "codigo": "C-2024-005 #6",
+          "nombre": "A.3.18: Incorporar al contrato una cláusula que cumpla A.3.18 (ver ISO/IEC 27701:2025). — Vigilancia Integral del Sur S.R.L.",
+          "sede": "Institucional",
+          "proceso_codigo": "S1",
+          "version": null,
+          "desde": null,
+          "vence": "2025-12-05",
+          "dias": -369,
+          "situacion": "vencido",
+          "en_tramite": false
+        },
+        {
+          "tipo": "documento",
+          "codigo": "PT.PS4-002",
+          "nombre": "Protocolo de videovigilancia y tratamiento de imágenes",
+          "sede": "Institucional",
+          "proceso_codigo": "S4",
+          "version": "1.00",
+          "desde": "2025-01-20",
+          "vence": "2027-01-20",
+          "dias": 42,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        },
+        {
+          "tipo": "contrato_dpa",
+          "codigo": "C-2024-005",
+          "nombre": "Servicio de videovigilancia — Vigilancia Integral del Sur S.R.L.",
+          "sede": "Institucional",
+          "proceso_codigo": "S1",
+          "version": null,
+          "desde": "2024-07-01",
+          "vence": "2026-12-31",
+          "dias": 22,
+          "situacion": "por_vencer",
+          "en_tramite": false
+        }
+      ],
+      "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
+      "plazo": "2026-12-17",
+      "al_dia": 1,
+      "total": 4,
+      "cita": {
+        "fecha": "2026-12-10",
+        "hora": "10:20",
+        "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
+      },
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Jefe de la Unidad de Servicios Generales (g5.jefe.servicios@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 10:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| enmienda_dpa | C-2024-005 #6 | A.3.18: Incorporar al contrato una cláusula que cumpla A.3.18 (ver ISO/IEC 27701:2025). — Vigilancia Integral del Sur S.R.L. | 2025-12-05 | vencido | no |\n| documento | PT.PS4-002 | Protocolo de videovigilancia y tratamiento de imágenes | 2027-01-20 | por_vencer | no |\n| contrato_dpa | C-2024-005 | Servicio de videovigilancia — Vigilancia Integral del Sur S.R.L. | 2026-12-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Jefa del Archivo Central",
@@ -209,7 +1157,7 @@
           "version": "1.00",
           "desde": "2017-10-23",
           "vence": "2019-10-23",
-          "dias": -2603,
+          "dias": -2604,
           "situacion": "vencido",
           "en_tramite": false
         },
@@ -222,21 +1170,21 @@
           "version": "2.00",
           "desde": "2025-12-15",
           "vence": "2026-12-15",
-          "dias": 7,
+          "dias": 6,
           "situacion": "por_vencer",
           "en_tramite": false
         }
       ],
       "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
-      "plazo": "2026-12-16",
+      "plazo": "2026-12-17",
       "al_dia": 0,
       "total": 2,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "09:00",
+        "fecha": "2026-12-10",
+        "hora": "10:40",
         "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
       },
-      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Jefa del Archivo Central (g5.jefe.archivo@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 09:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PS5-001 | Reglamento de descarte de material documental | 2019-10-23 | vencido | no |\n| documento | PLN.PS5-002 | Plan Anual de Trabajo Archivístico (PATA) | 2026-12-15 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Jefa del Archivo Central (g5.jefe.archivo@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 10:40, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PS5-001 | Reglamento de descarte de material documental | 2019-10-23 | vencido | no |\n| documento | PLN.PS5-002 | Plan Anual de Trabajo Archivístico (PATA) | 2026-12-15 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Secretaria General",
@@ -253,104 +1201,21 @@
           "version": "1.00",
           "desde": "2019-08-26",
           "vence": "2021-08-26",
-          "dias": -1930,
+          "dias": -1931,
           "situacion": "vencido",
           "en_tramite": false
         }
       ],
       "accion": "Citación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.",
-      "plazo": "2026-12-16",
+      "plazo": "2026-12-17",
       "al_dia": 1,
       "total": 2,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "09:20",
+        "fecha": "2026-12-10",
+        "hora": "11:00",
         "modalidad": "presencial (Oficina del Oficial de Datos Personales)"
       },
-      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-08  \n**Para:** Secretaria General (g5.secretaria.general@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 09:20, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-16\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PE5-001 | Directiva de transparencia y acceso a la información pública | 2021-08-26 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
-    },
-    {
-      "responsable": "Director de Bienestar Universitario",
-      "cargo": "Director de Bienestar Universitario",
-      "correo": "g5.dir.bienestar@unsa.example",
-      "estado": "a_medias",
-      "pendientes": [
-        {
-          "tipo": "documento",
-          "codigo": "RG.PM2-001",
-          "nombre": "Reglamento de Salud Mental",
-          "sede": "Institucional",
-          "proceso_codigo": "M2",
-          "version": "2.00",
-          "desde": "2020-10-12",
-          "vence": "2022-10-12",
-          "dias": -1518,
-          "situacion": "vencido",
-          "en_tramite": true
-        },
-        {
-          "tipo": "documento",
-          "codigo": "PT.PM2-001",
-          "nombre": "Protocolo de tratamiento de datos de salud en el Centro Médico",
-          "sede": "Central",
-          "proceso_codigo": "M2",
-          "version": "2.00",
-          "desde": "2024-03-11",
-          "vence": "2026-03-11",
-          "dias": -272,
-          "situacion": "vencido",
-          "en_tramite": true
-        },
-        {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2024-004",
-          "nombre": "Laboratorio clínico para el Centro Médico — Labsur Diagnóstico S.A.C.",
-          "sede": "Central",
-          "proceso_codigo": "M2",
-          "version": null,
-          "desde": "2024-04-01",
-          "vence": "2026-03-31",
-          "dias": -252,
-          "situacion": "vencido",
-          "en_tramite": true
-        },
-        {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2025-018",
-          "nombre": "Teleorientación psicológica 2025-2026 — Mente Sana Online S.A.C.",
-          "sede": "Institucional",
-          "proceso_codigo": "M2",
-          "version": null,
-          "desde": "2025-04-15",
-          "vence": "2026-10-31",
-          "dias": -38,
-          "situacion": "vencido",
-          "en_tramite": true
-        },
-        {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2025-012",
-          "nombre": "Seguro de accidentes estudiantil 2025-2027 — Seguros del Pacífico Sur S.A.",
-          "sede": "Institucional",
-          "proceso_codigo": "M2",
-          "version": null,
-          "desde": "2025-04-01",
-          "vence": "2027-03-31",
-          "dias": 113,
-          "situacion": "por_vencer",
-          "en_tramite": false
-        }
-      ],
-      "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
-      "plazo": "2026-12-24",
-      "al_dia": 0,
-      "total": 5,
-      "cita": {
-        "fecha": "2026-12-09",
-        "hora": "10:00",
-        "modalidad": "virtual"
-      },
-      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Director de Bienestar Universitario (g5.dir.bienestar@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:00, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | RG.PM2-001 | Reglamento de Salud Mental | 2022-10-12 | vencido | sí |\n| documento | PT.PM2-001 | Protocolo de tratamiento de datos de salud en el Centro Médico | 2026-03-11 | vencido | sí |\n| contrato_dpa | C-2024-004 | Laboratorio clínico para el Centro Médico — Labsur Diagnóstico S.A.C. | 2026-03-31 | vencido | sí |\n| contrato_dpa | C-2025-018 | Teleorientación psicológica 2025-2026 — Mente Sana Online S.A.C. | 2026-10-31 | vencido | sí |\n| contrato_dpa | C-2025-012 | Seguro de accidentes estudiantil 2025-2027 — Seguros del Pacífico Sur S.A. | 2027-03-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# CITACIÓN — Información documentada / contratos DPA vencidos sin actualización\n\n**Fecha:** 2026-12-09  \n**Para:** Secretaria General (g5.secretaria.general@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 11:00, presencial (Oficina del Oficial de Datos Personales)  \n**Plazo:** 2026-12-17\n\nCitación presencial con copia al Oficial de Datos Personales y al jefe inmediato. Plazo para presentar el proyecto de actualización o la renovación: 5 días hábiles.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PE5-001 | Directiva de transparencia y acceso a la información pública | 2021-08-26 | vencido | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Jefe de la Unidad de Trámite Documentario y Atención al Usuario",
@@ -367,7 +1232,7 @@
           "version": "2.00",
           "desde": "2023-01-30",
           "vence": "2025-01-30",
-          "dias": -677,
+          "dias": -678,
           "situacion": "vencido",
           "en_tramite": true
         },
@@ -380,21 +1245,21 @@
           "version": null,
           "desde": "2025-06-01",
           "vence": "2027-01-15",
-          "dias": 38,
+          "dias": 37,
           "situacion": "por_vencer",
           "en_tramite": false
         }
       ],
       "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
-      "plazo": "2026-12-24",
-      "al_dia": 0,
-      "total": 2,
+      "plazo": "2026-12-25",
+      "al_dia": 1,
+      "total": 3,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "10:15",
+        "fecha": "2026-12-10",
+        "hora": "11:20",
         "modalidad": "virtual"
       },
-      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Jefe de la Unidad de Trámite Documentario y Atención al Usuario (g5.jefe.utdau@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:15, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PS5-001 | Directiva del Sistema de Trámite Documentario TRAMITED | 2025-01-30 | vencido | sí |\n| contrato_dpa | C-2025-017 | Certificados y firma digital — Certifica Perú S.A.C. | 2027-01-15 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-09  \n**Para:** Jefe de la Unidad de Trámite Documentario y Atención al Usuario (g5.jefe.utdau@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 11:20, virtual  \n**Plazo:** 2026-12-25\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PS5-001 | Directiva del Sistema de Trámite Documentario TRAMITED | 2025-01-30 | vencido | sí |\n| contrato_dpa | C-2025-017 | Certificados y firma digital — Certifica Perú S.A.C. | 2027-01-15 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Oficial de Seguridad y Confianza Digital",
@@ -411,7 +1276,7 @@
           "version": "2.00",
           "desde": "2022-05-23",
           "vence": "2024-05-23",
-          "dias": -929,
+          "dias": -930,
           "situacion": "vencido",
           "en_tramite": true
         },
@@ -424,21 +1289,21 @@
           "version": "1.00",
           "desde": "2025-01-27",
           "vence": "2027-01-27",
-          "dias": 50,
+          "dias": 49,
           "situacion": "por_vencer",
           "en_tramite": false
         }
       ],
       "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
-      "plazo": "2026-12-24",
+      "plazo": "2026-12-25",
       "al_dia": 1,
       "total": 3,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "10:30",
+        "fecha": "2026-12-10",
+        "hora": "11:35",
         "modalidad": "virtual"
       },
-      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Oficial de Seguridad y Confianza Digital (g5.oficial.seguridad@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:30, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PS4-003 | Directiva de gestión de incidentes de seguridad y brechas de datos personales | 2024-05-23 | vencido | sí |\n| documento | INS.PS4-001 | Instructivo de clasificación y etiquetado de la información | 2027-01-27 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-09  \n**Para:** Oficial de Seguridad y Confianza Digital (g5.oficial.seguridad@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 11:35, virtual  \n**Plazo:** 2026-12-25\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | DIR.PS4-003 | Directiva de gestión de incidentes de seguridad y brechas de datos personales | 2024-05-23 | vencido | sí |\n| documento | INS.PS4-001 | Instructivo de clasificación y etiquetado de la información | 2027-01-27 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Coordinador de la Filial El Pedregal",
@@ -455,21 +1320,21 @@
           "version": "2.00",
           "desde": "2024-12-23",
           "vence": "2026-12-23",
-          "dias": 15,
+          "dias": 14,
           "situacion": "por_vencer",
           "en_tramite": true
         }
       ],
       "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
-      "plazo": "2026-12-24",
+      "plazo": "2026-12-25",
       "al_dia": 0,
       "total": 1,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "10:45",
+        "fecha": "2026-12-10",
+        "hora": "11:50",
         "modalidad": "virtual"
       },
-      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Coordinador de la Filial El Pedregal (g5.coord.pedregal@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 10:45, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | INS.PM1-001 | Instructivo de matrícula presencial - Filial El Pedregal | 2026-12-23 | por_vencer | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-09  \n**Para:** Coordinador de la Filial El Pedregal (g5.coord.pedregal@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 11:50, virtual  \n**Plazo:** 2026-12-25\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | INS.PM1-001 | Instructivo de matrícula presencial - Filial El Pedregal | 2026-12-23 | por_vencer | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Coordinadora del Comité de Gobierno y Transformación Digital",
@@ -486,143 +1351,21 @@
           "version": "2.00",
           "desde": "2023-03-20",
           "vence": "2025-03-20",
-          "dias": -628,
+          "dias": -629,
           "situacion": "vencido",
           "en_tramite": true
         }
       ],
       "accion": "Recordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.",
-      "plazo": "2026-12-24",
+      "plazo": "2026-12-25",
       "al_dia": 0,
       "total": 1,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "11:00",
+        "fecha": "2026-12-10",
+        "hora": "12:05",
         "modalidad": "virtual"
       },
-      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-08  \n**Para:** Coordinadora del Comité de Gobierno y Transformación Digital (g5.coord.gtd@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 11:00, virtual  \n**Plazo:** 2026-12-24\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PLN.PE2-003 | Plan de Gobierno Digital de la UNSA | 2025-03-20 | vencido | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
-    },
-    {
-      "responsable": "Director Universitario de Admisión",
-      "cargo": "Director Universitario de Admisión",
-      "correo": "g5.dir.admision@unsa.example",
-      "estado": "por_vencer",
-      "pendientes": [
-        {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2025-008",
-          "nombre": "Exámenes de admisión 2025-2026 — Evalúa Perú S.A.C.",
-          "sede": "Institucional",
-          "proceso_codigo": "M1",
-          "version": null,
-          "desde": "2025-02-01",
-          "vence": "2026-12-31",
-          "dias": 23,
-          "situacion": "por_vencer",
-          "en_tramite": false
-        },
-        {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2026-021",
-          "nombre": "Chatbot de orientación a postulantes — Asistentes Inteligentes S.A.C.",
-          "sede": "Institucional",
-          "proceso_codigo": "M1",
-          "version": null,
-          "desde": "2026-02-01",
-          "vence": "2027-01-31",
-          "dias": 54,
-          "situacion": "por_vencer",
-          "en_tramite": false
-        }
-      ],
-      "accion": "Aviso preventivo: iniciar la revisión o la renovación antes del vencimiento.",
-      "plazo": "2026-12-31",
-      "al_dia": 2,
-      "total": 4,
-      "cita": {
-        "fecha": "2026-12-09",
-        "hora": "15:00",
-        "modalidad": "virtual"
-      },
-      "oficio": "# AVISO PREVENTIVO — Vencimientos próximos\n\n**Fecha:** 2026-12-08  \n**Para:** Director Universitario de Admisión (g5.dir.admision@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 15:00, virtual  \n**Plazo:** 2026-12-31\n\nAviso preventivo: iniciar la revisión o la renovación antes del vencimiento.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| contrato_dpa | C-2025-008 | Exámenes de admisión 2025-2026 — Evalúa Perú S.A.C. | 2026-12-31 | por_vencer | no |\n| contrato_dpa | C-2026-021 | Chatbot de orientación a postulantes — Asistentes Inteligentes S.A.C. | 2027-01-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
-    },
-    {
-      "responsable": "Jefe de la Unidad de Servicios Generales",
-      "cargo": "Jefe de la Unidad de Servicios Generales",
-      "correo": "g5.jefe.servicios@unsa.example",
-      "estado": "por_vencer",
-      "pendientes": [
-        {
-          "tipo": "documento",
-          "codigo": "PT.PS4-002",
-          "nombre": "Protocolo de videovigilancia y tratamiento de imágenes",
-          "sede": "Institucional",
-          "proceso_codigo": "S4",
-          "version": "1.00",
-          "desde": "2025-01-20",
-          "vence": "2027-01-20",
-          "dias": 43,
-          "situacion": "por_vencer",
-          "en_tramite": false
-        },
-        {
-          "tipo": "contrato_dpa",
-          "codigo": "C-2024-005",
-          "nombre": "Servicio de videovigilancia — Vigilancia Integral del Sur S.R.L.",
-          "sede": "Institucional",
-          "proceso_codigo": "S1",
-          "version": null,
-          "desde": "2024-07-01",
-          "vence": "2026-12-31",
-          "dias": 23,
-          "situacion": "por_vencer",
-          "en_tramite": false
-        }
-      ],
-      "accion": "Aviso preventivo: iniciar la revisión o la renovación antes del vencimiento.",
-      "plazo": "2026-12-31",
-      "al_dia": 0,
-      "total": 2,
-      "cita": {
-        "fecha": "2026-12-09",
-        "hora": "15:10",
-        "modalidad": "virtual"
-      },
-      "oficio": "# AVISO PREVENTIVO — Vencimientos próximos\n\n**Fecha:** 2026-12-08  \n**Para:** Jefe de la Unidad de Servicios Generales (g5.jefe.servicios@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 15:10, virtual  \n**Plazo:** 2026-12-31\n\nAviso preventivo: iniciar la revisión o la renovación antes del vencimiento.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PT.PS4-002 | Protocolo de videovigilancia y tratamiento de imágenes | 2027-01-20 | por_vencer | no |\n| contrato_dpa | C-2024-005 | Servicio de videovigilancia — Vigilancia Integral del Sur S.R.L. | 2026-12-31 | por_vencer | no |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
-    },
-    {
-      "responsable": "Coordinadora de la Filial Mollendo",
-      "cargo": "Coordinadora de la Filial Mollendo",
-      "correo": "g5.coord.mollendo@unsa.example",
-      "estado": "cumplio",
-      "pendientes": [],
-      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
-      "plazo": null,
-      "al_dia": 2,
-      "total": 2,
-      "cita": {
-        "fecha": "2026-12-09",
-        "hora": "17:00",
-        "modalidad": "virtual"
-      },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Coordinadora de la Filial Mollendo (g5.coord.mollendo@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:00, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
-    },
-    {
-      "responsable": "Directora Universitaria de Formación Académica",
-      "cargo": "Directora Universitaria de Formación Académica",
-      "correo": "g5.dir.academico@unsa.example",
-      "estado": "cumplio",
-      "pendientes": [],
-      "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
-      "plazo": null,
-      "al_dia": 7,
-      "total": 7,
-      "cita": {
-        "fecha": "2026-12-09",
-        "hora": "17:10",
-        "modalidad": "virtual"
-      },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Directora Universitaria de Formación Académica (g5.dir.academico@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:10, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECORDATORIO — Concluir la revisión iniciada\n\n**Fecha:** 2026-12-09  \n**Para:** Coordinadora del Comité de Gobierno y Transformación Digital (g5.coord.gtd@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 12:05, virtual  \n**Plazo:** 2026-12-25\n\nRecordatorio: concluir la revisión iniciada y elevarla para aprobación. Plazo: 15 días calendario.\n\n| Tipo | Código | Nombre | Vence | Situación | En trámite |\n|---|---|---|---|---|---|\n| documento | PLN.PE2-003 | Plan de Gobierno Digital de la UNSA | 2025-03-20 | vencido | sí |\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Jefa de la Oficina de Planeamiento, Presupuesto y Modernización",
@@ -635,11 +1378,11 @@
       "al_dia": 2,
       "total": 2,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "17:20",
+        "fecha": "2026-12-10",
+        "hora": "17:00",
         "modalidad": "virtual"
       },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Jefa de la Oficina de Planeamiento, Presupuesto y Modernización (g5.jefe.oppm@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:20, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-09  \n**Para:** Jefa de la Oficina de Planeamiento, Presupuesto y Modernización (g5.jefe.oppm@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 17:00, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Jefe de la Unidad de Abastecimiento",
@@ -649,14 +1392,14 @@
       "pendientes": [],
       "accion": "Reconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.",
       "plazo": null,
-      "al_dia": 4,
-      "total": 4,
+      "al_dia": 6,
+      "total": 6,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "17:30",
+        "fecha": "2026-12-10",
+        "hora": "17:10",
         "modalidad": "virtual"
       },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Jefe de la Unidad de Abastecimiento (g5.jefe.abastecimiento@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:30, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-09  \n**Para:** Jefe de la Unidad de Abastecimiento (g5.jefe.abastecimiento@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 17:10, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Jefe de la Unidad de Modernización",
@@ -669,11 +1412,11 @@
       "al_dia": 4,
       "total": 4,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "17:40",
+        "fecha": "2026-12-10",
+        "hora": "17:20",
         "modalidad": "virtual"
       },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Jefe de la Unidad de Modernización (g5.jefe.um@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:40, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-09  \n**Para:** Jefe de la Unidad de Modernización (g5.jefe.um@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 17:20, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Oficial de Datos Personales (DPO)",
@@ -686,11 +1429,11 @@
       "al_dia": 4,
       "total": 4,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "17:50",
+        "fecha": "2026-12-10",
+        "hora": "17:30",
         "modalidad": "virtual"
       },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Oficial de Datos Personales (DPO) (g5.oficial.datos@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 17:50, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-09  \n**Para:** Oficial de Datos Personales (DPO) (g5.oficial.datos@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 17:30, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     },
     {
       "responsable": "Oficial de Inteligencia Artificial",
@@ -703,11 +1446,11 @@
       "al_dia": 1,
       "total": 1,
       "cita": {
-        "fecha": "2026-12-09",
-        "hora": "18:00",
+        "fecha": "2026-12-10",
+        "hora": "17:40",
         "modalidad": "virtual"
       },
-      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-08  \n**Para:** Oficial de Inteligencia Artificial (g5.oficial.ia@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-09 a las 18:00, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
+      "oficio": "# RECONOCIMIENTO — Cumplimiento del control de la información documentada\n\n**Fecha:** 2026-12-09  \n**Para:** Oficial de Inteligencia Artificial (g5.oficial.ia@unsa.example)  \n**De:** Oficial de Datos Personales de la UNSA (preparado por el Agente G5, pendiente de firma)  \n**Cita:** 2026-12-10 a las 17:40, virtual  \n**Plazo:** —\n\nReconocimiento: toda la información documentada y los contratos DPA a su cargo están vigentes.\n\nBase: ISO/IEC 27701:2025 §7.5.3 (control de la información documentada) y A.1.2.7 (contratos con encargados); Directiva N.° 008-2026-UM-OPPM/UNSA §7.6 (revisión de documentos normativos cada 2 años como máximo).\n\n_Documento generado con datos sintéticos de demostración._\n"
     }
   ],
   "archivos": [],
