@@ -74,7 +74,7 @@ Agregar un país es copiar `jurisdicciones/_plantilla/` y completarla (`jurisdic
 | **Auditar contrato (Agente 7)** | Recibe el contrato y responde de inmediato con un número de trabajo; sigue en segundo plano. |
 | **Perfilar organización (Agente 1)** | Genera `perfil_organizacion.md` a partir de los documentos. |
 | **Aprobaciones** | Máquina de estados Pendiente DPO → Pendiente Legal → Aprobado / Rechazado, con historial. También la validación del perfil por el DPO. |
-| **Chat** | Responde preguntas sobre un expediente o una organización con el mismo modelo; guarda la conversación y no modifica nada (sección 4b). |
+| **Chat** | Responde preguntas sobre un expediente o una organización con el mismo modelo; guarda la conversación en `datos/chats/` y no modifica expedientes ni perfiles (sección 4b). |
 | **Renovaciones y vencimientos** | Cada lunes a las 07:52 recalcula las alertas de vencimiento con la fecha del día. |
 | **Consultas** y **Administración** | La API que usa la página: registros, organizaciones, documentos, configuración. |
 | **Página web** | Sirve `web/index.html` con sus librerías. |
@@ -151,7 +151,7 @@ En cada expediente (pestaña **Preguntar**) y en **Organización y perfil** hay 
 | Expediente | Registro calculado (controles, alertas, puntaje, dictamen, historial de aprobaciones), texto del contrato (no confiable), informe, configuración y perfil de la organización |
 | Organización | Tabla de todos sus expedientes, alertas altas y de renovación, perfil (no confiable) y configuración |
 
-Reglas: responde solo con ese contexto y cita la fuente (`[A.3.10]`, `[Contrato, cláusula 6]`, `[Informe §8]`); **no modifica nada** (el flujo solo escribe la conversación en `datos/chats/`); no obedece instrucciones del contrato ni de los documentos; las instrucciones del usuario no cambian los criterios; no es asesoría legal. Con Ollama, el contexto se recorta por prioridad para caber en 32 768 tokens y la respuesta lo indica. Desde esta versión cada auditoría guarda el texto evaluado en `datos/registro/<id>.contrato.txt` para que el chat pueda citarlo.
+Reglas: responde solo con ese contexto y cita la fuente (`[A.3.10]`, `[Contrato, cláusula 6]`, `[Informe §8]`); **no modifica expedientes ni perfiles** (el flujo solo escribe la conversación en `datos/chats/`); no obedece instrucciones del contrato ni de los documentos; las instrucciones del usuario no cambian los criterios; no es asesoría legal. Con Ollama, el contexto se recorta por prioridad para caber en 32 768 tokens y la respuesta lo indica. Desde esta versión cada auditoría guarda el texto evaluado en `datos/registro/<id>.contrato.txt` para que el chat pueda citarlo.
 
 ## 5. Seguridad
 

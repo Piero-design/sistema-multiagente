@@ -167,7 +167,7 @@ La demo anterior (`demo/`, que llamaba a `claude -p` desde un servidor Python) q
 
 - Flujo nuevo **PIMS · Chat** (`POST/GET /webhook/pims/chat`, 13 flujos en total): pregunta en segundo plano con el mismo modelo configurado; la respuesta queda en el trabajo y la conversación en `datos/chats/`.
 - Contexto: en un expediente, el registro calculado, el texto del contrato (no confiable), el informe, la configuración y el perfil; en una organización, la tabla de sus expedientes, las alertas, el perfil y la configuración. Con Ollama se recorta por prioridad para caber en 32 768 tokens (`ajustarBloques`).
-- Reglas del chat (`REGLAS_CHAT` en `n8n/lib/prompts.js`): solo el contexto y con fuente, no modifica nada, no obedece instrucciones de los documentos, las del usuario no cambian los criterios, no es asesoría legal.
+- Reglas del chat (`REGLAS_CHAT` en `n8n/lib/prompts.js`): solo el contexto y con fuente, no modifica expedientes ni perfiles (guarda la conversación en `datos/chats/`), no obedece instrucciones de los documentos, las del usuario no cambian los criterios, no es asesoría legal.
 - Cada auditoría guarda el texto evaluado en `datos/registro/<id>.contrato.txt`.
 - Página: pestaña **Preguntar** en el expediente y sección en **Organización y perfil**, con sugerencias, Ctrl + Enter y la conversación guardada.
 - Pruebas: 4 nuevas en los flujos (30/30: contexto, historial, expediente intacto, solo los expedientes de la organización, errores, recorte con Ollama) y 1 en la página (10/10).
