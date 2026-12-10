@@ -383,6 +383,33 @@ def indicadores_preguntar():
     return _indicadores("preguntar_indicadores", entrada if isinstance(entrada, Mapping) else {})
 
 
+@app.get("/api/indicadores/informe-docx")
+def indicadores_informe_docx():
+    """DOC-G7-02 Informe de indicadores del PIMS (cl. 9.1) en Word, con los datos actuales de la base."""
+    from informe_docx import NOMBRE_DESCARGA, generar_informe_indicadores
+
+    ruta = _temp_docx_path()
+    try:
+        generar_informe_indicadores(get_service().indicadores, ruta)
+    except Exception as exc:  # noqa: BLE001 - nunca devolver 500
+        app.logger.exception("G7: error generando el informe de indicadores")
+        try:
+            os.unlink(ruta)
+        except OSError:
+            pass
+        return _respuesta({"error": f"No fue posible generar el informe: {type(exc).__name__}: {exc}"}, status=503)
+
+    @after_this_request
+    def _limpiar(response):
+        try:
+            os.unlink(ruta)
+        except OSError:
+            pass
+        return response
+
+    return send_file(ruta, as_attachment=True, download_name=NOMBRE_DESCARGA, mimetype=DOCX_MIME)
+
+
 # ---------------------------------------------------------------------------
 # Arranque
 # ---------------------------------------------------------------------------

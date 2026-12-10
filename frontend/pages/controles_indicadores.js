@@ -172,7 +172,8 @@ export async function renderIndicadores(box) {
     <div class="g7i-toolbar"><div class="small mute" data-r="fuente">Cargando indicadores…</div><div class="g7i-resumen" data-r="resumen"></div></div>
     ${card('KPIs del PIMS: último cierre mensual frente a su meta',
       'Datos de demo.core_dashboardsnapshot y demo.core_dashboardtarget. Haga clic en un indicador para ver su evolución 2024-2026.',
-      `<div class="g7i-filtros" data-r="filtros"></div><div class="g7i-kpis" data-r="kpis">${vacio('<span class="spin"></span> Cargando…')}</div>`)}
+      `<div class="g7i-filtros" data-r="filtros"></div><div class="g7i-kpis" data-r="kpis">${vacio('<span class="spin"></span> Cargando…')}</div>`,
+      '<button type="button" data-r="btn-informe" title="DOC-G7-02 (cl. 9.1) generado con los datos actuales de la base, sobre la plantilla del curso">Informe de indicadores (Word)</button>')}
     <div class="g7i-grid2">
       ${card('<span data-r="serie-titulo">Evolución del indicador</span>', '<span data-r="serie-sub"></span>',
         '<div class="g7i-chart" data-r="chart-serie"></div><details open><summary class="small mute">Comparativa por año</summary><div data-r="tabla-serie"></div></details>')}
@@ -186,6 +187,30 @@ export async function renderIndicadores(box) {
        <div class="row g7i-entrada"><input type="text" data-r="pregunta" placeholder="Ej. ¿Cómo evolucionó la cláusula 9 desde 2024?"><button type="button" data-r="preguntar">Preguntar</button></div>`)}`;
   const $ = (r) => box.querySelector(`[data-r="${r}"]`);
   const st = { dash: null, filtro: 'Todos', sel: 'compliance_global' };
+
+  // DOC-G7-02: el agente arma el Word con los datos que lee en ese momento del PostgreSQL.
+  $('btn-informe').addEventListener('click', async () => {
+    const boton = $('btn-informe'), texto = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = 'Generando informe…';
+    try {
+      const r = await fetch(`${API}/informe-docx`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = 'Informe_de_indicadores_del_PIMS_UNSA.docx';
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      boton.textContent = texto;
+    } catch (e) {
+      boton.textContent = `No se pudo generar (${e.message}); reintentar`;
+    } finally {
+      boton.disabled = false;
+    }
+  });
 
   async function cargarSerie(clave) {
     st.sel = clave;

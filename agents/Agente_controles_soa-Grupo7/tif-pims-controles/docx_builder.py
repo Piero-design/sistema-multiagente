@@ -549,6 +549,49 @@ def reemplazar_en_xml(doc: Any, mapa: Mapping[str, str]) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Comentarios de ayuda de la plantilla
+# ---------------------------------------------------------------------------
+
+_COMMENT_TAGS = ("commentRangeStart", "commentRangeEnd", "commentReference")
+_COMMENT_RELTYPES = ("/comments", "/commentsExtended", "/commentsIds", "/commentsExtensible")
+
+
+def quitar_comentarios(doc: Any) -> int:
+    """Quita los globos de comentario de la plantilla docente (instrucciones de llenado).
+
+    Elimina las marcas de rango y las referencias en el cuerpo, cabeceras y pies,
+    y desvincula las partes ``comments*.xml`` para que Word no las muestre.
+    Devuelve cuántas marcas se quitaron.
+    """
+    partes = [doc.part]
+    for section in doc.sections:
+        for hf in (section.header, section.footer, section.first_page_header, section.first_page_footer,
+                   section.even_page_header, section.even_page_footer):
+            try:
+                if not hf.is_linked_to_previous:
+                    partes.append(hf.part)
+            except Exception:  # noqa: BLE001 - cabecera inexistente
+                continue
+    quitadas = 0
+    for part in {id(p): p for p in partes}.values():
+        root = part.element
+        for tag in _COMMENT_TAGS:
+            for el in list(root.iter(qn(f"w:{tag}"))):
+                padre = el.getparent()
+                if tag == "commentReference" and padre is not None and padre.tag == qn("w:r"):
+                    abuelo = padre.getparent()
+                    if abuelo is not None:
+                        abuelo.remove(padre)
+                elif padre is not None:
+                    padre.remove(el)
+                quitadas += 1
+    rels = doc.part.rels
+    for rid in [rid for rid, rel in rels.items() if rel.reltype.endswith(_COMMENT_RELTYPES)]:
+        rels.pop(rid, None)  # sin relación, la parte comments*.xml no se escribe al guardar
+    return quitadas
+
+
+# ---------------------------------------------------------------------------
 # API pública
 # ---------------------------------------------------------------------------
 
@@ -608,6 +651,7 @@ def generar_soa_word(
     controles = _rebuild_table_2(document, rows)
     riesgos = _fill_table_3(document, risks)
     _replace_placeholders(document, str(organization), today=today, has_risks=riesgos > 0)
+    quitar_comentarios(document)
 
     # El documento conserva encabezados, pies, estilos y relaciones porque se
     # guarda sobre la propia plantilla abierta; solo se reemplaza el archivo.
