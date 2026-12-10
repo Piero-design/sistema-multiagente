@@ -22,6 +22,7 @@ export function normalizarRiesgo(r) {
   return {
     codigo: r.codigo, anio: Number(r.anio), proceso: r.proceso, sede: r.sede, area: r.area || null, owner: r.owner,
     activo: r.activo_codigo || null, activo_nombre: r.activo_nombre || null, amenaza: r.amenaza, vulnerabilidad: r.vulnerabilidad,
+    descripcion: r.descripcion || null,
     estrategia: r.estrategia || null, previo: r.previo || null,
     inicial: {nivel: ini, severidad: r.inicial_severidad || nivelDe(ini)}, residual: {nivel: res, severidad: r.residual_severidad || nivelDe(res)},
     situacion: SITUACION[r.situacion] ? r.situacion : 'vigente', planes: Array.isArray(r.planes) ? r.planes.filter(Boolean) : [],
@@ -70,7 +71,7 @@ export function createRegistro({query} = {}) {
   async function listar() {
     const {rows} = await query(`
       SELECT e.risk_code AS codigo, c.anio, c.proceso, c.sede, c.activo_codigo, a.name AS activo_nombre, e.risk_owner AS owner, o.area,
-             e.threat AS amenaza, e.vulnerability AS vulnerabilidad, e.response_strategy AS estrategia, prev.risk_code AS previo,
+             e.threat AS amenaza, e.vulnerability AS vulnerabilidad, e.description AS descripcion, e.response_strategy AS estrategia, prev.risk_code AS previo,
              e.controlled_score AS inicial_score, e.controlled_severity AS inicial_severidad,
              e.residual_score, e.residual_severity, ${situacionSql()} AS situacion, p.planes
       FROM riesgos_g2.contexto c

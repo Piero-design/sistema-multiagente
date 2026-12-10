@@ -520,6 +520,8 @@ class G8(_HttpAdapter):
                 progress.report("incidentes", ev.get("texto") if isinstance(ev, dict) else str(ev))
             seen = len(st.get("eventos") or [])
             if st.get("status") not in ("running", "queued", None):   # native job fields: status/eventos/resultado/error
+                if st.get("status") == "error" or st.get("error"):     # the job ended in error: do not report it as a success
+                    raise RuntimeError(f"G8: el análisis terminó con error: {st.get('error') or 'sin detalle'}"[:300])
                 return {"output": st, "native_status": 200}
             await asyncio.sleep(3)
         raise TimeoutError("G8: el análisis no terminó a tiempo")

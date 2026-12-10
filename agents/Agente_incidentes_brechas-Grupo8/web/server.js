@@ -340,7 +340,9 @@ const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 // Agent loop para Groq (formato OpenAI-compatible).
 async function runGroqLoop({ job, apiKey, systemPrompt, userPrompt, abortCtrl }) {
   const Groq = (await import('groq-sdk')).default;
-  const groq = new Groq({ apiKey });
+  // El gateway espera los 429 del proveedor (hasta ~60 s cada vez). Con el timeout por defecto del SDK (60 s, 2 reintentos)
+  // el agente se rendia antes y sus peticiones abandonadas seguian gastando cuota: se espera la respuesta sin reintentar.
+  const groq = new Groq({ apiKey, timeout: Number(process.env.LLM_HTTP_TIMEOUT_MS) || 600000, maxRetries: 0 });
   const noteHandler = makeNoteHandler(job);
   const messages = [
     { role: 'system', content: systemPrompt },

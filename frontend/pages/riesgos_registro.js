@@ -6,6 +6,9 @@ import { SEV, SEV_ORDEN, enlace, enlaces } from './riesgos_comun.js';
 const SITUACION = { vigente: 'Vigente', reemplazado: 'Reemplazado', tratado: 'Tratado' };
 const ESTRATEGIA = { M: 'Mitigar', T: 'Transferir', A: 'Aceptar', E: 'Evitar' };
 const NIVELES = [['CH', 'Alto y crítico'], ['C', 'Crítico'], ['H', 'Alto'], ['M', 'Medio'], ['L', 'Bajo']];
+// Columnas con su ancho (%): la tabla entra completa en la pantalla, sin desplazamiento horizontal.
+const COLS = [['ID del riesgo', 9], ['Año', 5], ['Proceso · sede', 10], ['Descripción del riesgo', 15], ['Activo', 10], ['Risk Owner', 10],
+  ['Riesgo inicial', 8], ['Riesgo residual', 8], ['Estrategia', 7], ['Situación', 9], ['Tratamiento', 9]];
 const canon = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const pill = (r) => h('span', { class: `g2-sev g2-sev-${r.severidad}` }, h('i'), `${r.nivel} ${SEV[r.severidad]}`);
 
@@ -13,7 +16,7 @@ function filtrar(lista, f) {
   const t = canon(f.q).trim();
   return lista.filter((r) => (!f.anio || r.anio === Number(f.anio)) && (!f.nivel || f.nivel.includes(r.inicial.severidad))
     && (!f.situacion || r.situacion === f.situacion)
-    && (!t || canon([r.codigo, r.activo, r.activo_nombre, r.proceso, r.sede, r.owner, r.amenaza, ...r.planes].join(' ')).includes(t)));
+    && (!t || canon([r.codigo, r.activo, r.activo_nombre, r.proceso, r.sede, r.owner, r.amenaza, r.descripcion, ...r.planes].join(' ')).includes(t)));
 }
 
 export async function tablaRegistro({ ir, preset } = {}) {
@@ -45,12 +48,13 @@ export async function tablaRegistro({ ir, preset } = {}) {
     const sinPlan = lista.filter((r) => ['C', 'H'].includes(r.inicial.severidad) && r.situacion === 'vigente' && !r.planes.length && r.estrategia !== 'A');
     box.replaceChildren(
       h('p', { class: 'small mute' }, `${lista.length} riesgo(s).`, sinPlan.length ? h('strong', {}, ` ${sinPlan.length} alto(s) o crítico(s) vigente(s) sin plan de tratamiento.`) : ''),
-      lista.length ? h('div', { class: 'g2-table g2-matriz' }, h('table', {},
-        h('thead', {}, h('tr', {}, ...['ID del riesgo', 'Año', 'Proceso · sede', 'Activo', 'Risk Owner', 'Riesgo inicial', 'Riesgo residual', 'Estrategia', 'Situación', 'Tratamiento']
-          .map((t) => h('th', {}, t)))),
+      lista.length ? h('div', { class: 'g2-table g2-matriz g2-matriz-ajustada' }, h('table', {},
+        h('colgroup', {}, ...COLS.map(([, w]) => h('col', { style: `width:${w}%` }))),
+        h('thead', {}, h('tr', {}, ...COLS.map(([t]) => h('th', {}, t)))),
         h('tbody', {}, ...lista.map((r) => h('tr', {},
           h('td', { class: 'g2-nowrap' }, h('b', {}, r.codigo), r.previo ? h('div', { class: 'small mute' }, `continúa ${r.previo}`) : null),
           h('td', {}, String(r.anio)), h('td', {}, `${r.proceso} · ${r.sede}`),
+          h('td', { class: 'g2-desc' }, r.descripcion || [r.amenaza, r.vulnerabilidad].filter(Boolean).join(' por ') || '—'),
           h('td', { class: 'g2-nowrap' }, r.activo ? enlace(ir, 'inventario', r.activo, r.activo, `Ver ${r.activo_nombre || r.activo} en el Inventario`) : '—'),
           h('td', {}, r.owner), h('td', {}, pill(r.inicial)), h('td', {}, pill(r.residual)),
           h('td', {}, ESTRATEGIA[r.estrategia] || '—'), h('td', {}, SITUACION[r.situacion]),
