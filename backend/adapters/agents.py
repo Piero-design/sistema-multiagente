@@ -468,8 +468,8 @@ class G6(_HttpAdapter):
 class G7(_HttpAdapter):
     llm_team = "g7"
     id, group, route = "controles", 7, "/agentes/controles"
-    name = "Controles y SoA"
-    responsibility = "Controles de seguridad, aplicabilidad e implementación (SoA)"
+    name = "Indicadores y Brechas"
+    responsibility = "Indicadores del PIMS, brecha normativa, alertas a responsables y SoA"
     url_env, default_url, health_path = "AGENT_G7_URL", "http://agent-g7:5007", "/api/controles/catalogo"
 
     def get_capabilities(self):

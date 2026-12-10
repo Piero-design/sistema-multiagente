@@ -12,7 +12,7 @@ const AGENT_LABEL = {
   auditoria: ['G4 · Auditoría', 'g4'],
   terceros: ['G5 · Documental', 'g5'],
   inventario: ['G6 · Inventario', 'g6'],
-  controles: ['G7 · Controles', 'g7'],
+  controles: ['G7 · Indicadores y Brechas', 'g7'],
   incidentes: ['G8 · Incidentes', 'g8'],
 };
 

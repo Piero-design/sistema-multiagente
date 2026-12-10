@@ -84,7 +84,7 @@ function render(f) {
 const WHO = {
   formacion: ['G1', 'Formación', '#2b5cff'], riesgos: ['G2', 'Riesgos', '#7c3aed'], dsar: ['G3', 'Derechos (DSAR)', '#0e9f6e'],
   auditoria: ['G4', 'Evidencia y auditoría', '#c2680a'], terceros: ['G5', 'Terceros y DPA', '#d6246e'], inventario: ['G6', 'Inventario de datos', '#0b8aa6'],
-  controles: ['G7', 'Controles y SoA', '#4f46e5'], incidentes: ['G8', 'Incidentes y brechas', '#d92d20'],
+  controles: ['G7', 'Indicadores y Brechas', '#4f46e5'], incidentes: ['G8', 'Incidentes y brechas', '#d92d20'],
 };
 const who = (a) => WHO[a] || ['', a, '#6b7280'];
 

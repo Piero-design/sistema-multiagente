@@ -247,8 +247,9 @@ export async function dashboardRiesgos(st, irAMatriz, ir) {
 }
 
 // ---------------------------------------------------------------- Matriz
-const COLS = ['ID', 'Área', 'Riesgo identificado', 'Activo de información', 'Causa', 'Impacto', 'Probabilidad', 'Nivel',
-  'Cláusula ISO/IEC 27701', 'Control aplicable', 'Evidencia documental', 'Tratamiento recomendado', ''];
+// Columnas de la Matriz con su ancho (%): la tabla entra completa en la pantalla, sin desplazamiento horizontal.
+const COLS = [['ID', 8], ['Área', 11], ['Riesgo identificado', 12], ['Activo', 10], ['Causa', 12],
+  ['Nivel', 8], ['Cláusula y control', 11], ['Evidencia documental', 12], ['Tratamiento', 11], ['', 5]];
 
 function detalle(x) {
   return h('div', { class: 'g2-detalle' },
@@ -281,16 +282,16 @@ export async function matrizRiesgos(st) {
       const ev = x.evidencias?.[0];
       return [h('tr', {},
         h('td', {}, h('b', {}, x.codigo)), h('td', {}, x.area), h('td', {}, x.riesgo), h('td', {}, corto(x.activo)), h('td', {}, corto(x.causa)),
-        h('td', { class: 'g2-num' }, String(x.impacto)), h('td', { class: 'g2-num' }, String(x.probabilidad)),
-        h('td', {}, sevPill(x.severidad), h('div', { class: 'small mute' }, `${x.nivel} / 16`)),
-        h('td', {}, x.clausula), h('td', {}, x.control_codigo ? `${x.control_codigo} ${x.control_nombre || ''}` : h('span', { class: 'mute' }, 'Sin control respaldado')),
+        h('td', {}, sevPill(x.severidad), h('div', { class: 'small mute' }, `${x.impacto} × ${x.probabilidad} = ${x.nivel} / 16`)),
+        h('td', {}, h('div', {}, `Cláusula ${x.clausula}`), x.control_codigo ? h('div', { class: 'small' }, `${x.control_codigo} ${x.control_nombre || ''}`) : h('div', { class: 'small mute' }, 'Sin control respaldado')),
         h('td', {}, ev ? h('span', {}, `«${corto(ev.cita, 90)}» `, h('span', { class: `badge ${x.evidencia_verificada ? 'b-ok' : 'b-parcial'}` }, x.evidencia_verificada ? 'Verificada' : 'No verificada')) : h('span', { class: 'mute' }, '—')),
         h('td', {}, corto(x.tratamiento)),
-        h('td', {}, h('button', { class: 'ghost', 'aria-expanded': String(ver), onclick: () => { ver ? abiertos.delete(x.id) : abiertos.add(x.id); pintarTabla(); } }, ver ? 'Ocultar' : 'Ver detalle'))),
+        h('td', {}, h('button', { class: 'ghost g2-ver', title: ver ? 'Ocultar detalle' : 'Ver detalle', 'aria-expanded': String(ver), onclick: () => { ver ? abiertos.delete(x.id) : abiertos.add(x.id); pintarTabla(); } }, ver ? 'Ocultar' : 'Ver'))),
       ver ? h('tr', { class: 'g2-fila-detalle' }, h('td', { colspan: COLS.length }, detalle(x))) : null].filter(Boolean);
     });
     tablaBox.replaceChildren(h('p', { class: 'small mute' }, `${lista.length} riesgo(s).`),
-      h('div', { class: 'g2-table g2-matriz' }, h('table', {}, h('thead', {}, h('tr', {}, ...COLS.map((c) => h('th', {}, c)))), h('tbody', {}, ...filas))));
+      h('div', { class: 'g2-table g2-matriz g2-matriz-ajustada' }, h('table', {}, h('colgroup', {}, ...COLS.map(([, w]) => h('col', { style: `width:${w}%` }))),
+        h('thead', {}, h('tr', {}, ...COLS.map(([c]) => h('th', {}, c)))), h('tbody', {}, ...filas))));
   };
   const pintar = (o = {}) => {
     if (o.soloTabla) { pintarTabla(); return; }
