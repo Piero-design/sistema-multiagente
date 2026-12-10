@@ -69,7 +69,7 @@ export async function controlesPage(root) {
     h('p', { class: 'sub', style: 'margin-bottom:12px;' },
       'Orquestador Normativo Institucional · ISO/IEC 27701:2025 & Ley N° 29733 (UNSA EPIS)'
     ),
-    alertBox('info', 'El Agente de Controles mide el PIMS con 40 indicadores mensuales (2024-2026) por sede, calcula la brecha de las cláusulas 4 a 10 y del Anexo A, y prepara alertas diferenciadas a los responsables (solo borradores, sin envío). Con los riesgos (G2), las evidencias de Secretaría General y la OTI (G4), los contratos DPA (G5), los procedimientos ARCO del DPO (G3) y los incidentes del CSIRT-UNSA (G8) emite la Declaración de Aplicabilidad oficial.')
+    alertBox('info', 'El Agente de Indicadores y Brechas mide el PIMS con 40 indicadores mensuales (2024-2026) por sede, calcula la brecha de las cláusulas 4 a 10 y del Anexo A, y prepara alertas diferenciadas a los responsables (solo borradores, sin envío). Con los riesgos (G2), las evidencias de Secretaría General y la OTI (G4), los contratos DPA (G5), los procedimientos ARCO del DPO (G3) y los incidentes del CSIRT-UNSA (G8) emite la Declaración de Aplicabilidad oficial.')
   );
 
   // Estado reactivo de la vista
@@ -712,8 +712,7 @@ export async function controlesPage(root) {
       .map((t) => (t.startsWith('**') && t.endsWith('**') ? h('strong', {}, t.slice(2, -2)) : t));
     const out = [];
     let lista = null;
-    for (const raw of String(texto || '').split('
-')) {
+    for (const raw of String(texto || '').split(/\r?\n/)) {
       const linea = raw.trim();
       const item = linea.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
       if (item) {
