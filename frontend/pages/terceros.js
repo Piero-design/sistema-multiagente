@@ -5,6 +5,10 @@ import { api, authed, session } from '../services/api.js';
 import { h, badge, fmtTime, alertBox, spinner } from '../components/ui.js';
 import { AGENTS } from '../services/agents-config.js';
 import { table } from './dashboard.js';
+import {
+  COL, TONO, BANDA_COL, SERIE, bandaDe, panel, grid, kpis, navSecciones, vacio, dona, barras, apiladas, columnas,
+  lineas, avanceMeta, pildoraPuntaje, etiqueta, tablaInteractiva, ESTILO_UI,
+} from './terceros_ui.js';
 
 const KEY = 'terceros';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -327,8 +331,16 @@ async function tabAuditar(box, orgs) {
     } catch (err) { fail(out, err); }
     btn.disabled = false;
   });
-  box.replaceChildren(card(h('h2', {}, 'Auditar contrato de encargo (DPA)'),
-    h('p', { class: 'small mute' }, 'El modelo califica cada control; el puntaje y el dictamen los calcula el código. El expediente queda «Pendiente DPO»: la aprobación es humana (Revisión humana). Los archivos .docx: guárdalos como PDF o pega su texto.'), f), out);
+  box.replaceChildren(h('div', { class: 'g5-form2' },
+    card(h('h2', {}, 'Auditar contrato de encargo (DPA)'),
+      h('p', { class: 'small mute' }, 'El modelo califica cada control; el puntaje y el dictamen los calcula el código. El expediente queda «Pendiente DPO»: la aprobación es humana (Revisión humana). Los archivos .docx: guárdalos como PDF o pega su texto.'), f),
+    panel('Cómo funciona', null, null, h('ol', { class: 'g5-pasos' },
+      h('li', {}, 'Se seudonimizan los datos personales del contrato antes de enviarlo al modelo.'),
+      h('li', {}, 'El modelo califica los 26 controles (Cumple, Parcial, No cumple, Sin evidencia, No aplica) con la cita del contrato.'),
+      h('li', {}, 'El código calcula el puntaje (0–100), la banda de riesgo y el dictamen; no los decide el modelo.'),
+      h('li', {}, 'Se genera el expediente con las enmiendas exigidas y su plazo según la prioridad.'),
+      h('li', {}, 'El DPO y luego Legal lo aprueban o rechazan en «Revisión humana».')),
+      h('p', { class: 'small mute', style: 'margin:8px 0 0' }, 'Bandas: 80–100 riesgo bajo · 50–79 medio · menos de 50 alto. Con un modelo real tarda entre 30 s y unos minutos.'))), out);
 }
 
 async function tabExpedientes(box, orgs) {
@@ -342,33 +354,63 @@ async function tabExpedientes(box, orgs) {
       const { out } = await run('registro', sel.value ? { organizacion: sel.value } : {});
       const regs = out.registros || [];
       const detalle = async (id) => (await run('detalle', { id })).out;
-      list.replaceChildren(card(
-        h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, `${regs.length} expediente(s)`),
-          h('span', { class: 'row' },
-            h('button', { class: 'ghost', onclick: () => dlCSV(`expedientes_${sel.value || 'todas'}.csv`, regs, cols) }, 'Descargar listado (.csv)'),
-            h('button', { class: 'ghost', onclick: async (ev) => {
-              ev.target.disabled = true; ev.target.textContent = 'Reuniendo…';
-              try {
-                const todos = [];
-                for (const r of regs) todos.push(await detalle(r.id_registro));
-                dlJSON(`expedientes_${sel.value || 'todas'}.json`, todos.map((d) => ({ expediente: d.resultado, informe_markdown: d.informe })));
-              } catch (err) { list.prepend(alertBox('bad', err.message)); }
-              ev.target.disabled = false; ev.target.textContent = 'Descargar todos (.json)';
-            } }, 'Descargar todos (.json)'))),
-        regs.length ? table(['Expediente', 'Proveedor', 'Puntaje', 'Dictamen', 'Estado', ''], regs.map((r) => [
-          h('span', {}, r.id_registro, h('br'), h('span', { class: 'small mute' }, `${r.organizacion} · ${r.fecha || ''}`)),
-          r.proveedor || '—', `${r.puntaje ?? '—'} · ${r.banda || ''}`, r.dictamen || '', r.estado || '',
-          h('span', { class: 'row' },
-            h('button', { class: 'ghost', onclick: async () => { busy(view, 'Abriendo…'); try { view.replaceChildren(card(expedienteView(await detalle(r.id_registro), () => { view.replaceChildren(); load(); }))); view.scrollIntoView(); } catch (err) { fail(view, err); } } }, 'Ver'),
-            h('button', { class: 'ghost', onclick: async () => { try { const d = await detalle(r.id_registro); dlMD(`${r.id_registro}.md`, d.informe); } catch (err) { fail(view, err); } } }, '.md'),
-            h('button', { class: 'ghost', onclick: async () => { try { const d = await detalle(r.id_registro); dlJSON(`${r.id_registro}.json`, d.resultado); } catch (err) { fail(view, err); } } }, '.json'),
-            deleteButton('expediente', r.id_registro, () => { view.replaceChildren(); load(); }))]))
-          : h('p', { class: 'mute' }, 'Sin expedientes.')));
+      const ver = async (r) => { busy(view, 'Abriendo…'); try { view.replaceChildren(card(expedienteView(await detalle(r.id_registro), () => { view.replaceChildren(); load(); }))); view.scrollIntoView({ behavior: 'smooth' }); } catch (err) { fail(view, err); } };
+      const todosBtn = h('button', { class: 'ghost', onclick: async (ev) => {
+        ev.target.disabled = true; ev.target.textContent = 'Reuniendo…';
+        try {
+          const todos = [];
+          for (const r of regs) todos.push(await detalle(r.id_registro));
+          dlJSON(`expedientes_${sel.value || 'todas'}.json`, todos.map((d) => ({ expediente: d.resultado, informe_markdown: d.informe })));
+        } catch (err) { list.prepend(alertBox('bad', err.message)); }
+        ev.target.disabled = false; ev.target.textContent = 'Descargar todos (.json)';
+      } }, 'Descargar todos (.json)');
+      if (!regs.length) { list.replaceChildren(panel('Expedientes', null, null, vacio('Sin expedientes.'))); return; }
+      const cuenta = (k) => regs.reduce((a, r) => ({ ...a, [r[k] || '—']: (a[r[k] || '—'] || 0) + 1 }), {});
+      const bandas = cuenta('banda'), estados = cuenta('estado');
+      const pts = regs.map((r) => r.puntaje).filter((p) => p != null);
+      const prom = pts.length ? Math.round(pts.reduce((a, b) => a + b, 0) / pts.length) : null;
+      const pend = regs.filter((r) => String(r.estado || '').startsWith('Pendiente')).length;
+      const rangos = [[0, 49, COL.bad], [50, 59, COL.warn], [60, 69, COL.warn], [70, 79, COL.warn], [80, 89, COL.ok], [90, 100, COL.ok]];
+      const tabla = tablaInteractiva({
+        filas: regs.map((r) => ({ ...r, _nc: r.resumen?.no_cumple ?? null, _pend: String(r.estado || '').startsWith('Pendiente') ? 'si' : 'no' })),
+        buscar: ['id_registro', 'proveedor', 'organizacion', 'dictamen'], placeholder: 'Buscar expediente o proveedor…',
+        filtros: [{ clave: 'banda', titulo: 'Banda' }, { clave: 'estado', titulo: 'Estado' }, { clave: '_pend', titulo: 'Aprobación', opciones: [['si', 'Pendientes (DPO o Legal)'], ['no', 'Resueltos']] }, { clave: 'riesgo_pii', titulo: 'Riesgo PII' }, { clave: 'organizacion', titulo: 'Organización' }],
+        orden: { clave: 'fecha', dir: 'desc' },
+        filaClase: (r) => (r.banda === 'Riesgo alto' ? 'fila-bad' : ''),
+        columnas: [
+          { clave: 'id_registro', titulo: 'Expediente', render: (r) => h('span', {}, h('strong', { class: 'g5-nw' }, r.id_registro), h('span', { class: 'sub' }, `${r.organizacion} · ${r.fecha || ''}`)) },
+          { clave: 'proveedor', titulo: 'Proveedor', render: (r) => h('span', {}, r.proveedor || '—', r.rol ? h('span', { class: 'sub' }, `${r.rol} · PII ${r.riesgo_pii || '—'}`) : null) },
+          { clave: 'puntaje', titulo: 'Puntaje', orden: 'num', render: (r) => pildoraPuntaje(r.puntaje, r.banda) },
+          { clave: '_nc', titulo: 'No cumple', orden: 'num', num: true, render: (r) => r._nc ?? '—' },
+          { clave: 'dictamen', titulo: 'Dictamen', render: (r) => h('span', { class: 'small' }, r.dictamen || '—') },
+          { clave: 'estado', titulo: 'Estado', render: (r) => etiqueta(r.estado || '—', ({ Aprobado: COL.ok, Rechazado: COL.bad })[r.estado] || (String(r.estado).startsWith('Pendiente') ? COL.warn : COL.mute)) },
+          { clave: '_acc', titulo: '', orden: false, render: (r) => h('span', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
+            h('button', { class: 'ghost', onclick: () => ver(r) }, 'Ver'),
+            h('button', { class: 'ghost', title: 'Informe en Markdown', onclick: async () => { try { const d = await detalle(r.id_registro); dlMD(`${r.id_registro}.md`, d.informe); } catch (err) { fail(view, err); } } }, '.md'),
+            h('button', { class: 'ghost', title: 'Expediente en JSON', onclick: async () => { try { const d = await detalle(r.id_registro); dlJSON(`${r.id_registro}.json`, d.resultado); } catch (err) { fail(view, err); } } }, '.json'),
+            deleteButton('expediente', r.id_registro, () => { view.replaceChildren(); load(); })) },
+        ],
+        extra: [h('button', { class: 'ghost', onclick: () => dlCSV(`expedientes_${sel.value || 'todas'}.csv`, regs, cols) }, 'Listado (.csv)'), todosBtn],
+      });
+      list.replaceChildren(
+        h('div', { style: 'margin-top:14px' }, kpis([
+          { label: 'Expedientes', value: regs.length, tone: 'brand', sub: sel.value ? 'de la organización' : 'todas las organizaciones', onClick: () => { tabla.filtrar('banda', ''); tabla.filtrar('estado', ''); tabla.filtrar('_pend', ''); } },
+          { label: 'Puntaje promedio', value: prom, unit: '/100', tone: prom >= 80 ? 'ok' : prom >= 50 ? 'warn' : 'bad', bar: prom },
+          { label: 'Pendientes de aprobación', value: pend, tone: 'warn', sub: 'DPO → Legal', onClick: () => { tabla.filtrar('estado', ''); tabla.filtrar('_pend', 'si'); } },
+          { label: 'En riesgo alto', value: bandas['Riesgo alto'] || 0, tone: 'bad', onClick: () => tabla.filtrar('banda', 'Riesgo alto') },
+        ])),
+        grid(380,
+          panel('Distribución de puntajes', 'Bajo 50 = riesgo alto · 50–79 medio · 80+ bajo. Clic en una barra para filtrar por banda', null,
+            columnas(rangos.map(([a, b, c]) => ({ label: `${a}–${b}`, value: pts.filter((p) => p >= a && p <= b).length, color: c, title: `Puntaje ${a}–${b}`, banda: bandaDe(a) })),
+              { alto: 130, onSelect: (c) => tabla.filtrar('banda', c.banda) })),
+          panel('Estado de aprobación', 'Clic para filtrar', null,
+            dona(Object.entries(estados).map(([k, v], i) => ({ label: k, value: v, color: ({ Aprobado: COL.ok, Rechazado: COL.bad, 'Pendiente DPO': COL.warn, 'Pendiente Legal': COL.gold })[k] || SERIE[i % SERIE.length], clave: k })),
+              { centro: { value: regs.length, label: 'expedientes' }, onSelect: (d) => tabla.filtrar('estado', d.clave) }))),
+        panel('Expedientes', 'Los expedientes se guardan como archivos del agente (datos/registro/*.json y *.md); la descarga es una copia exacta.', null, tabla));
     } catch (err) { fail(list, err); }
   }
   sel.addEventListener('change', load);
-  box.replaceChildren(card(h('div', { class: 'row' }, h('strong', {}, 'Organización'), h('span', { style: 'min-width:280px' }, sel)),
-    h('p', { class: 'small mute' }, 'Los expedientes se guardan como archivos del agente (datos/registro/*.json y *.md); la descarga es una copia exacta.')), list, view);
+  box.replaceChildren(card(h('div', { class: 'row' }, h('strong', {}, 'Organización'), h('span', { style: 'min-width:280px' }, sel))), list, view);
   load();
 }
 
@@ -452,59 +494,113 @@ async function tabRenovaciones(box) {
     const { out } = await run('renovaciones', {});
     const regs = out.registros_con_alertas || [];
     const rows = regs.flatMap((r) => (r.alertas || []).map((a) => ({ ...a, id_registro: r.id_registro, proveedor: r.proveedor, organizacion: r.organizacion, fin_vigencia: r.fin_vigencia })));
-    box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
-      h('h2', {}, `Renovaciones y vencimientos al ${out.fecha_referencia}`),
-      rows.length ? h('button', { class: 'ghost', onclick: () => dlCSV(`renovaciones_${out.fecha_referencia}.csv`, rows,
-        [['id_registro', 'Expediente'], ['organizacion', 'Organización'], ['proveedor', 'Proveedor'], ['fin_vigencia', 'Fin de vigencia'], ['prioridad', 'Prioridad'], ['tipo', 'Tipo'], ['descripcion', 'Descripción']]) }, 'Descargar (.csv)') : null),
-    rows.length ? table(['Proveedor', 'Fin de vigencia', 'Prioridad', 'Alerta'], rows.map((a) => [h('span', {}, a.proveedor, h('br'), h('span', { class: 'small mute' }, a.id_registro)), a.fin_vigencia || '—', a.prioridad, a.descripcion]))
-      : h('p', { class: 'mute' }, 'No hay contratos por vencer ni renovar.')));
+    const csv = rows.length ? h('button', { class: 'ghost', onclick: () => dlCSV(`renovaciones_${out.fecha_referencia}.csv`, rows,
+      [['id_registro', 'Expediente'], ['organizacion', 'Organización'], ['proveedor', 'Proveedor'], ['fin_vigencia', 'Fin de vigencia'], ['prioridad', 'Prioridad'], ['tipo', 'Tipo'], ['descripcion', 'Descripción']]) }, 'Descargar (.csv)') : null;
+    if (!rows.length) { box.replaceChildren(panel(`Renovaciones y vencimientos al ${out.fecha_referencia}`, null, null, vacio('No hay contratos por vencer ni renovar.'))); return; }
+    const PRI = { Alta: COL.bad, Media: COL.warn, Baja: COL.ok };
+    const porPri = rows.reduce((a, r) => ({ ...a, [r.prioridad || '—']: (a[r.prioridad || '—'] || 0) + 1 }), {});
+    const porTipo = rows.reduce((a, r) => ({ ...a, [r.tipo || '—']: (a[r.tipo || '—'] || 0) + 1 }), {});
+    const tabla = tablaInteractiva({
+      filas: rows, buscar: ['proveedor', 'id_registro', 'descripcion'], placeholder: 'Buscar proveedor o alerta…',
+      filtros: [{ clave: 'prioridad', titulo: 'Prioridad' }, { clave: 'tipo', titulo: 'Tipo' }],
+      orden: { clave: 'fin_vigencia', dir: 'asc' },
+      filaClase: (a) => (a.prioridad === 'Alta' ? 'fila-bad' : a.prioridad === 'Media' ? 'fila-warn' : ''),
+      columnas: [
+        { clave: 'proveedor', titulo: 'Proveedor', render: (a) => h('span', {}, a.proveedor, h('span', { class: 'sub' }, a.id_registro)) },
+        { clave: 'fin_vigencia', titulo: 'Fin de vigencia', render: (a) => h('span', { class: 'g5-nw' }, a.fin_vigencia || '—') },
+        { clave: 'prioridad', titulo: 'Prioridad', render: (a) => etiqueta(a.prioridad, PRI[a.prioridad]) },
+        { clave: 'descripcion', titulo: 'Alerta', render: (a) => h('span', { class: 'small' }, a.descripcion, a.tipo ? h('span', { class: 'sub' }, a.tipo) : null) },
+      ],
+      extra: csv,
+    });
+    box.replaceChildren(
+      h('div', { style: 'margin-top:14px' }, kpis([
+        { label: 'Contratos con alertas', value: regs.length, tone: 'brand', onClick: () => tabla.filtrar('prioridad', '') },
+        ...['Alta', 'Media', 'Baja'].filter((p) => porPri[p]).map((p) => ({ label: `Prioridad ${p.toLowerCase()}`, value: porPri[p], tone: p === 'Alta' ? 'bad' : p === 'Media' ? 'warn' : 'ok', onClick: () => tabla.filtrar('prioridad', p) })),
+      ])),
+      Object.keys(porTipo).length > 1 ? panel('Tipo de alerta', 'Clic para filtrar', null,
+        barras(Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({ label: k, value: v, color: SERIE[i % SERIE.length] })), { fmt: String, onSelect: (f) => tabla.filtrar('tipo', f.label) })) : null,
+      panel(`Renovaciones y vencimientos al ${out.fecha_referencia}`, null, null, tabla));
   } catch (err) { fail(box, err); }
 }
 
 // ---- Cartera de proveedores: panorama de todos los terceros, desde las vistas de Gestitel (solo lectura) ----
 const BANDA = { 'Riesgo bajo': 'ok', 'Riesgo medio': 'warn', 'Riesgo alto': 'bad' };
 const APROB = { Aprobado: 'ok', Rechazado: 'bad', 'Pendiente DPO': 'warn', 'Pendiente Legal': 'warn' };
+const APROB_COL = { Aprobado: COL.ok, Rechazado: COL.bad, 'Pendiente DPO': COL.warn, 'Pendiente Legal': COL.gold };
+const DICT_COL = { Recomendable: COL.ok, 'Recomendable con condiciones': COL.warn, 'No recomendable sin enmiendas': COL.bad, 'No recomendable': COL.bad };
 const tag = (mapa, txt) => h('span', { class: `tag-${mapa[txt] || 'mute'}` }, txt || '—');
-const conteos = (titulo, obj, mapa) => h('div', { class: 'card' }, h('div', { class: 'small mute' }, titulo),
-  h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap;margin-top:4px' },
-    Object.entries(obj || {}).map(([k, v]) => h('span', {}, mapa ? tag(mapa, k) : h('span', { class: 'small' }, k), ' ', h('strong', {}, String(v))))));
+const aSerie = (obj, colores) => Object.entries(obj || {}).filter(([, v]) => v).map(([k, v], i) => ({ label: k, value: v, color: colores[k] || SERIE[i % SERIE.length], clave: k }));
+const irA = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
 async function tabCartera(box) {
   busy(box, 'Leyendo la cartera desde Gestitel…');
   try {
     const { out } = await run('cartera', {});
     const r = out.resumen || {}, prov = out.proveedores || [];
-    const kpi = (t, v) => h('div', { class: 'card' }, h('div', { class: 'small mute' }, t), h('div', { style: 'font-size:26px;font-weight:700' }, v ?? '—'));
+    const er = (out.enmiendas || {}).resumen || {};
+    const sinAud = out.terceros_sin_auditoria || [];
+    const tablaProv = prov.length ? tablaInteractiva({
+      filas: prov, buscar: ['tercero', 'contrato', 'id_registro', 'titulo'], placeholder: 'Buscar tercero, contrato o expediente…',
+      filtros: [{ clave: 'banda', titulo: 'Banda' }, { clave: 'dictamen', titulo: 'Dictamen' }, { clave: 'aprobacion', titulo: 'Aprobación' }],
+      orden: { clave: 'puntaje', dir: 'asc' }, porPagina: 10,
+      filaClase: (p) => (p.banda === 'Riesgo alto' ? 'fila-bad' : ''),
+      columnas: [
+        { clave: 'tercero', titulo: 'Tercero / contrato', render: (p) => h('span', {}, h('strong', {}, p.tercero), h('span', { class: 'sub' }, `${p.contrato} · ${p.id_registro}`)) },
+        { clave: 'puntaje', titulo: 'Puntaje', orden: 'num', render: (p) => pildoraPuntaje(p.puntaje, p.banda) },
+        { clave: 'dictamen', titulo: 'Dictamen', render: (p) => h('span', { class: 'small' }, p.dictamen || '—') },
+        { clave: 'aprobacion', titulo: 'Aprobación', render: (p) => etiqueta(p.aprobacion, APROB_COL[p.aprobacion]) },
+        { clave: 'incumplimientos', titulo: 'No cumple', orden: 'num', num: true },
+        { clave: 'criticos_sin_cumplir', titulo: 'Críticos', orden: 'num', num: true, render: (p) => h('span', { style: p.criticos_sin_cumplir ? `color:${COL.bad};font-weight:700` : '' }, String(p.criticos_sin_cumplir ?? '—')) },
+        { clave: 'enmiendas_abiertas', titulo: 'Enmiendas', orden: 'num', num: true },
+        { clave: 'fin_vigencia', titulo: 'Fin de vigencia', render: (p) => h('span', { class: 'g5-nw' }, p.fin_vigencia || '—') },
+      ],
+      extra: h('button', { class: 'ghost', onclick: () => dlCSV(`cartera_proveedores_${out.fecha}.csv`, prov,
+        [['tercero', 'Tercero'], ['contrato', 'Contrato'], ['id_registro', 'Expediente'], ['puntaje', 'Puntaje'], ['banda', 'Banda'], ['dictamen', 'Dictamen'],
+          ['aprobacion', 'Aprobación'], ['incumplimientos', 'Controles no cumplidos'], ['criticos_sin_cumplir', 'Críticos sin cumplir'], ['fin_vigencia', 'Fin de vigencia'], ['evaluado', 'Evaluado']]) }, 'Descargar (.csv)'),
+    }) : null;
+    const irProv = (clave, valor) => { if (!tablaProv) return; tablaProv.filtrar(clave, valor); irA('g5-c-prov'); };
+    const cmi = out.controles_mas_incumplidos || [];
+    const venc = out.vencimientos || [];
+    const conId = (id, el) => { el.id = id; el.style.scrollMarginTop = '64px'; return el; };
     box.replaceChildren(
-      card(h('div', { class: 'row', style: 'justify-content:space-between' },
-        h('h2', {}, `Cartera de proveedores al ${out.fecha}`),
-        prov.length ? h('button', { class: 'ghost', onclick: () => dlCSV(`cartera_proveedores_${out.fecha}.csv`, prov,
-          [['tercero', 'Tercero'], ['contrato', 'Contrato'], ['id_registro', 'Expediente'], ['puntaje', 'Puntaje'], ['banda', 'Banda'], ['dictamen', 'Dictamen'],
-            ['aprobacion', 'Aprobación'], ['incumplimientos', 'Controles no cumplidos'], ['criticos_sin_cumplir', 'Críticos sin cumplir'], ['fin_vigencia', 'Fin de vigencia'], ['evaluado', 'Evaluado']]) }, 'Descargar (.csv)') : null),
-        h('p', { class: 'small mute' }, 'Última evaluación de cada contrato DPA (vistas v_dpa_* de Gestitel). El puntaje y el dictamen los calcula el código; la aprobación es la decisión humana DPO → Legal.'),
-        h('div', { class: 'grid', style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px' },
-          kpi('Terceros activos', r.terceros_activos), kpi('Contratos evaluados', r.contratos_evaluados), kpi('Puntaje promedio', r.puntaje_promedio),
-          kpi('Terceros sin auditar', (out.terceros_sin_auditoria || []).length)),
-        h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px' },
-          conteos('Por banda de riesgo', r.por_banda, BANDA), conteos('Por dictamen', r.por_dictamen), conteos('Por aprobación', r.por_aprobacion, APROB))),
-      card(h('h3', {}, `Proveedores (${prov.length}), de mayor a menor riesgo`),
-        prov.length ? table(['Tercero / contrato', 'Puntaje', 'Banda', 'Dictamen', 'Aprobación', 'No cumple', 'Críticos', 'Fin de vigencia'],
-          prov.map((p) => [h('span', {}, p.tercero, h('br'), h('span', { class: 'small mute' }, `${p.contrato} · ${p.id_registro}`)), p.puntaje ?? '—',
-            tag(BANDA, p.banda), p.dictamen, tag(APROB, p.aprobacion), p.incumplimientos, p.criticos_sin_cumplir, p.fin_vigencia || '—']))
-          : h('p', { class: 'mute' }, 'Aún no hay contratos evaluados.')),
-      ...cicloDeVida(out, box),
-      card(h('h3', {}, 'Controles más incumplidos en la cartera'),
-        (out.controles_mas_incumplidos || []).length ? table(['Control', 'No cumple', 'Parcial o sin evidencia', 'Cumple', '% cumplimiento'],
-          out.controles_mas_incumplidos.map((c) => [c.control_code, c.no_cumple, c.parcial_o_sin_evidencia, c.cumple, c.pct_cumplimiento ?? '—']))
-          : h('p', { class: 'mute' }, 'Ningún control incumplido.')),
-      card(h('h3', {}, 'Contratos vencidos, por vencer o sin fecha de fin'),
-        (out.vencimientos || []).length ? table(['Contrato', 'Tercero', 'Fin', 'Días', 'Situación'],
-          out.vencimientos.map((v) => [v.contract_code, v.third_party, v.end_date || '—', v.dias_para_vencer ?? '—', v.situacion]))
-          : h('p', { class: 'mute' }, 'Todos los contratos están vigentes.')),
-      card(h('h3', {}, 'Terceros activos sin contrato auditado'),
-        (out.terceros_sin_auditoria || []).length ? table(['Código', 'Tercero', 'Rol', 'Riesgo PII'],
-          out.terceros_sin_auditoria.map((t) => [t.codigo, t.tercero, t.rol, t.riesgo_pii]))
-          : h('p', { class: 'mute' }, 'Todos los terceros activos tienen al menos una auditoría.')));
+      navSecciones([['g5-c-resumen', 'Resumen'], ['g5-c-prov', 'Proveedores'], ['g5-c-ind', 'Indicadores'], ['g5-c-riesgos', 'Riesgos propuestos'], ['g5-c-enm', 'Enmiendas'],
+        ['g5-c-reev', 'Reevaluaciones'], ['g5-c-sub', 'Subencargados'], ['g5-c-ctrl', 'Controles'], ['g5-c-venc', 'Vencimientos']]),
+      conId('g5-c-resumen', h('div', { style: 'margin-top:14px' },
+        kpis([
+          { label: 'Terceros activos', value: r.terceros_activos, tone: 'brand' },
+          { label: 'Contratos evaluados', value: r.contratos_evaluados, tone: 'gold', onClick: () => irProv('banda', '') },
+          { label: 'Puntaje promedio', value: r.puntaje_promedio, unit: '/100', tone: r.puntaje_promedio >= 80 ? 'ok' : r.puntaje_promedio >= 50 ? 'warn' : 'bad', bar: r.puntaje_promedio },
+          { label: 'Enmiendas vencidas', value: er.vencidas ?? 0, tone: 'bad', sub: `${er.en_curso ?? 0} en curso · ${er.cumplidas ?? 0} cumplidas`, onClick: () => irA('g5-c-enm') },
+          { label: 'Terceros sin auditar', value: sinAud.length, tone: sinAud.length ? 'warn' : 'ok', onClick: () => irA('g5-c-venc') },
+        ]),
+        grid(300,
+          panel('Banda de riesgo', 'Clic para ver esos proveedores', null, dona(aSerie(r.por_banda, BANDA_COL), { centro: { value: r.contratos_evaluados, label: 'contratos' }, onSelect: (d) => irProv('banda', d.clave) })),
+          panel('Dictamen', 'Lo calcula el código a partir de los 26 controles', null, dona(aSerie(r.por_dictamen, DICT_COL), { centro: { value: r.contratos_evaluados, label: 'contratos' }, onSelect: (d) => irProv('dictamen', d.clave) })),
+          panel('Aprobación humana', 'DPO → Legal', null, dona(aSerie(r.por_aprobacion, APROB_COL), { centro: { value: r.contratos_evaluados, label: 'contratos' }, onSelect: (d) => irProv('aprobacion', d.clave) }))))),
+      conId('g5-c-prov', panel(`Proveedores (${prov.length})`, `Última evaluación de cada contrato DPA al ${out.fecha} (vistas v_dpa_* de Gestitel). El puntaje y el dictamen los calcula el código; la aprobación es la decisión humana DPO → Legal.`, null,
+        tablaProv || vacio('Aún no hay contratos evaluados.'))),
+      ...cicloDeVida(out, box, conId),
+      conId('g5-c-ctrl', panel('Controles más incumplidos en la cartera', 'Cuántos contratos cumplen, cumplen a medias o no cumplen cada control', null,
+        cmi.length ? apiladas(cmi.map((c) => ({ label: c.control_code, sub: c.pct_cumplimiento != null ? `${c.pct_cumplimiento} % cumple` : null, partes: c })),
+          [['no_cumple', 'No cumple', COL.bad], ['parcial_o_sin_evidencia', 'Parcial o sin evidencia', COL.warn], ['cumple', 'Cumple', COL.ok]], { porcentaje: true })
+          : vacio('Ningún control incumplido.'))),
+      conId('g5-c-venc', grid(420,
+        panel('Contratos vencidos, por vencer o sin fecha de fin', null, null,
+          venc.length ? tablaInteractiva({ filas: venc, porPagina: 8, buscar: ['third_party', 'contract_code'], placeholder: 'Buscar…', orden: { clave: 'dias_para_vencer', dir: 'asc' },
+            filtros: [{ clave: 'situacion', titulo: 'Situación' }],
+            filaClase: (v) => (v.situacion === 'Vencido' ? 'fila-bad' : 'fila-warn'),
+            columnas: [
+              { clave: 'contract_code', titulo: 'Contrato', render: (v) => h('span', {}, h('strong', {}, v.contract_code), h('span', { class: 'sub' }, v.third_party)) },
+              { clave: 'end_date', titulo: 'Fin', render: (v) => h('span', { class: 'g5-nw' }, v.end_date || '—') },
+              { clave: 'dias_para_vencer', titulo: 'Días', orden: 'num', num: true, render: (v) => v.dias_para_vencer ?? '—' },
+              { clave: 'situacion', titulo: 'Situación', render: (v) => etiqueta(v.situacion, v.situacion === 'Vencido' ? COL.bad : COL.warn) },
+            ] }) : vacio('Todos los contratos están vigentes.')),
+        panel('Terceros activos sin contrato auditado', null, null,
+          sinAud.length ? tablaInteractiva({ filas: sinAud, porPagina: 8, buscar: ['tercero', 'codigo'], orden: { clave: 'codigo', dir: 'asc' }, filtros: [{ clave: 'riesgo_pii', titulo: 'Riesgo PII' }],
+            columnas: [{ clave: 'codigo', titulo: 'Código' }, { clave: 'tercero', titulo: 'Tercero' }, { clave: 'rol', titulo: 'Rol' },
+              { clave: 'riesgo_pii', titulo: 'Riesgo PII', render: (t) => etiqueta(t.riesgo_pii, ({ Alto: COL.bad, Medio: COL.warn, Bajo: COL.ok })[t.riesgo_pii]) }] })
+            : vacio('Todos los terceros activos tienen al menos una auditoría.')))));
   } catch (err) { fail(box, err); }
 }
 
@@ -514,8 +610,9 @@ const niv = (x) => h('span', { class: `tag-${(NIV[x] || ['mute'])[0]}` }, (NIV[x
 const SITE = { vencido: ['bad', 'Vencida'], por_vencer: ['warn', 'Por vencer'], al_dia: ['ok', 'Al día'], cumplida: ['ok', 'Cumplida'] };
 const sitE = (s) => h('span', { class: `tag-${(SITE[s] || ['mute'])[0]}` }, (SITE[s] || [s, s])[1]);
 const fmtVal = (i) => i.valor == null ? '—' : `${i.valor}${i.unidad === '%' ? ' %' : i.unidad === 'días' ? ' días' : ''}`;
+const enDias = (d) => (d == null ? null : h('span', { class: 'sub' }, d < 0 ? `hace ${-d} días` : `en ${d} días`));
 
-function cicloDeVida(out, box) {
+function cicloDeVida(out, box, conId = (_, el) => el) {
   const ind = out.indicadores || [], rp = out.riesgos_propuestos || [], enm = out.enmiendas || {}, ab = enm.abiertas || [];
   const re = out.reevaluaciones || [], sub = out.subencargados || [], tr = out.transferencias || [], tend = out.tendencia || [];
   const er = enm.resumen || {};
@@ -525,45 +622,80 @@ function cicloDeVida(out, box) {
     if (!usuario) return;
     try { await run('remediacion', { id: e.id, estado, usuario }); tabCartera(box); } catch (err) { alert(err.message || err); }
   };
+  const PRI = { Alta: COL.bad, Media: COL.warn, Baja: COL.ok };
+  const NIV_COL = { B: COL.ok, M: COL.warn, A: COL.bad, C: '#7f1d1d' };
+  const enmTot = (er.vencidas || 0) + (er.por_vencer || 0) + (er.en_curso || 0) + (er.cumplidas || 0);
+  const tablaEnm = ab.length ? tablaInteractiva({
+    filas: ab, buscar: ['tercero', 'contrato', 'control', 'accion', 'responsable'], placeholder: 'Buscar proveedor, control o responsable…',
+    filtros: [{ clave: 'situacion', titulo: 'Situación', opciones: Object.entries(SITE).map(([k, [, t]]) => [k, t]) }, { clave: 'prioridad', titulo: 'Prioridad' },
+      { clave: 'estado', titulo: 'Estado', opciones: [['pendiente', 'Pendiente'], ['en_curso', 'En curso']] }],
+    orden: { clave: 'dias', dir: 'asc' }, porPagina: 10,
+    filaClase: (e) => (e.situacion === 'vencido' ? 'fila-bad' : e.situacion === 'por_vencer' ? 'fila-warn' : ''),
+    columnas: [
+      { clave: 'tercero', titulo: 'Proveedor', render: (e) => h('span', {}, e.tercero, h('span', { class: 'sub' }, e.contrato)) },
+      { clave: 'control', titulo: 'Control', render: (e) => h('strong', {}, e.control) },
+      { clave: 'accion', titulo: 'Enmienda', orden: false, ancho: '26%', render: (e) => h('span', { class: 'small' }, e.accion) },
+      { clave: 'prioridad', titulo: 'Prioridad', render: (e) => etiqueta(e.prioridad, PRI[e.prioridad]) },
+      { clave: 'dias', titulo: 'Compromiso', orden: 'num', render: (e) => h('span', { class: 'g5-nw' }, e.fecha_compromiso, enDias(e.dias)) },
+      { clave: 'situacion', titulo: 'Situación', render: (e) => h('span', {}, sitE(e.situacion), e.estado === 'en_curso' ? h('span', { class: 'sub' }, 'en curso') : null) },
+      { clave: 'responsable', titulo: 'Responsable', render: (e) => h('span', { class: 'small' }, e.responsable || '—') },
+      { clave: '_acc', titulo: '', orden: false, render: (e) => h('span', { class: 'row', style: 'gap:6px;flex-wrap:nowrap' },
+        e.estado === 'pendiente' ? h('button', { class: 'ghost', onclick: () => avanzar(e, 'en_curso') }, 'En curso') : null,
+        h('button', { class: 'ghost', onclick: () => avanzar(e, 'cumplida') }, 'Cumplida')) },
+    ],
+  }) : null;
   return [
-    card(h('h3', {}, 'Indicadores con meta (ISO/IEC 27701:2025 §9.1)'),
-      h('p', { class: 'small mute' }, 'El valor lo calcula la base en cada consulta; la meta la fija el DPO (tabla g5_meta_indicador).'),
-      ind.length ? table(['Indicador', 'Valor', 'Meta', '¿Cumple?', 'Referencia'],
-        ind.map((i) => [i.indicador, fmtVal(i), `${i.sentido} ${fmtVal({ valor: i.meta, unidad: i.unidad })}`,
-          i.cumple == null ? '—' : h('span', { class: i.cumple ? 'tag-ok' : 'tag-bad' }, i.cumple ? 'Sí' : 'No'), i.referencia])) : null,
-      tend.length ? h('div', {}, h('h4', {}, 'Tendencia por trimestre'),
-        table(['Trimestre', 'Evaluaciones', 'Puntaje promedio', '% en riesgo bajo'], tend.map((t) => [t.trimestre, t.evaluaciones, t.puntaje_promedio ?? '—', `${t.pct_riesgo_bajo ?? 0} %`]))) : null),
-    card(h('h3', {}, `Riesgos propuestos al registro de riesgos (${rp.length})`),
-      h('p', { class: 'small mute' }, 'Dictamen «No recomendable» o banda «Riesgo alto» → propuesta con reglas fijas (§6.1.2). La lleva a G2 el flujo «G5 → G2» de la página Flujos; la acepta o descarta una persona.'),
-      rp.length ? table(['Proveedor', 'Escenario', 'P × I', 'Nivel', 'Estado'],
-        rp.map((x) => [h('span', {}, x.tercero, h('br'), h('span', { class: 'small mute' }, `${x.contrato} · ${x.id_registro}`)),
-          h('span', { class: 'small', title: x.amenaza }, x.amenaza.length > 170 ? x.amenaza.slice(0, 170) + '…' : x.amenaza), `${(NIV[x.probabilidad] || [, x.probabilidad])[1]} × ${(NIV[x.impacto] || [, x.impacto])[1]}`,
-          niv(x.nivel), x.estado === 'enviado_g2' ? h('span', { class: 'tag-ok' }, 'Evaluado por G2') : h('span', { class: 'tag-warn' }, 'Sin enviar')]))
-        : h('p', { class: 'mute' }, 'Ningún proveedor con dictamen desfavorable.')),
-    card(h('h3', {}, `Enmiendas del plan de remediación · vencidas ${er.vencidas ?? 0} · por vencer ${er.por_vencer ?? 0} · en curso ${er.en_curso ?? 0} · cumplidas ${er.cumplidas ?? 0}`),
-      h('p', { class: 'small mute' }, 'Cada enmienda exigida al proveedor tiene plazo (Alta 30, Media 60, Baja 90 días desde la evaluación). Las vencidas entran a las Citaciones de Gestión documental. Una evaluación nueva sustituye las enmiendas abiertas de la anterior.'),
-      ab.length ? table(['Proveedor', 'Control', 'Enmienda', 'Prioridad', 'Compromiso', 'Situación', 'Responsable', ''],
-        ab.map((e) => [h('span', {}, e.tercero, h('br'), h('span', { class: 'small mute' }, e.contrato)), e.control, h('span', { class: 'small' }, e.accion),
-          e.prioridad, e.fecha_compromiso, h('span', {}, sitE(e.situacion), e.estado === 'en_curso' ? h('span', { class: 'small mute' }, ' · en curso') : null),
-          e.responsable || '—',
-          h('span', { class: 'row' }, e.estado === 'pendiente' ? h('button', { class: 'ghost', onclick: () => avanzar(e, 'en_curso') }, 'En curso') : null,
-            h('button', { class: 'ghost', onclick: () => avanzar(e, 'cumplida') }, 'Cumplida'))]))
-        : h('p', { class: 'mute' }, 'No hay enmiendas abiertas.')),
-    card(h('h3', {}, `Reevaluaciones vencidas o por vencer (${re.length})`),
-      h('p', { class: 'small mute' }, 'La evaluación aprobada por el DPO y Legal pasa a la lista maestra (DIR.PS1-001-EV-<contrato>). Se reevalúa a los 36 meses, o a los 12 si el riesgo PII es Alto (00_definiciones.md §4).'),
-      re.length ? table(['Proveedor', 'Última evaluación', 'Periodo', 'Reevaluar antes de', 'Situación', 'En trámite'],
-        re.map((x) => [h('span', {}, x.tercero, h('br'), h('span', { class: 'small mute' }, x.documento)), x.ultima_evaluacion, `${x.periodo_meses} meses`,
-          x.reevaluar_antes_de, sitTag(x.situacion), x.en_tramite ? 'Sí' : 'No']))
-        : h('p', { class: 'mute' }, 'Todas las reevaluaciones están al día.')),
-    card(h('h3', {}, `Subencargados (${sub.length}) y transferencias internacionales (${tr.length})`),
-      h('p', { class: 'small mute' }, 'A.2.5.7–A.2.5.9: un subencargado que aparece en una reevaluación es un cambio; si el contrato no garantiza el aviso previo, la alerta es Alta. A.2.5.3: países destino.'),
-      sub.length ? table(['Proveedor', 'Subencargado', 'País', 'Servicio', 'Garantías', 'Alerta'],
-        sub.map((s) => [h('span', {}, s.tercero, h('br'), h('span', { class: 'small mute' }, s.contrato)), s.subencargado, s.pais || '—', s.servicio || '—',
-          s.garantias_transferencia == null ? '—' : s.garantias_transferencia ? 'Sí' : 'No',
-          s.alerta ? h('span', { class: s.alerta === 'Alta' ? 'tag-bad' : 'tag-warn' }, s.alerta + (s.nuevo_en_reevaluacion ? ' · nuevo' : '')) : '—'])) : null,
-      tr.length ? h('div', {}, h('h4', {}, 'Transferencias internacionales'),
+    conId('g5-c-ind', panel('Indicadores con meta (ISO/IEC 27701:2025 §9.1)', 'El valor lo calcula la base en cada consulta; la meta la fija el DPO (tabla g5_meta_indicador). Línea punteada verde = meta.', null,
+      ind.length ? h('div', { class: 'g5-grid', style: '--g5-min:220px;margin-top:0' }, ind.map((i) => h('div', { class: 'g5-ind', title: i.referencia || '' },
+        h('span', { class: 't' }, i.indicador),
+        h('span', { class: 'v', style: `color:${i.cumple == null ? 'inherit' : i.cumple ? COL.ok : COL.bad}` }, fmtVal(i)),
+        avanceMeta(i),
+        h('span', { class: 'm' }, h('span', {}, `meta ${i.sentido} ${fmtVal({ valor: i.meta, unidad: i.unidad })}`),
+          i.cumple == null ? null : etiqueta(i.cumple ? 'Cumple' : 'No cumple', i.cumple ? COL.ok : COL.bad))))) : null,
+      tend.length ? h('div', { style: 'margin-top:16px' }, h('h4', { style: 'margin:0 0 6px' }, 'Tendencia por trimestre'),
+        lineas(tend.map((t) => t.trimestre), [
+          { nombre: 'Puntaje promedio', color: COL.navy, valores: tend.map((t) => t.puntaje_promedio), area: true },
+          { nombre: '% en riesgo bajo', color: COL.gold, valores: tend.map((t) => t.pct_riesgo_bajo), unidad: ' %' },
+        ], { yMax: 100, refs: [{ valor: 80, etiqueta: 'umbral riesgo bajo (80)', color: COL.ok }] }),
+        h('p', { class: 'small mute', style: 'margin:4px 0 0' }, `Evaluaciones por trimestre: ${tend.map((t) => `${t.trimestre} ${t.evaluaciones}`).join(' · ')}`)) : null)),
+    conId('g5-c-riesgos', panel(`Riesgos propuestos al registro de riesgos (${rp.length})`, 'Dictamen «No recomendable» o banda «Riesgo alto» → propuesta con reglas fijas (§6.1.2). La lleva a G2 el flujo «G5 → G2» de la página Flujos; la acepta o descarta una persona.', null,
+      rp.length ? h('div', { class: 'g5-grid', style: '--g5-min:320px;margin-top:0' }, rp.map((x) => h('div', { class: 'g5-riesgo', style: `--c:${NIV_COL[x.nivel] || COL.mute}` },
+        h('div', { class: 'row', style: 'justify-content:space-between;gap:6px' }, h('h4', {}, x.tercero), niv(x.nivel)),
+        h('div', { class: 'small mute' }, `${x.contrato} · ${x.id_registro}`),
+        h('p', { class: 'small', title: x.amenaza, style: 'margin:6px 0' }, x.amenaza.length > 170 ? x.amenaza.slice(0, 170) + '…' : x.amenaza),
+        h('div', { class: 'row', style: 'justify-content:space-between;gap:6px' },
+          h('span', { class: 'small' }, 'P × I: ', h('strong', {}, `${(NIV[x.probabilidad] || [, x.probabilidad])[1]} × ${(NIV[x.impacto] || [, x.impacto])[1]}`)),
+          x.estado === 'enviado_g2' ? h('span', { class: 'tag-ok' }, 'Evaluado por G2') : h('span', { class: 'tag-warn' }, 'Sin enviar')))))
+        : vacio('Ningún proveedor con dictamen desfavorable.'))),
+    conId('g5-c-enm', panel('Enmiendas del plan de remediación', 'Cada enmienda exigida al proveedor tiene plazo (Alta 30, Media 60, Baja 90 días desde la evaluación). Las vencidas entran a las Citaciones de Gestión documental. Una evaluación nueva sustituye las enmiendas abiertas de la anterior.', null,
+      enmTot ? apiladas([{ label: `${enmTot} enmiendas`, partes: er }], [['vencidas', 'Vencidas', COL.bad], ['por_vencer', 'Por vencer', COL.warn], ['en_curso', 'En curso', COL.blue], ['cumplidas', 'Cumplidas', COL.ok]], { porcentaje: true }) : null,
+      h('div', { style: 'margin-top:12px' }, tablaEnm || vacio('No hay enmiendas abiertas.')))),
+    conId('g5-c-reev', panel(`Reevaluaciones vencidas o por vencer (${re.length})`, 'La evaluación aprobada por el DPO y Legal pasa a la lista maestra (DIR.PS1-001-EV-<contrato>). Se reevalúa a los 36 meses, o a los 12 si el riesgo PII es Alto (00_definiciones.md §4).', null,
+      re.length ? tablaInteractiva({ filas: re, porPagina: 8, buscar: ['tercero', 'contrato', 'documento'], orden: { clave: 'dias', dir: 'asc' },
+        filtros: [{ clave: 'situacion', titulo: 'Situación', opciones: [['vencido', 'Vencido'], ['por_vencer', 'Por vencer']] }],
+        filaClase: (x) => (x.situacion === 'vencido' ? 'fila-bad' : 'fila-warn'),
+        columnas: [
+          { clave: 'tercero', titulo: 'Proveedor', render: (x) => h('span', {}, x.tercero, h('span', { class: 'sub' }, x.documento)) },
+          { clave: 'ultima_evaluacion', titulo: 'Última evaluación' },
+          { clave: 'periodo_meses', titulo: 'Periodo', orden: 'num', render: (x) => `${x.periodo_meses} meses` },
+          { clave: 'dias', titulo: 'Reevaluar antes de', orden: 'num', render: (x) => h('span', { class: 'g5-nw' }, x.reevaluar_antes_de, enDias(x.dias)) },
+          { clave: 'situacion', titulo: 'Situación', render: (x) => sitTag(x.situacion) },
+          { clave: 'en_tramite', titulo: 'En trámite', render: (x) => (x.en_tramite ? 'Sí' : 'No') },
+        ] }) : vacio('Todas las reevaluaciones están al día.'))),
+    conId('g5-c-sub', panel(`Subencargados (${sub.length}) y transferencias internacionales (${tr.length})`, 'A.2.5.7–A.2.5.9: un subencargado que aparece en una reevaluación es un cambio; si el contrato no garantiza el aviso previo, la alerta es Alta. A.2.5.3: países destino.', null,
+      sub.length ? tablaInteractiva({ filas: sub, porPagina: 8, buscar: ['tercero', 'subencargado', 'pais', 'servicio'], orden: { clave: 'alerta', dir: 'asc' },
+        filtros: [{ clave: 'alerta', titulo: 'Alerta' }, { clave: 'pais', titulo: 'País' }],
+        columnas: [
+          { clave: 'tercero', titulo: 'Proveedor', render: (s) => h('span', {}, s.tercero, h('span', { class: 'sub' }, s.contrato)) },
+          { clave: 'subencargado', titulo: 'Subencargado' },
+          { clave: 'pais', titulo: 'País', render: (s) => h('span', {}, s.pais || '—', s.extranjero ? h('span', { class: 'sub' }, 'extranjero') : null) },
+          { clave: 'servicio', titulo: 'Servicio', render: (s) => h('span', { class: 'small' }, s.servicio || '—') },
+          { clave: 'garantias_transferencia', titulo: 'Garantías', render: (s) => (s.garantias_transferencia == null ? '—' : s.garantias_transferencia ? 'Sí' : 'No') },
+          { clave: 'alerta', titulo: 'Alerta', render: (s) => (s.alerta ? h('span', { class: s.alerta === 'Alta' ? 'tag-bad' : 'tag-warn' }, s.alerta + (s.nuevo_en_reevaluacion ? ' · nuevo' : '')) : '—') },
+        ] }) : null,
+      tr.length ? h('div', { style: 'margin-top:12px' }, h('h4', { style: 'margin:0 0 6px' }, 'Transferencias internacionales'),
         table(['Proveedor', 'Contrato', 'Países del contrato', 'Países de subencargados', 'A.2.5.3'],
-          tr.map((t) => [t.tercero, t.contrato, (t.paises_contrato || []).join(', ') || '—', (t.paises_subencargados || []).join(', ') || '—', t.control_a253 || '—']))) : null),
+          tr.map((t) => [t.tercero, t.contrato, (t.paises_contrato || []).join(', ') || '—', (t.paises_subencargados || []).join(', ') || '—', t.control_a253 || '—']))) : null)),
   ];
 }
 
@@ -584,94 +716,222 @@ async function tabDocumental(box) {
   const sub = [['Vigencias', vVigencias], ['Comparar versiones', vComparar], ['Citaciones', vCitaciones],
     ['Lista maestra', vLista], ['Cobertura ISO', vCobertura], ['Sobres del G3', vHandoffs], ['Preguntar', vPreguntar]];
   let actual = sub[0][0];
-  const botones = h('div', { class: 'exp-tabs row' });
+  const botones = h('div', { class: 'g5-sub', role: 'tablist' });
   const pintar = () => {
-    botones.replaceChildren(...sub.map(([t]) => h('button', { class: t === actual ? '' : 'ghost', onclick: () => { actual = t; pintar(); } }, t)));
+    botones.replaceChildren(...sub.map(([t]) => h('button', { class: t === actual ? 'on' : '', role: 'tab', 'aria-selected': String(t === actual), onclick: () => { actual = t; pintar(); } }, t)));
     busy(vista, 'Consultando la base documental…');
     sub.find(([t]) => t === actual)[1](vista, sede.value || null).catch((err) => fail(vista, err));
   };
   sede.addEventListener('change', pintar);
-  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
-    h('h2', {}, 'Gestión documental del PIMS'), field('Sede', sede)),
-    h('p', { class: 'small mute' }, 'Lista maestra, versiones y vencimientos de la información documentada (ISO/IEC 27701:2025 §7.5) y de los contratos DPA. Revisión: máx. 24 meses (Directiva 008-2026-UM-OPPM/UNSA §7.6); Política y Alcance, 12 meses. «Por vencer» = 60 días. Datos sintéticos.'),
-    botones), vista);
+  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-end;gap:12px' },
+    h('div', {}, h('h2', { style: 'margin:0' }, 'Gestión documental del PIMS'),
+      h('p', { class: 'small mute', style: 'margin:4px 0 0;max-width:820px' }, 'Información documentada (ISO/IEC 27701:2025 §7.5) y contratos DPA. Revisión: máx. 24 meses (Directiva 008-2026-UM-OPPM/UNSA §7.6); Política y Alcance, 12 meses. «Por vencer» = 60 días. Datos sintéticos.')),
+    h('span', { style: 'min-width:220px' }, field('Sede', sede))),
+    h('div', { style: 'margin-top:12px' }, botones)), vista);
   pintar();
 }
 
+const TIPO_DOC = { documento: 'Documento', contrato_dpa: 'Contrato DPA', enmienda_dpa: 'Enmienda DPA', reevaluacion_dpa: 'Reevaluación' };
+const SIT_TXT = { vencido: 'Vencido', por_vencer: 'Por vencer', al_dia: 'Al día', obsoleto: 'Obsoleto' };
+const sitE2 = (x) => etiqueta(SIT_TXT[x] || x, TONO[x]);
+
 async function vVigencias(box, sede) {
   const o = await doc('vigencias', { sede });
-  const r = o.resumen;
+  const r = o.resumen, items = o.items || [];
   const cols = [['tipo', 'Tipo'], ['codigo', 'Código'], ['nombre', 'Nombre'], ['sede', 'Sede'], ['vence', 'Vence'], ['dias', 'Días'], ['situacion', 'Situación'], ['en_tramite', 'En trámite'], ['responsable', 'Responsable']];
-  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
-    h('h3', {}, `Vencidos ${r.vencido} · Por vencer ${r.por_vencer} · Al día ${r.al_dia}`),
-    h('button', { class: 'ghost', onclick: () => dlCSV(`vigencias_${sede || 'todas'}.csv`, o.items, cols) }, 'Descargar (.csv)')),
-    table(['Sede', 'Vencidos', 'Por vencer', 'Al día'], Object.entries(o.por_sede).map(([s, x]) => [s, x.vencido, x.por_vencer, x.al_dia])),
-    table(['Código', 'Nombre', 'Sede', 'Vence', 'Situación', 'Responsable'], o.items.filter((x) => x.situacion !== 'al_dia').map((x) => [
-      h('span', {}, x.codigo, h('br'), h('span', { class: 'small mute' }, x.tipo === 'documento' ? `v${x.version}` : 'contrato DPA')),
-      x.nombre, x.sede, `${x.vence} (${x.dias} d)`, h('span', {}, sitTag(x.situacion), x.en_tramite ? h('span', { class: 'small mute' }, ' · revisión en trámite') : null),
-      h('span', {}, x.responsable, h('br'), h('span', { class: 'small mute' }, x.responsable_cargo || ''))])),
-    h('p', { class: 'small mute' }, o.regla)));
+  const total = (r.vencido || 0) + (r.por_vencer || 0) + (r.al_dia || 0);
+  // Default view = what needs attention (same as before: not «al día»); KPIs, chart bars and legend filter the table.
+  const tabla = tablaInteractiva({
+    filas: items.map((x) => ({ ...x, _pend: x.situacion === 'al_dia' ? 'no' : 'si' })),
+    buscar: ['codigo', 'nombre', 'responsable', 'responsable_cargo'], placeholder: 'Buscar código, nombre o responsable…',
+    filtros: [
+      { clave: '_pend', titulo: 'Vista', todos: 'todo', opciones: [['si', 'Vencidos y por vencer'], ['no', 'Solo al día']], inicial: 'si' },
+      { clave: 'situacion', titulo: 'Situación', opciones: Object.entries(SIT_TXT).filter(([k]) => k !== 'obsoleto') },
+      { clave: 'tipo', titulo: 'Tipo', opciones: Object.entries(TIPO_DOC) },
+      { clave: 'sede', titulo: 'Sede' },
+    ],
+    orden: { clave: 'dias', dir: 'asc' },
+    filaClase: (x) => (x.situacion === 'vencido' ? 'fila-bad' : x.situacion === 'por_vencer' ? 'fila-warn' : ''),
+    columnas: [
+      { clave: 'codigo', titulo: 'Código', render: (x) => h('span', {}, h('strong', {}, x.codigo), h('span', { class: 'sub' }, x.tipo === 'documento' ? `v${x.version}` : TIPO_DOC[x.tipo] || x.tipo)) },
+      { clave: 'nombre', titulo: 'Nombre' },
+      { clave: 'sede', titulo: 'Sede' },
+      { clave: 'dias', titulo: 'Vence', orden: 'num', render: (x) => h('span', { class: 'g5-nw' }, x.vence, h('span', { class: 'sub' }, x.dias < 0 ? `hace ${-x.dias} días` : `en ${x.dias} días`)) },
+      { clave: 'situacion', titulo: 'Situación', render: (x) => h('span', {}, sitE2(x.situacion), x.en_tramite ? h('span', { class: 'sub' }, 'revisión en trámite') : null) },
+      { clave: 'responsable', titulo: 'Responsable', render: (x) => h('span', {}, x.responsable, x.responsable_cargo && x.responsable_cargo !== x.responsable ? h('span', { class: 'sub' }, x.responsable_cargo) : null) },
+    ],
+    extra: h('button', { class: 'ghost', onclick: () => dlCSV(`vigencias_${sede || 'todas'}.csv`, items, cols) }, 'Descargar (.csv)'),
+  });
+  const verSit = (sit) => { tabla.filtrar('_pend', ''); tabla.filtrar('situacion', sit); };
+  const porTipo = Object.entries(o.por_tipo || {}).map(([k, v], i) => ({ label: TIPO_DOC[k] || k, value: v, color: SERIE[i], clave: k }));
+  const sedes = Object.entries(o.por_sede || {});
+  box.replaceChildren(
+    h('div', { style: 'margin-top:14px' }, kpis([
+      { label: 'Vencidos', value: r.vencido, tone: 'bad', bar: total ? (r.vencido / total) * 100 : 0, sub: 'clic para filtrar', onClick: () => verSit('vencido') },
+      { label: 'Por vencer (≤ 60 días)', value: r.por_vencer, tone: 'warn', bar: total ? (r.por_vencer / total) * 100 : 0, sub: 'clic para filtrar', onClick: () => verSit('por_vencer') },
+      { label: 'Al día', value: r.al_dia, tone: 'ok', bar: total ? (r.al_dia / total) * 100 : 0, sub: 'clic para filtrar', onClick: () => verSit('al_dia') },
+      { label: 'Ítems controlados', value: total, tone: 'brand', sub: sede ? `sede ${sede}` : 'todas las sedes', onClick: () => { tabla.filtrar('situacion', ''); tabla.filtrar('_pend', ''); } },
+    ])),
+    grid(380,
+      panel('Situación por sede', 'Clic en una sede para ver sus ítems', null,
+        sedes.length ? apiladas(sedes.map(([sd, x]) => ({ label: sd, partes: x })),
+          [['vencido', 'Vencido', COL.bad], ['por_vencer', 'Por vencer', COL.warn], ['al_dia', 'Al día', COL.ok]],
+          { porcentaje: true, onSelect: (f) => { tabla.filtrar('_pend', ''); tabla.filtrar('situacion', ''); tabla.filtrar('sede', f.label); } }) : vacio('Sin datos por sede.')),
+      panel('Qué se controla', 'Documentos, contratos, reevaluaciones y enmiendas', null,
+        porTipo.length ? dona(porTipo, { centro: { value: total, label: 'ítems' }, onSelect: (d) => { tabla.filtrar('_pend', ''); tabla.filtrar('tipo', d.clave); } }) : vacio('Sin datos.'))),
+    panel('Detalle', o.regla, null, tabla));
 }
 
 async function vComparar(box) {
-  const codigo = h('input', { value: 'LIN.PS4-001' }), desde = h('input', { value: '2.00', style: 'width:80px' }), hasta = h('input', { value: '3.10', style: 'width:80px' });
+  const codigo = h('input', { value: 'LIN.PS4-001' }), desde = h('input', { value: '2.00', style: 'width:90px' }), hasta = h('input', { value: '3.10', style: 'width:90px' });
   const out = h('div');
+  const CAMBIO = { modificada: COL.warn, agregada: COL.ok, nueva: COL.ok, eliminada: COL.bad };
   const go = async () => {
     busy(out, 'Comparando…');
     try {
       const o = await doc('comparar', { codigo: codigo.value, desde: desde.value, hasta: hasta.value });
-      out.replaceChildren(h('p', { class: 'small mute' }, `Versiones con texto: ${o.versiones_con_texto.join(', ')} · secciones sin cambio: ${o.secciones_sin_cambio}`),
-        table(['Versión', 'Fecha', 'Aprobación', 'Resumen del cambio'], o.control_de_cambios.map((v) => [v.version, v.fecha, v.documento_aprobacion || 'en revisión', v.resumen])),
-        ...o.cambios.map((c) => h('div', { class: 'card', style: 'margin-top:8px' },
-          h('h4', {}, `§${c.seccion} ${c.titulo} — ${c.cambio}${c.similitud !== undefined ? ` (similitud ${Math.round(c.similitud * 100)} %)` : ''}`),
-          c.diferencias ? h('p', { class: 'mdr' }, ...diffNodes(c.diferencias)) : h('p', {}, c.despues || c.antes))));
+      const cambios = o.cambios || [];
+      const tipos = cambios.reduce((a, c) => ({ ...a, [c.cambio]: (a[c.cambio] || 0) + 1 }), {});
+      const sims = cambios.filter((c) => c.similitud !== undefined).map((c) => c.similitud);
+      const det = cambios.map((c) => h('details', { class: 'g5-cambio', id: `g5-sec-${c.seccion}` },
+        h('summary', {}, h('strong', {}, `§${c.seccion} ${c.titulo}`), etiqueta(c.cambio, CAMBIO[c.cambio]),
+          c.similitud !== undefined ? h('span', { class: 'g5-sim' }, `similitud ${Math.round(c.similitud * 100)} %`,
+            h('span', { class: 'g5-pp-b' }, h('i', { style: `width:${c.similitud * 100}%;background:${COL.navy}` }))) : null),
+        h('div', { class: 'cuerpo' }, c.diferencias ? h('p', { class: 'mdr' }, ...diffNodes(c.diferencias)) : h('p', {}, c.despues || c.antes))));
+      const abrirTodo = (v) => det.forEach((d) => { d.open = v; });
+      out.replaceChildren(
+        h('div', { style: 'margin-top:14px' }, kpis([
+          { label: 'Secciones con cambios', value: cambios.length, tone: 'brand' },
+          { label: 'Secciones sin cambio', value: o.secciones_sin_cambio, tone: 'mute' },
+          ...Object.entries(tipos).map(([k, v]) => ({ label: `Secciones ${k}s`, value: v, tone: k === 'eliminada' ? 'bad' : k === 'modificada' ? 'warn' : 'ok' })),
+          sims.length ? { label: 'Similitud media', value: Math.round((sims.reduce((a, b) => a + b, 0) / sims.length) * 100), unit: '%', tone: 'gold' } : null,
+        ])),
+        grid(380,
+          panel('Control de cambios', `Versiones con texto: ${(o.versiones_con_texto || []).join(', ')}`, null,
+            h('div', { class: 'g5-linea-tiempo' }, (o.control_de_cambios || []).map((v, i, a) => h('div', { class: `g5-hito${i === a.length - 1 ? ' ult' : ''}` },
+              h('b', {}, `v${v.version}`), h('span', {}, v.fecha), h('span', {}, v.documento_aprobacion || 'en revisión'), h('span', { title: v.resumen }, v.resumen))))),
+          panel('Cuánto cambió cada sección', 'Barra = 100 % − similitud. Clic para ir a la sección', null,
+            barras(cambios.map((c) => ({ label: `§${c.seccion} ${c.titulo}`, value: c.similitud === undefined ? 100 : Math.round((1 - c.similitud) * 100), color: CAMBIO[c.cambio] || COL.navy, seccion: c.seccion })),
+              { max: 100, fmt: (v) => `${v} %`, onSelect: (f) => { const d = document.getElementById(`g5-sec-${f.seccion}`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); } } }))),
+        panel('Diferencias palabra por palabra', h('span', {}, h('del', { class: 'd-del' }, 'texto quitado'), ' · ', h('ins', { class: 'd-ins' }, 'texto agregado')),
+          [h('button', { class: 'ghost', onclick: () => abrirTodo(true) }, 'Expandir todo'), h('button', { class: 'ghost', onclick: () => abrirTodo(false) }, 'Contraer todo')], ...det));
+      if (det[0]) det[0].open = true;
     } catch (err) { fail(out, err); }
   };
-  box.replaceChildren(card(h('div', { class: 'row' }, field('Documento', codigo), field('Desde', desde), field('Hasta', hasta),
-    h('button', { onclick: go }, 'Comparar')), out));
+  box.replaceChildren(card(h('div', { class: 'row', style: 'align-items:flex-end;gap:12px;flex-wrap:wrap' }, field('Documento', codigo), field('Desde', desde), field('Hasta', hasta),
+    h('button', { onclick: go }, 'Comparar')), h('p', { class: 'small mute', style: 'margin:6px 0 0' }, 'Ejemplo de la Demo 1: Alcance del PIMS LIN.PS4-001, de la versión 2.00 a la 3.10.')), out);
   go();
 }
 
+const EST_COL = { no_hizo_nada: COL.bad, a_medias: COL.warn, por_vencer: COL.gold, cumplio: COL.ok };
 async function vCitaciones(box, sede) {
   const o = await doc('citaciones', { sede });
-  const r = o.resumen;
+  const r = o.resumen, resp = o.responsables || [];
   const generar = h('button', { class: 'ghost', onclick: async () => {
     generar.disabled = true;
     try { const g = await doc('citaciones', { sede, generar: true }); alert(`Oficios generados (sin enviar):\n${g.archivos.join('\n')}`); }
     catch (err) { alert(err.message); } finally { generar.disabled = false; }
   } }, 'Generar oficios (.md)');
-  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' },
-    h('h3', {}, `Citaciones para el ${o.dia_citacion}: ${r.no_hizo_nada} presenciales · ${r.a_medias} recordatorios · ${r.por_vencer} avisos · ${r.cumplio} reconocimientos`), generar),
-    table(['Hora', 'Responsable', 'Estado', 'Pendientes', 'Acción / plazo'], o.responsables.map((x) => [
-      x.cita.hora, h('span', {}, x.responsable, h('br'), h('span', { class: 'small mute' }, x.cargo || '')), EST[x.estado],
-      x.pendientes.map((p) => `${p.codigo} (${p.situacion}${p.en_tramite ? ', en trámite' : ''})`).join(', ') || '—',
-      h('span', {}, x.accion, x.plazo ? h('span', { class: 'small mute' }, ` Plazo: ${x.plazo}`) : null),
-      h('button', { class: 'ghost', onclick: () => dlMD(`citacion_${x.correo.split('@')[0]}.md`, x.oficio) }, 'Oficio')])),
-    h('p', { class: 'small mute' }, `${o.regla} ${o.envio}`)));
+  const tabla = tablaInteractiva({
+    filas: resp.map((x) => ({ ...x, _hora: x.cita?.hora, _n: (x.pendientes || []).length })),
+    buscar: ['responsable', 'cargo', (x) => (x.pendientes || []).map((p) => p.codigo).join(' ')], placeholder: 'Buscar responsable, cargo o código…',
+    filtros: [{ clave: 'estado', titulo: 'Estado', opciones: Object.entries(EST) }],
+    orden: { clave: '_hora', dir: 'asc' },
+    filaClase: (x) => (x.estado === 'no_hizo_nada' ? 'fila-bad' : x.estado === 'a_medias' ? 'fila-warn' : ''),
+    columnas: [
+      { clave: '_hora', titulo: 'Hora', render: (x) => h('span', {}, h('strong', {}, x.cita?.hora || '—'), h('span', { class: 'sub' }, x.cita?.modalidad || '')) },
+      { clave: 'responsable', titulo: 'Responsable', render: (x) => h('span', {}, x.responsable, x.cargo && x.cargo !== x.responsable ? h('span', { class: 'sub' }, x.cargo) : null) },
+      { clave: 'estado', titulo: 'Estado', render: (x) => etiqueta(EST[x.estado] || x.estado, EST_COL[x.estado]) },
+      { clave: '_n', titulo: 'Pendientes', orden: 'num', render: (x) => (x.pendientes || []).length ? h('details', {}, h('summary', {}, `${x.pendientes.length} ítem(s)`),
+        h('div', { class: 'small' }, x.pendientes.map((p) => `${p.codigo} (${p.situacion}${p.en_tramite ? ', en trámite' : ''})`).join(', '))) : '—' },
+      { clave: 'accion', titulo: 'Acción / plazo', orden: false, render: (x) => h('span', { class: 'small' }, x.accion, x.plazo ? h('span', { class: 'sub' }, `Plazo: ${x.plazo}`) : null) },
+      { clave: '_o', titulo: '', orden: false, render: (x) => h('button', { class: 'ghost', onclick: () => dlMD(`citacion_${x.correo.split('@')[0]}.md`, x.oficio) }, 'Oficio') },
+    ],
+  });
+  const ver = (e) => tabla.filtrar('estado', e);
+  box.replaceChildren(
+    h('div', { style: 'margin-top:14px' }, kpis([
+      { label: 'No hizo nada → presencial', value: r.no_hizo_nada, tone: 'bad', sub: 'desde las 08:00', onClick: () => ver('no_hizo_nada') },
+      { label: 'A medias → recordatorio', value: r.a_medias, tone: 'warn', sub: 'revisión en trámite', onClick: () => ver('a_medias') },
+      { label: 'Por vencer → aviso', value: r.por_vencer, tone: 'gold', sub: 'vence en ≤ 60 días', onClick: () => ver('por_vencer') },
+      { label: 'Cumplió → reconocimiento', value: r.cumplio, tone: 'ok', sub: 'todo vigente', onClick: () => ver('cumplio') },
+    ])),
+    grid(380,
+      panel(`Citaciones para el ${o.dia_citacion}`, `Corte: ${o.fecha_corte || '—'} · ${resp.length} responsables`, null,
+        dona(Object.entries(EST).map(([k, t]) => ({ label: t, value: r[k] || 0, color: EST_COL[k], clave: k })), { centro: { value: resp.length, label: 'responsables' }, onSelect: (d) => ver(d.clave) })),
+      panel('Responsables con más pendientes', 'Clic para ver su fila', null,
+        barras([...resp].sort((a, b) => (b.pendientes || []).length - (a.pendientes || []).length).slice(0, 8)
+          .map((x) => ({ label: x.responsable, value: (x.pendientes || []).length, color: EST_COL[x.estado], title: `${x.responsable} · ${EST[x.estado]}` })),
+        { fmt: (v) => String(v), onSelect: (f) => tabla.buscar(f.label) }))),
+    panel('Agenda de citaciones', `${o.regla} ${o.envio}`, generar, tabla));
 }
 
 async function vLista(box) {
   const o = await doc('lista_maestra');
+  const docs = o.documentos || [];
   const cols = [['tipo', 'Tipo'], ['codigo', 'Código'], ['version', 'Versión'], ['unidad_organizacion', 'Unidad de organización'], ['documento_aprobacion', 'Documento de aprobación'],
     ['fecha_aprobacion', 'Fecha de aprobación'], ['documento_modificacion', 'Documento de modificación'], ['fecha_modificacion', 'Fecha de modificación'], ['documento_baja', 'Documento de baja'],
     ['nombre', 'Nombre'], ['proceso_codigo', 'Proceso'], ['sede', 'Sede'], ['clasificacion', 'Clasificación'], ['fecha_proxima_revision', 'Próxima revisión'], ['responsable', 'Responsable']];
-  box.replaceChildren(card(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', {}, `Lista maestra (${o.total} documentos, columnas del Anexo II de la DIR.PE2-001)`),
-    h('button', { class: 'ghost', onclick: () => dlCSV('lista_maestra_pims.csv', o.documentos, cols) }, 'Descargar (.csv)')),
-    table(['Código', 'Nombre', 'Versión', 'Aprobación', 'Modificación', 'Próxima revisión'], o.documentos.map((d) => [d.codigo, d.nombre, d.version,
-      `${d.documento_aprobacion || '—'} (${d.fecha_aprobacion || ''})`, d.documento_modificacion ? `${d.documento_modificacion} (${d.fecha_modificacion})` : '—',
-      h('span', {}, `${d.fecha_proxima_revision} `, sitTag(d.situacion))]))));
+  const cuenta = (k) => docs.reduce((a, d) => ({ ...a, [d[k] || '—']: (a[d[k] || '—'] || 0) + 1 }), {});
+  const sit = cuenta('situacion'), tipos = cuenta('tipo');
+  const tabla = tablaInteractiva({
+    filas: docs, buscar: ['codigo', 'nombre', 'responsable', 'documento_aprobacion', 'unidad_organizacion'], placeholder: 'Buscar código, nombre, resolución…',
+    filtros: [{ clave: 'situacion', titulo: 'Situación', opciones: Object.entries(SIT_TXT) }, { clave: 'tipo', titulo: 'Tipo' }, { clave: 'sede', titulo: 'Sede' },
+      { clave: 'proceso_codigo', titulo: 'Proceso' }, { clave: 'clasificacion', titulo: 'Clasificación' }],
+    orden: { clave: 'codigo', dir: 'asc' },
+    columnas: [
+      { clave: 'codigo', titulo: 'Código', render: (d) => h('span', {}, h('strong', {}, d.codigo), h('span', { class: 'sub' }, `${d.tipo || ''} · ${d.proceso_codigo || ''}`)) },
+      { clave: 'nombre', titulo: 'Nombre', render: (d) => h('span', {}, d.nombre, h('span', { class: 'sub' }, d.unidad_organizacion || '')) },
+      { clave: 'version', titulo: 'Versión', orden: 'num' },
+      { clave: 'fecha_aprobacion', titulo: 'Aprobación', render: (d) => h('span', {}, d.documento_aprobacion || '—', h('span', { class: 'sub' }, d.fecha_aprobacion || '')) },
+      { clave: 'fecha_modificacion', titulo: 'Modificación', render: (d) => d.documento_modificacion ? h('span', {}, d.documento_modificacion, h('span', { class: 'sub' }, d.fecha_modificacion || '')) : '—' },
+      { clave: 'fecha_proxima_revision', titulo: 'Próxima revisión', render: (d) => h('span', {}, d.fecha_proxima_revision || '—', h('div', {}, sitE2(d.situacion))) },
+    ],
+    extra: h('button', { class: 'ghost', onclick: () => dlCSV('lista_maestra_pims.csv', docs, cols) }, 'Descargar (.csv)'),
+  });
+  box.replaceChildren(
+    h('div', { style: 'margin-top:14px' }, kpis([
+      { label: 'Documentos en la lista maestra', value: o.total ?? docs.length, tone: 'brand', onClick: () => tabla.filtrar('situacion', '') },
+      { label: 'Revisión al día', value: sit.al_dia || 0, tone: 'ok', onClick: () => tabla.filtrar('situacion', 'al_dia') },
+      { label: 'Por vencer', value: sit.por_vencer || 0, tone: 'warn', onClick: () => tabla.filtrar('situacion', 'por_vencer') },
+      { label: 'Revisión vencida', value: sit.vencido || 0, tone: 'bad', onClick: () => tabla.filtrar('situacion', 'vencido') },
+    ])),
+    grid(380,
+      panel('Por tipo de documento', 'Clic para filtrar', null,
+        barras(Object.entries(tipos).sort((a, b) => b[1] - a[1]).map(([k, v], i) => ({ label: k, value: v, color: SERIE[i % SERIE.length] })), { fmt: (v) => String(v), onSelect: (f) => tabla.filtrar('tipo', f.label) })),
+      panel('Situación de la revisión', null, null,
+        dona(Object.entries(SIT_TXT).filter(([k]) => sit[k]).map(([k, t]) => ({ label: t, value: sit[k], color: TONO[k], clave: k })), { centro: { value: docs.length, label: 'documentos' }, onSelect: (d) => tabla.filtrar('situacion', d.clave) }))),
+    panel('Lista maestra', 'Columnas del Anexo II de la DIR.PE2-001 (el .csv las trae todas)', null, tabla));
 }
 
+const COB = { cubierto: ['Cubierto', COL.ok], evidencia_vencida: ['Evidencia vencida', COL.warn], sin_evidencia: ['Sin evidencia', COL.bad] };
 async function vCobertura(box) {
   const o = await doc('cobertura');
-  const r = o.resumen;
-  box.replaceChildren(card(h('h3', {}, `Cubiertos ${r.cubierto} · Con evidencia vencida ${r.evidencia_vencida} · Sin evidencia ${r.sin_evidencia}`),
-    table(['Requisito', 'Nombre', 'Estado', 'Documentos'], o.requisitos.map((x) => [x.requisito, x.nombre, x.estado.replace('_', ' '),
-      x.documentos.map((d) => `${d.codigo} (${d.situacion})`).join(', ') || '—']))));
+  const r = o.resumen || {}, req = o.requisitos || [], tot = req.length || 1;
+  const tabla = tablaInteractiva({
+    filas: req, buscar: ['requisito', 'nombre', (x) => (x.documentos || []).map((d) => d.codigo).join(' ')], placeholder: 'Buscar requisito o documento…',
+    filtros: [{ clave: 'estado', titulo: 'Estado', opciones: Object.entries(COB).map(([k, [t]]) => [k, t]) }],
+    orden: { clave: 'requisito', dir: 'asc' },
+    filaClase: (x) => (x.estado === 'sin_evidencia' ? 'fila-bad' : x.estado === 'evidencia_vencida' ? 'fila-warn' : ''),
+    columnas: [
+      { clave: 'requisito', titulo: 'Cláusula', render: (x) => h('strong', {}, x.requisito) },
+      { clave: 'nombre', titulo: 'Requisito' },
+      { clave: 'estado', titulo: 'Estado', render: (x) => etiqueta((COB[x.estado] || [x.estado])[0], (COB[x.estado] || [])[1]) },
+      { clave: '_d', titulo: 'Documentos que lo evidencian', orden: false, render: (x) => (x.documentos || []).length
+        ? h('span', { class: 'row', style: 'gap:4px;flex-wrap:wrap' }, x.documentos.map((d) => etiqueta(d.codigo, TONO[d.situacion]))) : '—' },
+    ],
+  });
+  box.replaceChildren(
+    h('div', { style: 'margin-top:14px' }, kpis(Object.entries(COB).map(([k, [t]]) => ({
+      label: t, value: r[k] ?? 0, tone: k === 'cubierto' ? 'ok' : k === 'sin_evidencia' ? 'bad' : 'warn', bar: ((r[k] || 0) / tot) * 100,
+      sub: `${Math.round(((r[k] || 0) / tot) * 100)} % de ${req.length} requisitos`, onClick: () => tabla.filtrar('estado', k) })))),
+    panel('Cobertura de ISO/IEC 27701:2025 con documentos vigentes', 'Cada requisito necesita al menos un documento vigente como evidencia', null,
+      apiladas([{ label: 'Requisitos', partes: Object.fromEntries(Object.keys(COB).map((k) => [k, r[k] || 0])) }], Object.entries(COB).map(([k, [t, c]]) => [k, t, c]), { porcentaje: true }),
+      h('div', { style: 'margin-top:12px' }, tabla)));
 }
 
 async function vPreguntar(box) {
-  const q = h('input', { placeholder: '¿Qué documentos de la filial Camaná están vencidos?', style: 'width:100%' });
+  const q = h('input', { placeholder: '¿Qué documentos de la filial Camaná están vencidos?', style: 'flex:1' });
   const out = h('div');
   const go = async () => {
     if (!q.value.trim()) return;
@@ -683,8 +943,12 @@ async function vPreguntar(box) {
     } catch (err) { fail(out, err); }
   };
   q.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
-  box.replaceChildren(card(h('div', { class: 'row' }, q, h('button', { onclick: go }, 'Preguntar')),
-    h('p', { class: 'small mute' }, 'Ejemplos: «¿Qué cambió en el alcance entre la versión 2.00 y la 3.10?», «¿A quién hay que citar mañana?», «¿Qué requisitos de la ISO no tienen evidencia vigente?»'), out));
+  const EJ = ['¿A quién hay que citar mañana?', '¿Qué cambió en el alcance entre la versión 2.00 y la 3.10?', '¿Qué documentos de la filial Camaná están vencidos?', '¿Qué requisitos de la ISO no tienen evidencia vigente?'];
+  box.replaceChildren(panel('Preguntar a la base documental', 'El modelo elige la herramienta (tool calling); los datos los calcula la base. Cada pregunta usa el modelo.', null,
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:8px' }, q, h('button', { onclick: go }, 'Preguntar')),
+    h('div', { class: 'g5-ejemplos' }, h('span', { class: 'small mute', style: 'align-self:center' }, 'Ejemplos:'),
+      EJ.map((t) => h('button', { type: 'button', class: 'g5-chip', title: 'Copiar al cuadro de pregunta', onclick: () => { q.value = t; q.focus(); } }, t))),
+    out));
 }
 
 // G3 -> G5 receiver (notificar_destinatarios, A.1.3.8): received envelopes and, while the orchestrator does not forward
@@ -735,9 +999,34 @@ async function tabChat(box, orgs) {
 
 async function tabHistorial(box, agentId) {
   const rows = await api.executions(agentId);
-  box.replaceChildren(card(h('h2', {}, 'Historial de ejecuciones'), rows.length ? table(['Hora', 'Acción', 'Estado', 'Modo', 'Error'],
-    rows.map((r) => [fmtTime(r.created_at), r.action, r.status, r.llm_mode + (r.simulated ? ' (simulado)' : ''), r.error || ''])) : h('span', { class: 'mute' }, 'Sin ejecuciones todavía.')));
+  if (!rows.length) { box.replaceChildren(panel('Historial de ejecuciones', null, null, vacio('Sin ejecuciones todavía.'))); return; }
+  const EST_EJ = { succeeded: COL.ok, failed: COL.bad, running: COL.blue, queued: COL.mute, waiting_human: COL.warn };
+  const porAccion = rows.reduce((a, r) => ({ ...a, [r.action]: (a[r.action] || 0) + 1 }), {});
+  const fallidas = rows.filter((r) => r.status === 'failed').length;
+  const tabla = tablaInteractiva({
+    filas: rows.map((r) => ({ ...r, _modo: r.llm_mode + (r.simulated ? ' (simulado)' : '') })), buscar: ['action', 'status', 'error'], placeholder: 'Buscar acción o error…',
+    filtros: [{ clave: 'action', titulo: 'Acción' }, { clave: 'status', titulo: 'Estado' }, { clave: '_modo', titulo: 'Modo' }],
+    orden: { clave: 'created_at', dir: 'desc' }, porPagina: 15,
+    filaClase: (r) => (r.status === 'failed' ? 'fila-bad' : ''),
+    columnas: [
+      { clave: 'created_at', titulo: 'Hora', render: (r) => h('span', { class: 'g5-nw' }, fmtTime(r.created_at)) },
+      { clave: 'action', titulo: 'Acción', render: (r) => h('strong', {}, r.action) },
+      { clave: 'status', titulo: 'Estado', render: (r) => etiqueta(r.status, EST_EJ[r.status]) },
+      { clave: '_modo', titulo: 'Modo' },
+      { clave: 'error', titulo: 'Error', render: (r) => h('span', { class: 'small' }, r.error || '') },
+    ],
+  });
+  box.replaceChildren(
+    h('div', { style: 'margin-top:14px' }, kpis([
+      { label: 'Ejecuciones', value: rows.length, tone: 'brand', onClick: () => tabla.filtrar('status', '') },
+      { label: 'Correctas', value: rows.filter((r) => r.status === 'succeeded').length, tone: 'ok', onClick: () => tabla.filtrar('status', 'succeeded') },
+      { label: 'Fallidas', value: fallidas, tone: fallidas ? 'bad' : 'mute', onClick: () => tabla.filtrar('status', 'failed') },
+    ])),
+    panel('Acciones más usadas', 'Clic para filtrar', null,
+      barras(Object.entries(porAccion).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([k, v]) => ({ label: k, value: v, color: COL.navy })), { fmt: String, onSelect: (f) => tabla.filtrar('action', f.label) })),
+    panel('Historial de ejecuciones', null, null, tabla));
 }
+
 
 // ---------------------------------------------------------------- page
 const ESTILO = `.mdr{margin:8px 0;line-height:1.55}.mdr h2,.mdr h3{font-size:16px;margin:18px 0 6px}.mdr h4,.mdr h5{font-size:14px;margin:14px 0 4px}
@@ -767,14 +1056,42 @@ const ESTILO = `.mdr{margin:8px 0;line-height:1.55}.mdr h2,.mdr h3{font-size:16p
 .d-del{color:var(--bad);text-decoration:line-through}.d-ins{color:var(--ok);text-decoration:none;font-weight:600}
 .tag-bad,.tag-warn,.tag-ok,.tag-mute{display:inline-block;padding:1px 8px;border-radius:9px;font-size:12px;border:1px solid}
 .tag-bad{color:var(--bad)}.tag-warn{color:#b26b00}.tag-ok{color:var(--ok)}.tag-mute{color:#888}
-@media (max-width:900px){.desglose{grid-template-columns:1fr}}`;
+@media (max-width:900px){.desglose{grid-template-columns:1fr}}
+.g5-cabecera{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}.g5-cab-txt{flex:1 1 520px;min-width:0}.g5-cab-txt h1{margin:0}
+.g5-cab-txt .sub{margin:6px 0 0;max-width:860px}.g5-principios{display:flex;gap:8px;flex-wrap:wrap}
+.g5-principios span{font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 11px}.g5-principios b{color:var(--brand)}
+.g5-tabs{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-end}.g5-tabgrupo{display:flex;flex-direction:column;gap:4px}
+.g5-tabgrupo-l{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding-left:2px}.g5-tabgrupo-b{display:flex;flex-wrap:wrap;gap:6px}
+.g5-sub{display:flex;gap:4px;flex-wrap:wrap;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
+.g5-sub button{font:inherit;font-size:13.5px;padding:6px 13px;border-radius:9px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.g5-sub button:hover:not(:disabled){background:var(--panel);color:var(--ink);box-shadow:none;transform:none}
+.g5-sub button.on,.g5-sub button.on:hover:not(:disabled){background:var(--panel);color:var(--brand);font-weight:650;box-shadow:var(--sh)}
+.g5-ejemplos{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.g5-cambio{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--panel)}.g5-cambio summary{display:flex;gap:10px;align-items:center;padding:10px 12px;cursor:pointer;list-style:none}
+.g5-cambio summary::-webkit-details-marker{display:none}.g5-cambio summary::before{content:"▸";color:var(--mute);transition:transform .15s}.g5-cambio[open] summary::before{transform:rotate(90deg)}
+.g5-cambio .cuerpo{padding:0 14px 12px 32px}.g5-sim{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}.g5-sim .g5-pp-b{width:90px;flex:none}
+.g5-linea-tiempo{display:flex;gap:0;overflow-x:auto;padding:6px 2px 2px}.g5-hito{flex:1 0 170px;position:relative;padding:18px 12px 0 0}
+.g5-hito::before{content:"";position:absolute;top:6px;left:0;right:0;height:2px;background:var(--line)}.g5-hito::after{content:"";position:absolute;top:1px;left:0;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--gold)}
+.g5-hito.ult::after{background:var(--brand);box-shadow:0 0 0 1px var(--brand)}.g5-hito b{display:block;font-size:14px}.g5-hito span{display:block;font-size:12px;color:var(--mute)}
+.g5-form2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:16px;align-items:start}.g5-form2 .g5-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px}
+.g5-pasos{margin:0;padding-left:18px;font-size:13.5px;line-height:1.6}.g5-pasos li{margin:4px 0}
+.g5-riesgo{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.g5-riesgo h4{margin:0 0 4px;font-size:14px}.g5-ind{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--panel)}
+.g5-ind .t{font-size:12.5px;color:var(--mute);min-height:32px}.g5-ind .v{font-size:21px;font-weight:750}.g5-ind .m{font-size:11.5px;color:var(--mute);display:flex;justify-content:space-between;gap:6px}
+@media (max-width:980px){.g5-form2{grid-template-columns:1fr}}`;
 
 export async function tercerosPage(root) {
-  if (!document.getElementById('estilo-g5')) document.head.append(h('style', { id: 'estilo-g5' }, ESTILO));
+  if (!document.getElementById('estilo-g5')) document.head.append(h('style', { id: 'estilo-g5' }, ESTILO + ESTILO_UI));
   const cfg = AGENTS.terceros;
   const detail = await api.agents().then((l) => l.find((a) => a.group === cfg.group));
-  root.append(h('div', { class: 'row', style: 'justify-content:space-between' }, h('h1', {}, `G${cfg.group} · ${cfg.title} (Agente 7)`), badge(detail.status)),
-    h('p', { class: 'sub' }, 'Controla la información documentada del PIMS (versiones, vigencias por sede y citaciones a responsables). Audita contratos de encargo de tratamiento (DPA) contra ISO/IEC 27701:2025 y la Ley 29733. El modelo califica los 26 controles; el puntaje y el dictamen los calcula el código. Las aprobaciones DPO → Legal y la validación del perfil se hacen en «Revisión humana».'));
+  root.append(h('div', { class: 'g5-cabecera' },
+    h('div', { class: 'g5-cab-txt' },
+      h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('h1', {}, `G${cfg.group} · ${cfg.title}`), badge(detail.status)),
+      h('p', { class: 'sub' }, 'Controla la información documentada del PIMS (versiones, vigencias por sede y citaciones a responsables) y audita los contratos de encargo de tratamiento (DPA) contra ISO/IEC 27701:2025 y la Ley 29733.')),
+    h('div', { class: 'g5-principios' },
+      h('span', {}, h('b', {}, '26'), ' controles por contrato'),
+      h('span', {}, h('b', {}, 'Código'), ' calcula puntaje y dictamen'),
+      h('span', {}, h('b', {}, 'DPO → Legal'), ' aprueban en «Revisión humana»'))));
   if (detail.reason) root.append(alertBox(detail.status === 'caido' ? 'bad' : 'warn', detail.reason));
 
   // The tabs show at once; the organizations load in the background (the tabs that need them wait for them).
@@ -788,9 +1105,13 @@ export async function tercerosPage(root) {
     ['Cartera de proveedores', (b) => tabCartera(b)], ['Renovaciones', (b) => tabRenovaciones(b)], ['Chat', conOrgs((b) => tabChat(b, orgs))], ['Historial', (b) => tabHistorial(b, detail.id)]];
   const pedida = new URLSearchParams(location.search).get('tab');          // e.g. /agentes/terceros?tab=Expedientes
   let current = (TABS.find(([t]) => t === pedida) || TABS[0])[0];
-  const tabs = h('div', { class: 'tabs' }), box = h('div');
+  // Tabs grouped by module (same names and order as before, so ?tab=<name> keeps working).
+  const GRUPOS = [['Documental', ['Gestión documental']], ['Terceros y DPA', ['Auditar', 'Expedientes', 'Cartera de proveedores', 'Renovaciones', 'Organización y perfil', 'Chat']], ['Sistema', ['Historial']]];
+  const tabs = h('div', { class: 'tabs g5-tabs' }), box = h('div', { class: 'g5-cuerpo' });
   const draw = () => {
-    tabs.replaceChildren(...TABS.map(([t]) => h('button', { class: t === current ? 'on' : '', onclick: () => { current = t; draw(); } }, t)));
+    tabs.replaceChildren(...GRUPOS.map(([g, ts]) => h('div', { class: 'g5-tabgrupo' }, h('span', { class: 'g5-tabgrupo-l' }, g),
+      h('div', { class: 'g5-tabgrupo-b' }, ts.map((t) => h('button', { class: t === current ? 'on' : '', 'aria-current': t === current ? 'page' : null,
+        onclick: () => { current = t; draw(); } }, t))))));
     TABS.find(([t]) => t === current)[1](box).catch((err) => fail(box, err));
   };
   root.append(tabs, box,
