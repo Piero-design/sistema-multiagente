@@ -46,7 +46,7 @@ const PIMS_PROMPTS = (() => {
       '- No incluyas alertas de renovación o vencimiento en el JSON (n8n las calcula con la fecha de referencia). Sí incluye las de riesgo (origen "modelo").',
       '- No puedes calcular hashes: deja `contrato.hash_documento_sha256` en `null`.',
       '- Entrega primero el **informe en Markdown** con las 12 secciones exactas (la 12 solo con su título: la completa n8n) y, al final, el **JSON** del registro en un único bloque ```json.',
-      `- El JSON debe cumplir \`assets/esquema_salida.json\` en los campos que te corresponden (incluye \`controles\` con los ${N} controles y \`trazabilidad\` con \`version_skill: "2.0"\`, \`version_config\`, \`evaluador\` y \`calculo: "script"\`).`,
+      `- El JSON debe cumplir \`assets/esquema_salida.json\` en los campos que te corresponden (incluye \`controles\` con los ${N} controles y \`trazabilidad\` con \`version_skill: "2.0"\`, \`version_config\` y \`calculo: "script"\`; el \`evaluador\` lo completa n8n con el modelo real).`,
       `- \`controles\` lleva **un objeto por cada uno** de estos ${N} controles, sin omitir ninguno: ${CONTROLES.join(', ')}.`,
       '- Escribe **JSON estricto y completo**: sin comentarios (`//`), sin "..." ni "repetir para los demás", sin comas finales.',
       '- Escribe en español, con el tono corporativo y preventivo de la skill.',
@@ -716,7 +716,7 @@ const PIMS_PROMPTS = (() => {
 
   /* ----------------------------------------------------------------------- Chat */
   /* El chat responde preguntas sobre un expediente o sobre una organización con el MISMO modelo
-     configurado. No modifica nada: solo lee el contexto y n8n guarda la conversación. */
+     configurado. No modifica expedientes ni perfiles: solo lee el contexto; n8n guarda la conversación en datos/chats/. */
   const REGLAS_CHAT = [
     'Eres el asistente del Agente 7 (Terceros/DPA) del PIMS. Respondes preguntas de personas de la organización',
     '(DPO, área legal, auditores) sobre el contexto que se te entrega más abajo. Escribe en español, claro y breve.',

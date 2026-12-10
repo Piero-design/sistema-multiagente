@@ -1066,7 +1066,8 @@ const incompletos = PIMS_PROMPTS.revisarControles(obj);
 if (incompletos.length) return fallar('El modelo no evaluó los 26 controles, incluso tras una corrección.', { errores: incompletos });
 obj.trazabilidad = obj.trazabilidad || {};
 obj.trazabilidad.version_skill = obj.trazabilidad.version_skill || '2.0';
-obj.trazabilidad.evaluador = obj.trazabilidad.evaluador || `Agente 7 — ${x.modelo} (${x.proveedor}) vía n8n`;
+// Siempre lo fija el código con el modelo que realmente se ejecutó: el modelo no sabe cuál es y llegaba a inventarlo.
+obj.trazabilidad.evaluador = `Agente 7 — ${x.modelo} (${x.proveedor}) vía n8n`;
 obj.trazabilidad.calculo = 'script';
 obj.trazabilidad.version_config = obj.trazabilidad.version_config || ctx.config.version_config || 'sin versión';
 const r = PIMS_CALC.ejecutar({ resultado: obj, config: ctx.config, jurisdiccion: ctx.jur, esquema: ctx.esquema,
