@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from backend.adapters.agents import ADAPTERS
 from backend.api.controles_ui import router as controles_router
+from backend.api.incidentes_ui import router as incidentes_router
 from backend.api.formacion_ui import router as formacion_router
 from backend.api.audits_actions import router as g4_router
 from backend.api.human import router as human_router
@@ -24,6 +25,7 @@ app.include_router(formacion_router)   # G1 own UI (/api/g1/*): isolated, outsid
 app.include_router(riesgos_router)     # G2 ISO Studio exports (/api/g2/*); its chat goes through the orchestrator
 app.include_router(g4_router)
 app.include_router(controles_router)   # G7 indicators (/api/g7/indicadores/*): read-only, outside the orchestrator
+app.include_router(incidentes_router)   # G8: descarga de los .docx del expediente (/api/g8/*), solo lectura
 GATEWAY = os.getenv("GATEWAY_URL", "http://llm-gateway:8080")
 
 

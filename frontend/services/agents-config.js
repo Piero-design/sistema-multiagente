@@ -166,7 +166,7 @@ export const AGENTS = {
         { name: 'contexto', label: 'Contexto de la organización (opcional; con contexto el agente consulta los sistemas declarados, incluidos G5, G6 y G7). Ej.: demo/unsa-base, demo/unsa-notas, demo/unsa-admision, demo/unsa-ransomware. Déjalo vacío para analizar solo el texto.', type: 'text', demo: 'demo/unsa-base' }],
       build: (v) => (v.contexto && v.contexto.trim() ? { reporte: v.reporte, contexto: v.contexto.trim() } : { reporte: v.reporte }),
     },
-    { id: 'expediente', label: 'Ver expediente', fields: [{ name: 'id', label: 'Identificador del expediente (INC-…; se muestra al terminar un análisis)', type: 'text', demo: '' }], build: (v) => ({ id: v.id.trim() }) },
+    { id: 'expediente', label: 'Ver expediente', fields: [{ name: 'id', label: 'Código del expediente (INC-…; se muestra al terminar un análisis y en «Expedientes existentes»)', type: 'text', demo: '' }], build: (v) => ({ id: v.id.trim() }) },
     { id: 'expedientes', label: 'Expedientes existentes', fields: [], build: () => ({}) },
     { id: 'depositar_queja', label: 'Depositar queja en el buzón', fields: [
       { name: 'asunto', label: 'Asunto (datos de demostración)', type: 'text', demo: 'No puedo ver mis notas y aparece la nota de otra persona' },

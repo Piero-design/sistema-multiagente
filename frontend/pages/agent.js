@@ -80,9 +80,38 @@ export async function agentPage(root, key, { header = true } = {}) {
     formBox.replaceChildren(h('h2', {}, current.label), current.fields.length ? '' : h('p', { class: 'mute small' }, 'Esta acción no requiere datos.'), form);
   };
 
-  const docsView = (o) => h('div', {}, h('p', { class: 'small mute' }, `Expediente ${o.id} · ${o.files?.length || 0} documentos${o.limite ? ' · hora límite ' + o.limite : ''}`),
-    ...Object.entries(o.docs || {}).map(([name, body]) => h('details', { open: /informe|ficha/i.test(name) }, h('summary', {}, name), h('div', { class: 'md', style: 'margin:8px 0' }, body))),
+  // G8: el agente ya genera el Word de cada documento (plantilla del ingeniero); la plataforma ofrece su descarga.
+  const g8Word = (o, name) => { const dx = name.replace(/\.md$/i, '.docx'); return key === 'incidentes' && o.id && (o.docx || []).includes(dx)
+    ? h('a', { class: 'g2-file', href: `/api/g8/expediente/${encodeURIComponent(o.id)}/docx/${dx}`, download: dx }, 'Descargar .docx') : null; };
+  const g8Zip = (o) => key === 'incidentes' && o.id && (o.docx || []).length
+    ? h('p', {}, h('a', { class: 'g2-file', href: `/api/g8/expediente/${encodeURIComponent(o.id)}/docx.zip`, download: `${o.id}-docx.zip` }, 'Descargar expediente completo (.zip con los Word)')) : null;
+  const docsView = (o) => h('div', {}, h('p', { class: 'small mute' }, 'Expediente ', h('code', { style: 'font-weight:700;color:var(--ink)' }, o.id), ` · ${o.files?.length || 0} documentos${o.limite ? ' · hora límite ' + o.limite : ''}`), g8Zip(o),
+    ...Object.entries(o.docs || {}).map(([name, body]) => h('details', { open: /informe|ficha/i.test(name) }, h('summary', {}, name), g8Word(o, name), h('div', { class: 'md', style: 'margin:8px 0' }, body))),
     (o.acciones || []).length ? h('p', { class: 'small mute' }, `${o.acciones.length} acción(es) propuesta(s). Las decisiones se toman en «Revisión humana».`) : null);
+
+  // G8 · «Expedientes existentes»: tabla con el código de cada expediente, buscador y acceso directo al detalle.
+  const copiar = async (texto, btn) => { const t0 = btn.textContent; try { await navigator.clipboard.writeText(texto); btn.textContent = 'Copiado'; } catch { btn.textContent = 'No se pudo copiar'; } setTimeout(() => { btn.textContent = t0; }, 1500); };
+  const abrirExpediente = async (id) => {
+    out.replaceChildren(h('div', { class: 'card' }, spinner(`Abriendo ${id}…`)));
+    try { const x = await api.run(key, 'expediente', { id }); out.replaceChildren(h('div', { class: 'card' }, docsView((x.result || {}).output || {}))); }
+    catch (err) { out.replaceChildren(alertBox('bad', String(err.message))); }
+  };
+  const expedientesView = (lista) => {
+    const q = h('input', { type: 'search', placeholder: 'Buscar por código, severidad o clasificación…', style: 'width:100%;margin:8px 0' });
+    const cuerpo = h('div', {});
+    const pintar = () => {
+      const t = q.value.trim().toLowerCase();
+      const filas = lista.filter((x) => !t || [x.id, x.sev, x.clasif].join(' ').toLowerCase().includes(t));
+      cuerpo.replaceChildren(h('p', { class: 'small mute' }, `${filas.length} de ${lista.length} expedientes`),
+        filas.length ? h('div', { class: 'audit-table-scroll' }, table(['Código', 'Severidad', 'Clasificación', 'Hora límite', 'Documentos', ''],
+          filas.map((x) => [h('code', { style: 'font-weight:700' }, x.id), x.sev || '—', x.clasif || '—', x.limite ? x.limite.replace('T', ' ') : 'Sin plazo', String((x.files || []).length),
+            h('span', { class: 'row' }, h('button', { type: 'button', onclick: () => abrirExpediente(x.id) }, 'Ver'),
+              h('button', { type: 'button', onclick: (ev) => copiar(x.id, ev.target) }, 'Copiar código'))]))) : alertBox('info', 'Ningún expediente coincide con la búsqueda.'));
+    };
+    q.addEventListener('input', pintar); pintar();
+    return h('div', {}, h('h2', {}, 'Expedientes existentes'),
+      h('p', { class: 'small mute' }, 'Cada expediente se identifica por su código (INC-AAAAMMDD-…). Cópialo para buscarlo después en «Ver expediente».'), q, cuerpo);
+  };
 
   function showResult(e) {
     if (e.status === 'failed') return out.replaceChildren(alertBox('bad', `Falló: ${e.error}`));
@@ -103,6 +132,7 @@ export async function agentPage(root, key, { header = true } = {}) {
         ...drafts.map(d=>h('details',{},h('summary',{},`${d.para} · ${d.asunto}`),h('p',{},d.cuerpo))),
         h('details',{},h('summary',{},'Fuente y ejecución'),h('pre',{},JSON.stringify({id:e.id,...data},null,2)))));
     }
+    if (key === 'incidentes' && Array.isArray(o.expedientes)) return out.replaceChildren(h('div', { class: 'card' }, expedientesView(o.expedientes)));
     if (o && o.docs) return out.replaceChildren(h('div', { class: 'card' }, docsView(o)));
     const incId = o && typeof o.incidente === 'string' && o.incidente !== 'None' ? o.incidente : null;
     out.replaceChildren(h('div', { class: 'card' },
