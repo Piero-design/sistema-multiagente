@@ -465,6 +465,9 @@ class SoAService:
             )
 
         hits = self._search(solicitud, limit=5)
+        chat = self._chat_llm(solicitud, hits)
+        if chat is not None:
+            return chat
         if not hits:
             return _resp(
                 "consultar",
@@ -490,6 +493,102 @@ class SoAService:
             },
             fuentes=sorted({hit["meta"] for hit in hits}),
             confianza=round(float(top["score"]), 3),
+        )
+
+    # -- chat con el modelo del gateway (contexto: PostgreSQL + base normativa) --
+    def _contexto_bd(self, solicitud: str) -> tuple[str, list[str]]:
+        """Resumen compacto de los datos del agente (solo lectura) para el prompt del chat."""
+        ind = self.indicadores
+        partes: list[str] = []
+        tablas = ["demo.core_dashboardsnapshot", "demo.core_dashboardtarget",
+                  "demo.core_gaprequirement", "demo.core_gapannexaassessment"]
+        d = ind.dashboard()
+        r = d["resumen"]
+        partes.append(f"Fuente de datos: {d['fuente']}. Corte mensual: {d['corte']}. {r['total']} KPI: "
+                      f"{r['verdes']} en meta, {r['ambar']} en alerta, {r['rojos']} bajo umbral.")
+        fuera = [k for k in d["kpis"] if k["semaforo"] in {"rojo", "ambar"}]
+        partes.append("KPI fuera de meta (nombre | valor | meta | umbral de alerta | semáforo | responsable):\n" + "\n".join(
+            f"- {k['nombre']} | {k['valor']}{k['unidad'] if k['unidad'] == '%' else ' ' + k['unidad']} | {k['meta']} | "
+            f"{k['alerta']} | {k['semaforo']} | {k.get('responsable') or '-'}" for k in fuera))
+        en_meta = [k["nombre"] for k in d["kpis"] if k["semaforo"] == "verde"]
+        partes.append("KPI en meta: " + "; ".join(en_meta) + ".")
+        s = ind.sedes()
+        partes.append("Cumplimiento por sede (actual | inicio 2024 | mejora):\n" + "\n".join(
+            f"- {f['sede']}: {f['actual']} % | {f['inicio_2024']} % | {f['mejora_total']:+} pts" for f in s["sedes"])
+            + f"\nSede más rezagada: {s['mas_rezagada']}. Mayor mejora: {s['mayor_mejora']}.")
+        c = ind.brecha_clausulas()
+        partes.append("Brecha de las cláusulas 4 a 10 (cumplimiento | brechas abiertas | vencidas | sin avance):\n" + "\n".join(
+            f"- Cláusula {f['clausula']}: {f['cumplimiento']} % | {f['brechas_abiertas']} | {f['vencidas']} | {f['sin_avance']}"
+            for f in c["clausulas"]) + f"\nCláusula más débil: {c['mas_debil']} (meta 80 %).")
+        a = ind.brecha_anexo()
+        partes.append("Madurez CMMI del Anexo A por grupo (0 a 5; meta 3.5):\n" + "\n".join(
+            f"- {g['nombre']}: {g['madurez_promedio']} ({g['controles']} controles, {g['implementados']} implementados, "
+            f"{g['sin_avance']} sin avance, {g['vencidos']} vencidos)" for g in a["grupos"])
+            + "\nExclusiones justificadas: " + "; ".join(f"{e['control']} {e['nombre']}" for e in a["excluidos"]) + ".")
+        v = ind.vencidos()
+        partes.append(f"Acciones de brecha por responsable al {v['fecha_referencia']} (vencidas | vencidas sin avance | "
+                      f"por vencer 15 días | en plazo | máx. días de atraso); total vencidas {v['total_vencidas']}:\n" + "\n".join(
+            f"- {x['responsable']}: {x['vencidas']} | {x['vencidas_sin_avance']} | {x['por_vencer_15d']} | {x['en_plazo']} | "
+            f"{x['max_dias_vencido']}" for x in v["responsables"]))
+        # Respuesta calculada por el agente para la intención detectada (sin preparar borradores de correo).
+        if ind.detectar_intencion(solicitud) not in {"alertas", "dashboard"}:
+            calc = ind.responder(solicitud)
+            partes.append("Cálculo del agente para esta pregunta:\n" + calc["respuesta"])
+        return "\n\n".join(partes), tablas
+
+    def _chat_llm(self, solicitud: str, hits: Sequence[Mapping[str, Any]]) -> dict[str, Any] | None:
+        """Responde con el modelo del gateway. Devuelve None si el modelo no está disponible."""
+        try:
+            import ollama_client
+        except Exception:  # noqa: BLE001
+            return None
+        try:
+            contexto_bd, tablas = self._contexto_bd(solicitud)
+        except Exception as exc:  # noqa: BLE001 - sin base de datos el chat sigue con la base normativa
+            contexto_bd, tablas = f"(No se pudo leer la base de datos: {type(exc).__name__}.)", []
+        normativa = "\n\n".join(f"[{h['meta']}]\n{h['texto'][:900]}" for h in list(hits)[:4]) or "(sin fragmentos afines)"
+        system = (
+            ollama_client.SYSTEM_PROMPT + "\n\n"
+            "Eres el chat del Agente de Indicadores y Brechas del PIMS (Grupo 7) de la plataforma multiagente de la UNSA. "
+            "El agente mide el PIMS con 40 KPI mensuales 2024-2026 por sede, calcula la brecha de las cláusulas 4 a 10 y la "
+            "madurez del Anexo A, mantiene la Declaración de Aplicabilidad (SoA) con 142 controles y prepara alertas "
+            "diferenciadas a los responsables (solo borradores, nunca envía correos). "
+            "Responde SOLO con los datos del contexto; si un dato no está, dilo. No inventes cifras ni nombres de personas. "
+            "Solo si el mensaje es únicamente un saludo o pregunta qué puedes hacer, preséntate en 2 o 3 líneas y sugiere "
+            "preguntas concretas; en cualquier otro caso responde directo, sin saludar ni presentarte."
+        )
+        prompt = (
+            f"DATOS DEL AGENTE (PostgreSQL compartido, solo lectura):\n{contexto_bd}\n\n"
+            f"BASE NORMATIVA RECUPERADA:\n{normativa}\n\n"
+            f"PREGUNTA DEL USUARIO: {solicitud}\n\n"
+            "Responde en español, claro y breve (máximo 2 párrafos o una lista corta), citando cifras del contexto."
+        )
+        try:
+            out = ollama_client.generar(prompt, system=system, temperature=0.2, max_tokens=700, retornar_metricas=True)
+        except Exception:  # noqa: BLE001
+            out = None
+        if not out or not out.get("texto"):
+            return None
+        respuesta = out["texto"]
+        traza = {
+            "pensamiento": {
+                "tiempo_seg": out.get("tiempo_seg"),
+                "resumen": f"Consulta: '{solicitud}'. Respondida con datos de PostgreSQL y la base normativa.",
+                "detalles": f"Modelo {out.get('modelo')} vía gateway; {len(hits)} fragmentos normativos; tablas {', '.join(tablas)}.",
+            },
+            "acciones": [
+                {"tipo": "db", "titulo": "Contexto de PostgreSQL (solo lectura)", "detalle": ", ".join(tablas) or "no disponible"},
+                {"tipo": "rag", "titulo": "Búsqueda en la base normativa", "detalle": f"{len(hits)} fragmentos recuperados"},
+                {"tipo": "llm", "titulo": "Modelo vía gateway", "detalle": f"{out.get('modelo')} ({out.get('tiempo_seg')} s)"},
+            ],
+        }
+        return _resp(
+            "consultar",
+            "ok",
+            respuesta,
+            datos={"respuesta_directa": respuesta, "hits": list(hits), "modelo": out.get("modelo"), "traza_agente": traza},
+            fuentes=sorted({*tablas, *(h["meta"] for h in hits)}),
+            confianza=0.8,
         )
 
     # -- skill 4: indicadores del PIMS y brecha normativa ------------------

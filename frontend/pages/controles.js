@@ -63,7 +63,7 @@ export async function controlesPage(root) {
   // Encabezado
   root.append(
     h('div', { class: 'row', style: 'justify-content:space-between; margin-bottom:4px;' },
-      h('h1', {}, 'G7 · Controles y Declaración de Aplicabilidad (SoA)'),
+      h('h1', {}, 'G7 · Indicadores y Brechas del PIMS'),
       badge(detail.status)
     ),
     h('p', { class: 'sub', style: 'margin-bottom:12px;' },
@@ -92,7 +92,7 @@ export async function controlesPage(root) {
       h('button', { class: activeTab === 'brecha' ? 'on' : '', onclick: () => switchTab('brecha') }, '2. Brecha y Alertas a Responsables'),
       h('button', { class: activeTab === 'inputs' ? 'on' : '', onclick: () => switchTab('inputs') }, '3. Entradas del Sistema (Inputs)'),
       h('button', { class: activeTab === 'soa' ? 'on' : '', onclick: () => switchTab('soa') }, '4. Dashboard Ejecutivo & SoA Oficial (DOCX)'),
-      h('button', { class: activeTab === 'rag' ? 'on' : '', onclick: () => switchTab('rag') }, '5. Base Normativa & RAG (Chat FAISS)'),
+      h('button', { class: activeTab === 'rag' ? 'on' : '', onclick: () => switchTab('rag') }, '5. Chat del Agente (BD + Normativa)'),
       h('button', { class: activeTab === 'catalogo' ? 'on' : '', onclick: () => switchTab('catalogo') }, '6. Catálogo Maestro (142 Controles)')
     );
   };
@@ -704,24 +704,47 @@ export async function controlesPage(root) {
   }
 
   // =========================================================================
-  // PESTAÑA 3: BASE NORMATIVA & RAG SEMÁNTICO (CHAT FAISS)
+  // PESTAÑA 5: CHAT DEL AGENTE (POSTGRESQL + BASE NORMATIVA, MODELO VÍA GATEWAY)
   // =========================================================================
+  // Markdown mínimo y seguro (negritas, listas y párrafos) construido con nodos, sin innerHTML.
+  function mdNodes(texto) {
+    const inline = (linea) => linea.split(/(\*\*[^*]+\*\*)/g).filter(Boolean)
+      .map((t) => (t.startsWith('**') && t.endsWith('**') ? h('strong', {}, t.slice(2, -2)) : t));
+    const out = [];
+    let lista = null;
+    for (const raw of String(texto || '').split('
+')) {
+      const linea = raw.trim();
+      const item = linea.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+      if (item) {
+        if (!lista) { lista = h('ul', { style: 'margin:4px 0 8px 18px; padding:0;' }); out.push(lista); }
+        lista.append(h('li', {}, ...inline(item[1])));
+      } else {
+        lista = null;
+        if (linea && !/^-{3,}$/.test(linea)) out.push(h('p', { style: 'margin:0 0 8px;' }, ...inline(linea.replace(/^#+\s*/, ''))));
+      }
+    }
+    return out;
+  }
+
   function renderTabRAG() {
     const ragBox = h('div', { class: 'card' });
 
     const txtQuery = h('textarea', {
-      placeholder: 'Escriba una consulta normativa o procedimiento institucional de la UNSA...',
+      placeholder: 'Pregunte por indicadores, brechas, sedes, responsables, controles o normativa de la UNSA...',
       style: 'min-height:90px; margin-bottom:10px;',
-      value: '¿Cómo se tramita el ejercicio de derechos ARCO de los estudiantes en la UNSA según la normativa institucional?'
+      value: '¿Qué sede está más rezagada y qué acciones de brecha tiene vencidas?'
     });
 
     const outResults = h('div', { style: 'margin-top:16px;' });
 
     const chipsPreguntas = [
-      '¿Cómo se tramita el ejercicio de derechos ARCO de estudiantes en la UNSA?',
+      '¿Qué KPI están bajo umbral y quién es responsable?',
+      '¿Qué sede está más rezagada y por qué?',
+      '¿Qué cláusula tiene la mayor brecha?',
+      '¿Quién tiene más acciones vencidas?',
       '¿Qué controles aplican a los datos biométricos del comedor universitario?',
-      '¿Cuáles son las obligaciones ante un incidente de seguridad y plazos ante la ANPD?',
-      '¿Qué requisitos exige la Ley 29733 para contratar encargados de tratamiento (Google, AWS)?'
+      '¿Cómo se tramita el ejercicio de derechos ARCO de estudiantes en la UNSA?'
     ];
 
     const chipsContainer = h('div', { class: 'row', style: 'gap:6px; margin-bottom:12px;' },
@@ -737,7 +760,7 @@ export async function controlesPage(root) {
       const q = txtQuery.value.trim();
       if (!q) return;
       btnBuscar.disabled = true;
-      outResults.replaceChildren(h('div', { class: 'card' }, spinner('Buscando en FAISS y sintetizando respuesta con IA...')));
+      outResults.replaceChildren(h('div', { class: 'card' }, spinner('Consultando PostgreSQL y la base normativa, y redactando la respuesta...')));
 
       try {
         const res = await api.run('controles', 'ejecutar', {
@@ -761,14 +784,17 @@ export async function controlesPage(root) {
 
         outResults.replaceChildren(
           h('div', { class: 'card', style: 'background:var(--panel); border:1px solid var(--brand); margin-bottom:14px;' },
-            h('h3', { style: 'margin:0 0 8px; color:var(--brand);' }, 'Dictamen del Agente de Controles'),
-            h('div', { class: 'md', style: 'line-height:1.6; font-size:14px;' }, respTexto)
+            h('h3', { style: 'margin:0 0 8px; color:var(--brand);' }, 'Respuesta del Agente de Indicadores y Brechas'),
+            h('div', { class: 'md', style: 'line-height:1.6; font-size:14px;' }, ...mdNodes(respTexto)),
+            h('p', { class: 'small mute', style: 'margin:6px 0 0;' }, raw?.datos?.modelo
+              ? `Modelo ${raw.datos.modelo} vía gateway · contexto: PostgreSQL (solo lectura) + base normativa`
+              : 'Modelo no disponible: respuesta por búsqueda en la base normativa')
           ),
-          h('h3', { style: 'font-size:15px; margin:16px 0 6px;' }, `Fuentes Recuperadas por Búsqueda Vectorial FAISS (${hits.length} fragmentos)`),
+          h('h3', { style: 'font-size:15px; margin:16px 0 6px;' }, `Fragmentos normativos usados (${hits.length})`),
           ...hitsDom
         );
       } catch (err) {
-        outResults.replaceChildren(alertBox('bad', 'Error en consulta RAG: ' + err.message));
+        outResults.replaceChildren(alertBox('bad', 'Error en la consulta: ' + err.message));
       } finally {
         btnBuscar.disabled = false;
       }
@@ -778,12 +804,12 @@ export async function controlesPage(root) {
       type: 'button',
       style: 'padding:10px 20px; font-weight:700;',
       onclick: ejecutarConsulta
-    }, 'Consultar Agente (Búsqueda Vectorial FAISS)');
+    }, 'Preguntar al agente');
 
     ragBox.replaceChildren(
-      h('h2', {}, 'Búsqueda Semántica Vectorial (RAG con FAISS & directivas UNSA)'),
+      h('h2', {}, 'Chat del Agente de Indicadores y Brechas'),
       h('p', { class: 'small mute', style: 'margin-bottom:10px;' },
-        'Realice consultas en lenguaje natural. El agente busca en el índice vectorial FAISS sobre las directivas institucionales (DIR-OTIC-004-UNSA, TUPA, Política de Privacidad) y sintetiza la fundamentación jurídica:'
+        'Pregunte en lenguaje natural. El agente lee sus datos en PostgreSQL (40 KPI, brecha de cláusulas y Anexo A, acciones por responsable), busca en la base normativa (DIR-OTIC-004-UNSA, TUPA, Política de Privacidad, catálogo de 142 controles) y el modelo redacta la respuesta con la clave del G7 en el gateway:'
       ),
       chipsContainer,
       txtQuery,

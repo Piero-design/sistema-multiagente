@@ -144,15 +144,15 @@ export const AGENTS = {
     ],
   },
   controles: {
-    route: '/agentes/controles', title: 'Controles y SoA', group: 7,
-    about: 'Genera la Declaración de Aplicabilidad (SoA) y verifica controles del Anexo A de ISO/IEC 27701 con reglas deterministas más un análisis ejecutivo del modelo.',
+    route: '/agentes/controles', title: 'Indicadores y Brechas', group: 7,
+    about: 'Mide el PIMS con 40 KPI, calcula la brecha de las cláusulas 4 a 10 y del Anexo A, prepara alertas a responsables y mantiene la Declaración de Aplicabilidad (SoA). Su chat responde con datos de PostgreSQL y la base normativa.',
     actions: [
       { id: 'catalogo', label: 'Ver catálogo de controles', fields: [], build: () => ({}) },
       { id: 'ejecutar', label: 'Generar SoA', long: true, fields: [
         { name: 'organizacion', label: 'Organización', type: 'text', demo: 'UNSA' },
         { name: 'rol', label: 'Rol en el tratamiento', type: 'select', options: ['responsable', 'encargado', 'ambos'], demo: 'responsable' }],
         build: (v) => ({ operacion: 'generar_soa', perfil: { rol: v.rol, organizacion: v.organizacion }, riesgos: [], evidencias: [] }) },
-      { id: 'consultar', label: 'Consultar normativa / RAG (Chat)', long: true, fields: [
+      { id: 'consultar', label: 'Chat del agente (datos + normativa)', long: true, fields: [
         { name: 'solicitud', label: 'Pregunta o consulta normativa sobre la privacidad en la UNSA', type: 'textarea', demo: '¿Cómo se tramita el ejercicio de derechos ARCO de los estudiantes en la UNSA según la normativa institucional?' }],
         build: (v) => ({ operacion: 'consultar', solicitud: v.solicitud }) },
     ],
@@ -183,7 +183,7 @@ export const AGENTS = {
 export const ORDER = [
   ['/', 'Panel general'], ['/agentes/formacion', 'G1 · Formación'], ['/agentes/riesgos', 'G2 · Riesgos'],
   ['/agentes/dsar', 'G3 · DSAR'], ['/agentes/auditoria', 'G4 · Audits + Actions'], ['/agentes/terceros', 'G5 · Documental y Terceros'],
-  ['/agentes/inventario', 'G6 · Inventario'], ['/agentes/controles', 'G7 · Controles'], ['/agentes/incidentes', 'G8 · Incidentes'],
+  ['/agentes/inventario', 'G6 · Inventario'], ['/agentes/controles', 'G7 · Indicadores y Brechas'], ['/agentes/incidentes', 'G8 · Incidentes'],
   ['/revision', 'Revisión humana'], ['/actividad', 'Actividad'], ['/configuracion', 'Configuración'],
 ];
 export const ID_BY_ROUTE = { formacion: 'formacion', riesgos: 'riesgos', dsar: 'dsar', auditoria: 'auditoria', terceros: 'terceros', inventario: 'inventario', controles: 'controles', incidentes: 'incidentes' };
